@@ -12,11 +12,10 @@ interface UrlControlContext {
 }
 
 /**
- * @param context
+ * @param _context
  * @example const controls = createTableControls({ params, updateMany });
  */
-export function createTableControls(context: UrlControlContext): TableColumnControls {
-	void context;
+export function createTableControls(_context: UrlControlContext): TableColumnControls {
 	return {
 		sort: {},
 		filter: {},
