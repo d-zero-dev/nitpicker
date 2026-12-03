@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
+
+### Bug Fixes
+
+* **archive:** name the cause when COMMIT fails after SQLite rolled the transaction back ([3926b05](https://github.com/d-zero-dev/nitpicker/commit/3926b054a9b3d0174fe57d52fb4887aeb670079a))
+* **deps:** update dependency tar to v7.5.24 ([5cc5d73](https://github.com/d-zero-dev/nitpicker/commit/5cc5d7364e5d6a7dd3eaa48dfc31e01ef9aef84b))
+
+
 ## [0.25.1](https://github.com/d-zero-dev/nitpicker/compare/v0.25.0...v0.25.1) (2026-11-13)
 
 **Note:** Version bump only for package @nitpicker/archive

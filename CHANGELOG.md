@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
+
+### Bug Fixes
+
+* **archive:** name the cause when COMMIT fails after SQLite rolled the transaction back ([3926b05](https://github.com/d-zero-dev/nitpicker/commit/3926b054a9b3d0174fe57d52fb4887aeb670079a))
+* **deps:** update dependency hono to v4.13.22 ([17ab7a8](https://github.com/d-zero-dev/nitpicker/commit/17ab7a824daa69db5da8cd87016060e56840b294))
+* **deps:** update dependency hono to v4.13.23 ([b015d15](https://github.com/d-zero-dev/nitpicker/commit/b015d155a83043c6646c2b760e86661bb35180bd))
+* **deps:** update dependency robots-parser to v3.1.1 ([248c63f](https://github.com/d-zero-dev/nitpicker/commit/248c63fc837803addae2c217fd08f8458622b1e9))
+* **deps:** update dependency robots-parser to v3.1.2 ([69f0772](https://github.com/d-zero-dev/nitpicker/commit/69f0772da9704b799b5b6de9021f59d00adac2dc))
+* **deps:** update dependency tar to v7.5.24 ([5cc5d73](https://github.com/d-zero-dev/nitpicker/commit/5cc5d7364e5d6a7dd3eaa48dfc31e01ef9aef84b))
+* **deps:** update hono ([9541c67](https://github.com/d-zero-dev/nitpicker/commit/9541c673909c8973b2f0b7f38fe9764768c86407))
+* **deps:** update react ([4659640](https://github.com/d-zero-dev/nitpicker/commit/4659640ec2713d362b09cd18e3b5661aae7ae761))
+* **deps:** update tanstack ([b7fa02e](https://github.com/d-zero-dev/nitpicker/commit/b7fa02ec8ebaa5b5457609ab5f18881b098ec1db))
+
+
 ## [0.25.1](https://github.com/d-zero-dev/nitpicker/compare/v0.25.0...v0.25.1) (2026-11-13)
 
 ### Bug Fixes

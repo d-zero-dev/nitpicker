@@ -209,7 +209,7 @@ try {
 
 	console.log('\n[4] Replan: 1-query path (skip the JS round trip)');
 	const t4 = process.hrtime.bigint();
-	const [pages2, edges2] = await Promise.all([
+	await Promise.all([
 		db.raw(
 			`SELECT id, url, title, status, source FROM pages
 			  WHERE source IN ('inventory-seed', 'inventory-discovered')
@@ -235,8 +235,6 @@ try {
 			  WHERE a.pageId != COALESCE(rm.redirectDestId, a.hrefId)`,
 		),
 	]);
-	void pages2;
-	void edges2;
 	const parallelMs = Number(process.hrtime.bigint() - t4) / 1e6;
 	console.log(`  parallel-fetch total: ${parallelMs.toFixed(0)}ms`);
 

@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
+
+### Bug Fixes
+
+* **deps:** update dependency hono to v4.13.22 ([17ab7a8](https://github.com/d-zero-dev/nitpicker/commit/17ab7a824daa69db5da8cd87016060e56840b294))
+* **deps:** update dependency hono to v4.13.23 ([b015d15](https://github.com/d-zero-dev/nitpicker/commit/b015d155a83043c6646c2b760e86661bb35180bd))
+* **deps:** update hono ([9541c67](https://github.com/d-zero-dev/nitpicker/commit/9541c673909c8973b2f0b7f38fe9764768c86407))
+* **deps:** update react ([4659640](https://github.com/d-zero-dev/nitpicker/commit/4659640ec2713d362b09cd18e3b5661aae7ae761))
+* **deps:** update tanstack ([b7fa02e](https://github.com/d-zero-dev/nitpicker/commit/b7fa02ec8ebaa5b5457609ab5f18881b098ec1db))
+
+
 ## [0.25.1](https://github.com/d-zero-dev/nitpicker/compare/v0.25.0...v0.25.1) (2026-11-13)
 
 **Note:** Version bump only for package @nitpicker/viewer

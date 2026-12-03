@@ -10,9 +10,8 @@ import { closeBrowserSafely } from './close-browser-safely.js';
 // `Browser.process()` or removes `close()`, this line fails to type-check
 // instead of silently breaking the production cleanup path.
 type _BrowserAssignableToClosable = Browser extends ClosableBrowser ? true : never;
-// Reference the alias so unused-type lints stay quiet.
+// The underscore keeps the unused-variable lint quiet: the type annotation is the assertion.
 const _browserAssignableAssertion: _BrowserAssignableToClosable = true;
-void _browserAssignableAssertion;
 
 /**
  * Builds a minimal {@link ClosableBrowser} stub for testing.

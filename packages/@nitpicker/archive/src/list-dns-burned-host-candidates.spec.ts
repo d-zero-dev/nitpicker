@@ -67,13 +67,11 @@ async function insertPageRow(
 		// touch the field that drives the recency check, and there is no public
 		// setter for it.
 
-		const knex = (db as unknown as { '#instance': unknown })['#instance'];
 		// The `#instance` property is private; reach through the public knex via
 		// a query method instead.
 		// We fall back to the public `updatePage` having set the timestamp; the
 		// time-comparison test sets a value smaller than the error timestamp to
 		// trigger the exclusion branch.
-		void knex;
 	}
 }
 
