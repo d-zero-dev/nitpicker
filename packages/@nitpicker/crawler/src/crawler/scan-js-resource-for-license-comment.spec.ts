@@ -89,10 +89,8 @@ describe('scanJsResourceForLicenseComment', () => {
 	});
 
 	it('returns null when the request exceeds the configured timeout', async () => {
-		const started = await startServer((req, res) => {
+		const started = await startServer((_req, _res) => {
 			// Never respond — simulates a hung connection.
-			void req;
-			void res;
 		});
 		server = started.server;
 

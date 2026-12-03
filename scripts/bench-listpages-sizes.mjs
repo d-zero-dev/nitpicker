@@ -76,13 +76,12 @@ const MATRIX = [
 console.log('\n  limit  offset       COUNT     SELECT-raw  listPages-full  bytes');
 for (const { limit, offset } of MATRIX) {
 	const t1 = process.hrtime.bigint();
-	const c = await db.raw(
+	await db.raw(
 		`SELECT count(id) as t FROM pages
 		  WHERE scraped=1 AND redirectDestId IS NULL
 		    AND (contentType IS NULL OR contentType='text/html')`,
 	);
 	const countMs = Number(process.hrtime.bigint() - t1) / 1e6;
-	void c;
 
 	const t2 = process.hrtime.bigint();
 	const rows = await db.raw(

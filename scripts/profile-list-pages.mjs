@@ -108,16 +108,15 @@ try {
 			continue;
 		}
 		const countStart = process.hrtime.bigint();
-		const countResult = await knex('pages')
+		await knex('pages')
 			.where('scraped', 1)
 			.whereNull('redirectDestId')
 			.where((qb) => qb.whereNull('contentType').orWhere('contentType', 'text/html'))
 			.count('id as total');
 		const countMs = Number(process.hrtime.bigint() - countStart) / 1e6;
-		void countResult;
 
 		const selectStart = process.hrtime.bigint();
-		const selectResult = await knex('pages')
+		await knex('pages')
 			.where('scraped', 1)
 			.whereNull('redirectDestId')
 			.where((qb) => qb.whereNull('contentType').orWhere('contentType', 'text/html'))
@@ -126,7 +125,6 @@ try {
 			.limit(limit)
 			.offset(offset);
 		const selectMs = Number(process.hrtime.bigint() - selectStart) / 1e6;
-		void selectResult;
 
 		console.log(
 			`${String(limit).padStart(5)}  ${String(offset).padStart(7)}  ${`${countMs.toFixed(1)}ms`.padStart(8)}  ${`${selectMs.toFixed(1)}ms`.padStart(8)}  ${`${(countMs + selectMs).toFixed(1)}ms`.padStart(8)}`,
