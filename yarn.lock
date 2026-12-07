@@ -2274,7 +2274,7 @@ __metadata:
     "@storybook/react-vite": "npm:10.6.9"
     "@tanstack/react-query": "npm:5.108.4"
     "@tanstack/react-table": "npm:9.3.1"
-    "@tanstack/react-virtual": "npm:3.14.28"
+    "@tanstack/react-virtual": "npm:3.14.32"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/jest-dom": "npm:8.0.0"
     "@testing-library/react": "npm:16.3.3"
@@ -3846,15 +3846,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-virtual@npm:3.14.28":
-  version: 3.14.28
-  resolution: "@tanstack/react-virtual@npm:3.14.28"
+"@tanstack/react-virtual@npm:3.14.32":
+  version: 3.14.32
+  resolution: "@tanstack/react-virtual@npm:3.14.32"
   dependencies:
-    "@tanstack/virtual-core": "npm:3.19.13"
+    "@tanstack/virtual-core": "npm:3.19.17"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/82c4667e17476769ac87f0e5c6deb6180dbbd364cf4a8dce3c1a58ec9699bbb40ef51cf18232d322c53dd001e4bff090ba1b7981c7723e49aa8e3bc6a27562b7
+  checksum: 10c0/b3ca3e3b80682296fb2bfb93337d0b6e462921704473a3c0d2cced53ea9226cfd154ac871b90e454c314ac293e086164154a64d102c43c50f50a9e7235be1bdb
   languageName: node
   linkType: hard
 
@@ -3874,10 +3874,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/virtual-core@npm:3.19.13":
-  version: 3.19.13
-  resolution: "@tanstack/virtual-core@npm:3.19.13"
-  checksum: 10c0/c28d58fa76035e9fe78f8c1b69e859d37baca86a111775c9f2e041d703950f67e5bde05c67dcf5664e4d5ba7a550623020a80005cb7d96193f3566af49bc1f3f
+"@tanstack/virtual-core@npm:3.19.17":
+  version: 3.19.17
+  resolution: "@tanstack/virtual-core@npm:3.19.17"
+  checksum: 10c0/1f08378fe656712982d30b1c7c24f172178440fc4a48ea9fb1ddc6809ebfa14362b2e8bf07ad96c1b63f900fce4556fb149ae89d49dfd8ad78f8b9e1bad9b24c
   languageName: node
   linkType: hard
 
