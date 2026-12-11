@@ -1,6 +1,6 @@
 {
 	"name": "@nitpicker/query",
-	"version": "0.25.2",
+	"version": "0.25.3",
 	"description": "Archive lifecycle management and query functions for .nitpicker files",
 	"author": "D-ZERO",
 	"license": "Apache-2.0",
@@ -28,6 +28,10 @@
 			"import": "./lib/compile-search-pattern.js",
 			"types": "./lib/compile-search-pattern.d.ts"
 		},
+		"./count-found-not-target": {
+			"import": "./lib/count-found-not-target.js",
+			"types": "./lib/count-found-not-target.d.ts"
+		},
 		"./categories": {
 			"import": "./lib/categories.js",
 			"types": "./lib/categories.d.ts"
@@ -47,8 +51,8 @@
 	},
 	"dependencies": {
 		"@d-zero/shared": "0.23.2",
-		"@nitpicker/archive": "0.25.2",
-		"css-what": "8.0.0"
+		"@nitpicker/archive": "0.25.3",
+		"css-what": "8.1.0"
 	},
 	"gitHead": "32b83ee38eba7dfd237adb1b41f69e049e8d4ceb"
 }

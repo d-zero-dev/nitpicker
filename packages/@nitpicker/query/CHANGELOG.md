@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.3](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.25.3) (2026-12-11)
+
+### Bug Fixes
+
+* **deps:** update dependency css-what to v8.1.0 ([461624e](https://github.com/d-zero-dev/nitpicker/commit/461624e470735895858d2d7a519397b36b5a6f82))
+* **query:** report whether a match-urls row was scraped as a crawl target ([b986981](https://github.com/d-zero-dev/nitpicker/commit/b986981d2d28b515a67c75ea3f86cfa13fc62cb1))
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 **Note:** Version bump only for package @nitpicker/query

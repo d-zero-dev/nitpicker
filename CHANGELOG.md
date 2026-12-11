@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.25.3](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.25.3) (2026-12-11)
+
+### Bug Fixes
+
+* **cli:** count found-but-not-scraped URLs in the match-urls summary ([31126f8](https://github.com/d-zero-dev/nitpicker/commit/31126f855bb4b57c8efdd9f4f7bd545d9249262f))
+* **deps:** update dependency @tanstack/react-virtual to v3.14.32 ([5460ca5](https://github.com/d-zero-dev/nitpicker/commit/5460ca5e2e9ba2da0e09bf4cc1801ac046196159))
+* **deps:** update dependency css-what to v8.1.0 ([461624e](https://github.com/d-zero-dev/nitpicker/commit/461624e470735895858d2d7a519397b36b5a6f82))
+* **github:** make full-ci-ok read the result of every job of the run ([6205def](https://github.com/d-zero-dev/nitpicker/commit/6205def4ecc93f119c12ea449a5ab42535383634))
+* **query:** report whether a match-urls row was scraped as a crawl target ([b986981](https://github.com/d-zero-dev/nitpicker/commit/b986981d2d28b515a67c75ea3f86cfa13fc62cb1))
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes

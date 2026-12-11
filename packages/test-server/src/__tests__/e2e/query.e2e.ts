@@ -250,12 +250,33 @@ describe('query match-urls (e2e)', () => {
 
 		expect(exitCode).toBe(0);
 		const output = JSON.parse(stdout) as {
-			results: { url: string; found: boolean }[];
+			results: { url: string; found: boolean; isTarget: boolean | null }[];
 			invalidLines: unknown[];
-			summary: { total: number; invalid: number; found: number; notFound: number };
+			summary: {
+				total: number;
+				invalid: number;
+				found: number;
+				notFound: number;
+				foundNotTarget: number;
+			};
 		};
-		expect(output.summary).toEqual({ total: 2, invalid: 0, found: 1, notFound: 1 });
+		// Behavior change: the summary now carries foundNotTarget
+		expect(output.summary).toEqual({
+			total: 2,
+			invalid: 0,
+			found: 1,
+			notFound: 1,
+			foundNotTarget: 0,
+		});
+		// expect(output.summary).toEqual({ total: 2, invalid: 0, found: 1, notFound: 1 }); // previous
 		expect(output.invalidLines).toEqual([]);
+		expect(output.results.find((r) => r.url === 'http://localhost:49375')?.isTarget).toBe(
+			true,
+		);
+		expect(
+			output.results.find((r) => r.url === 'http://localhost:49375/nonexistent')
+				?.isTarget,
+		).toBeNull();
 		expect(output.results.find((r) => r.url === 'http://localhost:49375')?.found).toBe(
 			true,
 		);
