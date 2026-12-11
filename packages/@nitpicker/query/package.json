@@ -28,6 +28,10 @@
 			"import": "./lib/compile-search-pattern.js",
 			"types": "./lib/compile-search-pattern.d.ts"
 		},
+		"./count-found-not-target": {
+			"import": "./lib/count-found-not-target.js",
+			"types": "./lib/count-found-not-target.d.ts"
+		},
 		"./categories": {
 			"import": "./lib/categories.js",
 			"types": "./lib/categories.d.ts"
