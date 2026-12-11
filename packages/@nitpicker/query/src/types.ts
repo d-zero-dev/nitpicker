@@ -4038,6 +4038,16 @@ export interface UrlMatchResult {
 	title: string | null;
 	/** Whether the matched row is external, or `null` when not found. */
 	isExternal: boolean | null;
+	/**
+	 * `content_items.is_target`: whether the row was scraped as a crawl target,
+	 * or `null` when not found. An internal row with `false` is one whose
+	 * metadata alone was fetched, that was only imported by an inventory, or
+	 * that was merely discovered (`status` may be `null`); it is left out of
+	 * the Page List, Summary and `report --urls` (unless it is a redirect
+	 * source — see `redirectDestUrl`). External and skipped rows are also
+	 * `false`; an external row is in the Page List regardless.
+	 */
+	isTarget: boolean | null;
 	/** Whether the matched row was intentionally skipped, or `null` when not found. */
 	isSkipped: boolean | null;
 	/** `content_items.skip_reason`, or `null` when not skipped / not found. */
