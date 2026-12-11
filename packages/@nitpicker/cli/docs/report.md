@@ -63,7 +63,7 @@ npx @nitpicker/cli report ./site.nitpicker --sheet <Google Sheets URL> --all --u
 
 Google Sheetsでは、1行=1ページの3シート（Page List/Links/Images）のみが生成対象になります。他のシート（Resources系・Referrers/Resources Relational Table・Summary）はURLリストで絞り込む意味が定義できないため対象外です。
 
-リスト内のURLがレポートに1件も現れなかった場合（アーカイブ未収録・redirect化・対象外カテゴリ）は件数のみ警告表示されます。理由の内訳は`npx @nitpicker/cli query <file> match-urls --urls <urls.txt>`で確認してください。
+リスト内のURLがレポートに1件も現れなかった場合（アーカイブ未収録・redirect化・対象外カテゴリ・取得対象外の行）は件数のみ警告表示されます。理由の内訳は`npx @nitpicker/cli query <file> match-urls --urls <urls.txt>`で確認してください。
 
 ## `--dedupe-resources`
 
