@@ -167,6 +167,26 @@ describe('listArchiveCacheEntries', () => {
 		expect(entries[0]?.sizeBytes).toBe(10);
 	});
 
+	it('does not take the mtime of a file behind a nested symbolic link', async () => {
+		const targetDir = path.join(path.dirname(cacheRoot), 'nested-link-mtime-target');
+		await fs.mkdir(targetDir, { recursive: true });
+		const outsideFile = path.join(targetDir, 'newer.txt');
+		await fs.writeFile(outsideFile, 'x');
+		const newer = new Date('2030-01-01T00:00:00Z');
+		await fs.utimes(outsideFile, newer, newer);
+
+		const entryDir = path.join(cacheRoot, '12345-abcd-example');
+		await fs.mkdir(entryDir, { recursive: true });
+		const insideFile = path.join(entryDir, 'older.txt');
+		await fs.writeFile(insideFile, 'y');
+		const older = new Date('2020-01-01T00:00:00Z');
+		await fs.utimes(insideFile, older, older);
+		await fs.symlink(targetDir, path.join(entryDir, 'linked'), 'dir');
+
+		const entries = await listArchiveCacheEntries(cacheRoot);
+		expect(entries[0]?.mtimeMs).toBe(older.getTime());
+	});
+
 	it('returns all entries when tar-cache and orphan kinds are mixed', async () => {
 		await fs.mkdir(path.join(cacheRoot, '11111-abcd-one'), { recursive: true });
 		await fs.mkdir(path.join(cacheRoot, '22222-abcd-two.staging'), { recursive: true });
