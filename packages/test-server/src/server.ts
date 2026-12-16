@@ -21,6 +21,7 @@ import { recursiveRoutes } from './routes/recursive.js';
 import { redirectRoutes } from './routes/redirect.js';
 import { requestHeadersRoutes } from './routes/request-headers.js';
 import { resourceReuseRoutes } from './routes/resource-reuse.js';
+import { robotsUnreachableRoutes } from './routes/robots-unreachable.js';
 import { scopeAuthLeakRoutes } from './routes/scope-auth-leak.js';
 import { scopeRoutes } from './routes/scope.js';
 import { scrollJackRoutes } from './routes/scroll-jack.js';
@@ -70,6 +71,7 @@ export function createApp(portRef: PortRef) {
 	consoleLogsRoutes(app);
 	dedupeCapTrapRoutes(app, portRef);
 	largeHeaderRoutes(app, portRef);
+	robotsUnreachableRoutes(app, portRef);
 	return app;
 }
 
