@@ -12,6 +12,7 @@ import { excludeRoutes } from './routes/exclude.js';
 import { flakyRoutes } from './routes/flaky.js';
 import { inventoryRoutes } from './routes/inventory.js';
 import { jsRedirectRoutes } from './routes/js-redirect.js';
+import { largeHeaderRoutes } from './routes/large-header.js';
 import { mainContentRoutes } from './routes/main-content.js';
 import { metaRoutes } from './routes/meta.js';
 import { optionsRoutes } from './routes/options.js';
@@ -68,6 +69,7 @@ export function createApp(portRef: PortRef) {
 	mainContentRoutes(app);
 	consoleLogsRoutes(app);
 	dedupeCapTrapRoutes(app, portRef);
+	largeHeaderRoutes(app, portRef);
 	return app;
 }
 
