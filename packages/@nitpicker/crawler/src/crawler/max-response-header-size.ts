@@ -9,11 +9,12 @@
  * RFC 9110 §5.4 sets no limit; the limit is the receiver's decision
  * (https://www.rfc-editor.org/rfc/rfc9110#section-5.4). Left at the default,
  * a reachable page is recorded as a broken link, a JS file escapes the
- * technology scan, and a robots.txt is read as "absent" (every path allowed).
+ * technology scan, and a robots.txt cannot be fetched (its origin is then
+ * skipped as unreachable).
  *
  * It is deliberately not unlimited, so a misbehaving server cannot make the
  * crawler buffer headers without bound. Headers above this limit still fail;
- * for robots.txt that means it is still read as "absent".
+ * for robots.txt that means the origin is still treated as unreachable.
  * @example
  * ```ts
  * redirects.https.request({ ...options, maxHeaderSize: MAX_RESPONSE_HEADER_SIZE }, onResponse);
