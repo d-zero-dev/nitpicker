@@ -135,13 +135,26 @@ npx @nitpicker/cli crawl ./site.nitpicker --retry-failed --no-recursive
 
 再取得対象:
 
-| 対象                 | 説明                                                     |
-| -------------------- | -------------------------------------------------------- |
-| status `-1` / `NULL` | ネットワークエラー、タイムアウト、ブラウザクラッシュなど |
-| content-type `NULL`  | 応答種別が確定していないページ                           |
-| 5xx                  | 対象サイト側の一時障害の可能性があるページ               |
+| 対象                 | 説明                                                                           |
+| -------------------- | ------------------------------------------------------------------------------ |
+| status `-1` / `NULL` | ネットワークエラー、タイムアウト、ブラウザクラッシュなど                       |
+| content-type `NULL`  | 応答種別が確定していないページ                                                 |
+| 5xx                  | 対象サイト側の一時障害の可能性があるページ                                     |
+| robots.txt 取得不能  | robots.txtが取得できず、全面禁止とみなしてスキップした origin のページ（下記） |
 
 4xxは確定応答として扱われるため、通常は再取得対象になりません。DNS失敗、TLS失敗、クライアントブロック、HTTPパースエラーなどの永続失敗に分類されるものは再試行対象から外れ、`--retry-failed`を繰り返すほど対象が収束します。
+
+### robots.txt が取得できないとき
+
+robots.txtの取得に失敗した origin は、サイトが禁止している範囲を記録しないために、その origin 全体を禁止（RFC 9309 §2.3.1）とみなしてスキップします。スキップしたページは理由`robots.txt unreachable`でアーカイブに残り、クロール終了時に`[robots]`の通知で origin と原因が表示されます（終了コードは変わりません）。
+
+| robots.txt の取得結果                                                        | 扱い                                              |
+| ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| 200                                                                          | 規則に従う                                        |
+| 4xx（404/401/403など）、DNS失敗、接続拒否、リダイレクト過多                  | robots.txtなしとして全て許可                      |
+| 5xx、タイムアウト、応答の中断、応答ヘッダー超過、TLSエラーなどその他のエラー | origin 全体をスキップ（`robots.txt unreachable`） |
+
+取得できなかった origin は60秒後に取り直します。スキップされたページは`--retry-failed`（`--recrawl`の対象URLも同様）で再取得でき、その origin が落ちたままなら再びスキップされます（TLSエラーなど恒久的な原因では、`--retry-failed`を繰り返しても収束しません）。確認を省くには`--ignore-robots`を指定します。
 
 同時指定できない主なフラグ:
 
@@ -253,7 +266,7 @@ npx @nitpicker/cli crawl --diff ./before.nitpicker ./after.nitpicker
 | `--header`                                 | string, repeatable | 追加リクエストヘッダ（`"Name: value"`）。スコープ内のURLにのみ送信し、値は保存しない。[詳細](#リクエストヘッダつきのクロールbearer-トークンapi-キーなど)                                                                                                                |
 | `--authorization`                          | string             | `--header "Authorization: <値>"`の短縮形                                                                                                                                                                                                                                |
 | `--header-file`                            | string             | 追加リクエストヘッダを1行1ヘッダで書いたファイル（空行と`#`コメントは無視）                                                                                                                                                                                             |
-| `--ignore-robots`                          | boolean            | robots.txt制限を無視                                                                                                                                                                                                                                                    |
+| `--ignore-robots`                          | boolean            | robots.txt制限を無視（robots.txtが取得できないorigin のスキップも含む）                                                                                                                                                                                                 |
 | `--skip-technology-js-scan`                | boolean            | クロール完了後のJSリソース再取得（技術スタックのライセンスコメントスキャン）をスキップし、追加のネットワークリクエストを避ける                                                                                                                                          |
 | `--skip-templates`                         | boolean            | クロール完了時に自動実行されるページのテンプレート分類（DOM構造の類似性クラスタリング）をスキップする。後から`viewer-build`で実行できる                                                                                                                                 |
 | `--main-content-selector`                  | string             | メインコンテンツ領域の自動検出を上書きするCSSセレクタ                                                                                                                                                                                                                   |

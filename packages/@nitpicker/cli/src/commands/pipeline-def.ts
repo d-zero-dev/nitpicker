@@ -148,7 +148,7 @@ export const commandDef = {
 		ignoreRobots: {
 			type: 'boolean',
 			group: 'Crawl options',
-			desc: 'Ignore robots.txt restrictions (use responsibly)',
+			desc: 'Ignore robots.txt restrictions, including skipping an origin whose robots.txt cannot be fetched (use responsibly)',
 		},
 		mainContentSelector: {
 			type: 'string',
