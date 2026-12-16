@@ -7,6 +7,7 @@ import { createAdjunctTables } from '../../../create-adjunct-tables.js';
 import { createEntityTables } from '../../../create-entity-tables.js';
 import { createRefTables } from '../../../create-ref-tables.js';
 import { LibsqlDialect } from '../../../libsql-dialect.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { createLegacyAnalysisTables } from '../../../test-utils/create-legacy-analysis-tables.js';
 import { seedContentItem } from '../../../test-utils/seed-content-item.js';
 
@@ -210,5 +211,22 @@ describe('resetPagesByUrls', () => {
 		});
 
 		expect(calls).toEqual([[1, 1]]);
+	});
+
+	it('resets a page skipped for an unreachable robots.txt, keeping the reason as the pending marker', async () => {
+		const url = 'https://example.com/robots-unreachable';
+		const pageId = await seedContentItem(db, url, { contentType: 'text/html' });
+		await db('content_items')
+			.where('id', pageId)
+			.update({ is_skipped: 1, skip_reason: ROBOTS_TXT_UNREACHABLE_SKIP_REASON });
+
+		const result = await resetPagesByUrls(db, [url]);
+
+		expect(result.resetUrls).toEqual([url]);
+		expect(result.excludedSkipped).toEqual([]);
+		const row = await db('content_items').where('id', pageId).first();
+		expect(row.scraped).toBe(0);
+		expect(row.is_skipped).toBe(0);
+		expect(row.skip_reason).toBe(ROBOTS_TXT_UNREACHABLE_SKIP_REASON);
 	});
 });
