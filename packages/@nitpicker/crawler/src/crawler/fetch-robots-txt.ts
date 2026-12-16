@@ -5,6 +5,8 @@ import { createRequire } from 'node:module';
 
 import redirects from 'follow-redirects';
 
+import { MAX_RESPONSE_HEADER_SIZE } from './max-response-header-size.js';
+
 /**
  * Result of parsing a robots.txt file.
  */
@@ -70,6 +72,8 @@ export async function fetchRobotsTxt(
 			robotsUrl,
 			{
 				headers: userAgent ? { 'User-Agent': userAgent } : {},
+				// An overflow here is read as "no robots.txt", which allows every path.
+				maxHeaderSize: MAX_RESPONSE_HEADER_SIZE,
 				timeout: 10_000,
 			},
 			(res: IncomingMessage & FollowResponse) => {
