@@ -110,8 +110,14 @@ vi.mock('./crawler/crawler.js', () => {
 			});
 		}
 
-		/** Emits `error` and then `crawlEnd`, simulating a crawl with one error. */
-		start() {
+		/**
+		 * Records the `start()` arguments, then emits `error` and `crawlEnd`
+		 * (simulating a crawl with one error) unless a driver is installed.
+		 * @param _list - The seed URLs.
+		 * @param opts - The per-session options (`recursive`, …).
+		 */
+		start(_list?: unknown, opts?: unknown) {
+			fakeCrawlerStartCalls.push(opts);
 			const driver = fakeCrawlerDriver;
 			if (driver) {
 				driver(this);
@@ -182,6 +188,12 @@ vi.mock('./crawler/crawler.js', () => {
 const fakeCrawlerConstructorCalls: unknown[] = [];
 
 /**
+ * Per-test record of the options each `Crawler.start()` received. Reset in
+ * `afterEach`.
+ */
+const fakeCrawlerStartCalls: unknown[] = [];
+
+/**
  * Per-test record of `Crawler.resume()` invocations. Reset in `afterEach`.
  */
 const fakeCrawlerResumeCalls: {
@@ -206,6 +218,7 @@ afterEach(() => {
 	vi.restoreAllMocks();
 	fakeCrawlerDriver = null;
 	fakeCrawlerResumeCalls.length = 0;
+	fakeCrawlerStartCalls.length = 0;
 	fakeCrawlerConstructorCalls.length = 0;
 });
 
@@ -1075,7 +1088,7 @@ describe('CrawlerOrchestrator.append', () => {
 		// `append` forces `recursive: true` on the merged config, so
 		// `replaceAnchorEdges` can only mark an EXTERNAL anchor as
 		// metadata-only — no root-exclusion applies here, unlike the
-		// list-mode `resume`/auto-retry paths. `pending` is deliberately
+		// list-mode `resume`/`retryFailed`/auto-retry paths. `pending` is deliberately
 		// left empty here (unlike `pendingMetadataOnly`) so `crawler.resume`
 		// is still exercised with a non-empty `metadataOnlyUrls` value while
 		// the auto-retry loop's own `getCrawlingState` re-check sees nothing
@@ -1259,11 +1272,11 @@ describe('CrawlerOrchestrator.retryFailed: PendingUrlsRemainError (issue #350 QA
 	});
 
 	it('forwards pendingMetadataOnly through to Crawler#resume (#369)', async () => {
-		// `archived.fromList` is rejected by `retryFailed`, so no
-		// root-exclusion applies here — the value should pass through as-is.
-		// `pending` is deliberately left empty (unlike `pendingMetadataOnly`)
-		// so the auto-retry loop's own `getCrawlingState` re-check sees
-		// nothing pending and returns immediately instead of retrying.
+		// This archive is not list-mode and `/a` is no root, so the value
+		// should pass through as-is. `pending` is deliberately left empty
+		// (unlike `pendingMetadataOnly`) so the auto-retry loop's own
+		// `getCrawlingState` re-check sees nothing pending and returns
+		// immediately instead of retrying.
 		const fakeArchive = {
 			getCrawlingState: vi.fn(() =>
 				Promise.resolve({
@@ -1309,6 +1322,230 @@ describe('CrawlerOrchestrator.retryFailed: PendingUrlsRemainError (issue #350 QA
 		});
 
 		expect(fakeCrawlerResumeCalls).toHaveLength(1);
+		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([
+			'https://example.com/a',
+		]);
+	});
+});
+
+describe('CrawlerOrchestrator.retryFailed: list-mode archive', () => {
+	/**
+	 * Builds a fake list-mode archive whose first `getCrawlingState()` call
+	 * returns `states[0]`, the next `states[1]`, and so on (the last repeats).
+	 * @param states - The crawling states to serve in order.
+	 * @returns The fake archive.
+	 */
+	function listModeArchive(
+		states: { scraped: string[]; pending: string[]; pendingMetadataOnly: string[] }[],
+	) {
+		const getCrawlingState = vi.fn();
+		for (const [i, state] of states.entries()) {
+			if (i === states.length - 1) getCrawlingState.mockResolvedValue(state);
+			else getCrawlingState.mockResolvedValueOnce(state);
+		}
+		return {
+			getCrawlingState,
+			updateConfig: vi.fn(() => Promise.resolve()),
+			getResourceUrlList: vi.fn(() => Promise.resolve([])),
+			getScrapedHtmlPageCount: vi.fn(() => Promise.resolve(0)),
+			releaseHandle: vi.fn(() => Promise.resolve()),
+			tmpDir: '/tmp/._nitpicker-fake-stub-retry-failed-list-mode',
+			filePath: '/tmp/test-cwd/existing.nitpicker',
+			on: vi.fn(),
+			getConfig: vi.fn(() =>
+				Promise.resolve({
+					fromList: true,
+					recursive: false,
+					roots: ['https://user:pass@example.com/', 'https://example.com/b'],
+					baseUrl: 'https://user:pass@example.com/',
+				}),
+			),
+			resetFailedPages: vi.fn(() => Promise.resolve([])),
+			listDedupeCapShapeKeys: vi.fn(() => Promise.resolve([])),
+			listDedupeCapObservations: vi.fn(() => Promise.resolve([])),
+			listDnsBurnedHostCandidates: vi.fn(() => Promise.resolve([])),
+			setUrlOrder: vi.fn(() => Promise.resolve()),
+			close: vi.fn(() => Promise.resolve()),
+		} as unknown as Archive;
+	}
+
+	/**
+	 * Wires `archive` into `Archive.open` and stubs the `.bak` copy.
+	 * @param archive - The fake archive to open.
+	 */
+	async function mockOpen(archive: Archive) {
+		const archiveModule = await import('@nitpicker/archive/archive');
+		vi.spyOn(archiveModule.default, 'open').mockResolvedValueOnce(archive);
+		const copyFileModule =
+			await import('@nitpicker/archive/filesystem/copy-file-with-progress');
+		vi.spyOn(copyFileModule, 'copyFileWithProgress').mockResolvedValue();
+		fakeCrawlerDriver = (crawler) => {
+			crawler.handlers.get('crawlEnd')?.(undefined as never);
+		};
+	}
+
+	it('retries a list-mode archive non-recursively even when the caller asks for recursion', async () => {
+		await mockOpen(
+			listModeArchive([{ scraped: [], pending: [], pendingMetadataOnly: [] }]),
+		);
+
+		const initialized = vi.fn();
+		await CrawlerOrchestrator.retryFailed(
+			'./existing.nitpicker',
+			{
+				cwd: '/tmp/test-cwd',
+				list: false,
+				recursive: true,
+			},
+			initialized,
+		);
+
+		expect(initialized).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({ fromList: true, recursive: false }),
+		);
+
+		expect(fakeCrawlerConstructorCalls).toHaveLength(1);
+		expect(fakeCrawlerConstructorCalls[0]).toMatchObject({ recursive: false });
+		expect(fakeCrawlerStartCalls).toEqual([
+			expect.objectContaining({ recursive: false }),
+		]);
+	});
+
+	it('makes a later crawling() call without an explicit `recursive` non-recursive too', async () => {
+		await mockOpen(
+			listModeArchive([{ scraped: [], pending: [], pendingMetadataOnly: [] }]),
+		);
+
+		const orchestrator = await CrawlerOrchestrator.retryFailed('./existing.nitpicker', {
+			cwd: '/tmp/test-cwd',
+		});
+		fakeCrawlerStartCalls.length = 0;
+		await orchestrator.crawling([]);
+
+		expect(fakeCrawlerStartCalls).toEqual([
+			expect.objectContaining({ recursive: false }),
+		]);
+	});
+
+	it('exempts roots (credentials stripped) from the metadata-only set it resumes with', async () => {
+		await mockOpen(
+			listModeArchive([
+				{
+					scraped: [],
+					pending: [
+						'https://example.com',
+						'https://example.com/b',
+						'https://example.com/c',
+					],
+					pendingMetadataOnly: [
+						'https://example.com',
+						'https://example.com/b',
+						'https://example.com/c',
+					],
+				},
+				{ scraped: [], pending: [], pendingMetadataOnly: [] },
+			]),
+		);
+
+		// The first state feeds `retryFailed`'s own resume; the second one
+		// (nothing pending) ends the auto-retry loop right away.
+		await CrawlerOrchestrator.retryFailed('./existing.nitpicker', {
+			cwd: '/tmp/test-cwd',
+		});
+
+		expect(fakeCrawlerResumeCalls[0]?.pending).toEqual([
+			'https://example.com',
+			'https://example.com/b',
+			'https://example.com/c',
+		]);
+		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([
+			'https://example.com/c',
+		]);
+	});
+
+	it('keeps exempting roots in every auto-retry round', async () => {
+		vi.useFakeTimers();
+		try {
+			await mockOpen(
+				listModeArchive([
+					{
+						scraped: [],
+						pending: ['https://example.com/b', 'https://example.com/c'],
+						pendingMetadataOnly: ['https://example.com/b', 'https://example.com/c'],
+					},
+					{
+						scraped: [],
+						pending: ['https://example.com/b', 'https://example.com/c'],
+						pendingMetadataOnly: ['https://example.com/b', 'https://example.com/c'],
+					},
+					{ scraped: [], pending: [], pendingMetadataOnly: [] },
+				]),
+			);
+
+			const result = CrawlerOrchestrator.retryFailed('./existing.nitpicker', {
+				cwd: '/tmp/test-cwd',
+				maxAutoRetry: 1,
+			});
+			// Let the 30s backoff wait elapse.
+			await vi.advanceTimersByTimeAsync(60_000);
+			await result;
+		} finally {
+			vi.useRealTimers();
+		}
+
+		// [0] is retryFailed's own resume, [1] is the auto-retry round's.
+		expect(fakeCrawlerResumeCalls).toHaveLength(2);
+		expect(fakeCrawlerResumeCalls[1]?.metadataOnlyUrls).toEqual([
+			'https://example.com/c',
+		]);
+	});
+});
+
+describe('CrawlerOrchestrator.retryFailed: roots of a non-list archive', () => {
+	it('re-fetches a root flagged metadata-only in full', async () => {
+		const fakeArchive = {
+			getCrawlingState: vi.fn(() =>
+				Promise.resolve({
+					scraped: [],
+					pending: [],
+					pendingMetadataOnly: ['https://example.com', 'https://example.com/a'],
+				}),
+			),
+			updateConfig: vi.fn(() => Promise.resolve()),
+			getResourceUrlList: vi.fn(() => Promise.resolve([])),
+			getScrapedHtmlPageCount: vi.fn(() => Promise.resolve(0)),
+			releaseHandle: vi.fn(() => Promise.resolve()),
+			tmpDir: '/tmp/._nitpicker-fake-stub-retry-failed-root',
+			filePath: '/tmp/test-cwd/existing.nitpicker',
+			on: vi.fn(),
+			getConfig: vi.fn(() =>
+				Promise.resolve({
+					fromList: false,
+					roots: ['https://example.com/'],
+					baseUrl: 'https://example.com/',
+				}),
+			),
+			resetFailedPages: vi.fn(() => Promise.resolve([])),
+			listDedupeCapShapeKeys: vi.fn(() => Promise.resolve([])),
+			listDedupeCapObservations: vi.fn(() => Promise.resolve([])),
+			listDnsBurnedHostCandidates: vi.fn(() => Promise.resolve([])),
+			setUrlOrder: vi.fn(() => Promise.resolve()),
+			close: vi.fn(() => Promise.resolve()),
+		} as unknown as Archive;
+		const archiveModule = await import('@nitpicker/archive/archive');
+		vi.spyOn(archiveModule.default, 'open').mockResolvedValueOnce(fakeArchive);
+		const copyFileModule =
+			await import('@nitpicker/archive/filesystem/copy-file-with-progress');
+		vi.spyOn(copyFileModule, 'copyFileWithProgress').mockResolvedValue();
+		fakeCrawlerDriver = (crawler) => {
+			crawler.handlers.get('crawlEnd')?.(undefined as never);
+		};
+
+		await CrawlerOrchestrator.retryFailed('./existing.nitpicker', {
+			cwd: '/tmp/test-cwd',
+		});
+
 		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([
 			'https://example.com/a',
 		]);
@@ -4808,6 +5045,80 @@ describe('CrawlerOrchestrator: auto-retry lanes footer routing (issue #350 follo
 		expect(fakeLanes.header).not.toHaveBeenCalledWith(
 			expect.stringContaining('[auto-retry]'),
 		);
+	});
+});
+
+describe('CrawlerOrchestrator.resume: roots in auto-retry rounds', () => {
+	it('keeps every root of a multi-root list-mode archive out of the metadata-only set in each round', async () => {
+		vi.useFakeTimers();
+		try {
+			const state = {
+				scraped: [],
+				pending: ['https://example.com/b', 'https://example.com/c'],
+				pendingMetadataOnly: ['https://example.com/b', 'https://example.com/c'],
+			};
+			const getCrawlingState = vi
+				.fn()
+				.mockResolvedValueOnce(state)
+				.mockResolvedValueOnce(state)
+				.mockResolvedValue({ scraped: [], pending: [], pendingMetadataOnly: [] });
+			const fakeArchive = {
+				on: vi.fn(),
+				getConfig: vi.fn(() =>
+					Promise.resolve({
+						name: 'fixture',
+						baseUrl: 'https://example.com',
+						roots: ['https://example.com/', 'https://example.com/b'],
+						recursive: false,
+						interval: 0,
+						image: false,
+						fetchExternal: false,
+						parallels: 1,
+						excludes: [],
+						excludeKeywords: [],
+						excludeUrls: [],
+						maxExcludedDepth: 10,
+						retry: 0,
+						fromList: true,
+						disableQueries: false,
+						userAgent: 'test',
+						ignoreRobots: true,
+					}),
+				),
+				getUrl: vi.fn(() => Promise.resolve('https://example.com/')),
+				getCrawlingState,
+				getResourceUrlList: vi.fn(() => Promise.resolve([])),
+				getScrapedHtmlPageCount: vi.fn(() => Promise.resolve(0)),
+				listDnsBurnedHostCandidates: vi.fn(() => Promise.resolve([])),
+				listDedupeCapShapeKeys: vi.fn(() => Promise.resolve([])),
+				listDedupeCapObservations: vi.fn(() => Promise.resolve([])),
+				releaseHandle: vi.fn(() => Promise.resolve()),
+				tmpDir: '/tmp/._nitpicker-fake-stub-resume-roots',
+			} as unknown as Archive;
+
+			const archiveModule = await import('@nitpicker/archive/archive');
+			vi.spyOn(archiveModule.default, 'resume').mockResolvedValueOnce(fakeArchive);
+			fakeCrawlerDriver = (crawler) => {
+				crawler.handlers.get('crawlEnd')?.(undefined as never);
+			};
+
+			const result = CrawlerOrchestrator.resume('fixture.nitpicker', {
+				maxAutoRetry: 1,
+			});
+			await vi.advanceTimersByTimeAsync(60_000);
+			await result;
+		} finally {
+			vi.useRealTimers();
+		}
+
+		// [0] is resume's own resume, [1] is the auto-retry round's.
+		expect(fakeCrawlerResumeCalls).toHaveLength(2);
+		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([
+			'https://example.com/c',
+		]);
+		expect(fakeCrawlerResumeCalls[1]?.metadataOnlyUrls).toEqual([
+			'https://example.com/c',
+		]);
 	});
 });
 

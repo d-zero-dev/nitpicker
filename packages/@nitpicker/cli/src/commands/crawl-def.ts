@@ -42,7 +42,7 @@ export const commandDef = {
 		retryFailed: {
 			type: 'boolean',
 			group: 'Crawl modes',
-			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type, a 5xx status, or a page skipped because its robots.txt was unreachable) in the positional archive; use --no-recursive to skip re-crawling newly found URLs',
+			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type, a 5xx status, or a page skipped because its robots.txt was unreachable) in the positional archive; use --no-recursive to skip re-crawling newly found URLs (a --list/--list-file archive is always retried without recursion)',
 		},
 		inventory: {
 			type: 'string',

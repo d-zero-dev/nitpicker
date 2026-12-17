@@ -133,6 +133,8 @@ npx @nitpicker/cli crawl ./site.nitpicker --retry-failed
 npx @nitpicker/cli crawl ./site.nitpicker --retry-failed --no-recursive
 ```
 
+`--list`/`--list-file`で作ったアーカイブでも`--retry-failed`で失敗ページを再取得できます。この場合は`--no-recursive`の指定にかかわらず、常に再帰せず再取得だけを行います（再取得したページのリンク先は、元のクロールと同じくメタデータだけの行として記録されるだけで、ブラウザで全文取得はしません）。リストにあるページはHTMLまで取り直し、リンクから発見されただけのページは発見時と同じく、ブラウザでの全文取得はせずタイトルなどのメタデータだけを取り直します。
+
 再取得対象:
 
 | 対象                 | 説明                                                                           |

@@ -1040,14 +1040,19 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * were an unrelated fresh session (issue #350 code review) — the whole
 	 * point of retrying is to avoid re-paying that detection cost.
 	 * @param list - Forwarded to the first `crawling()` call.
-	 * @param opts - Forwarded to the first `crawling()` call.
-	 * @param opts.recursive
+	 * @param opts - See the properties below.
+	 * @param opts.recursive - Forwarded to the first `crawling()` call.
+	 * @param opts.rootKeys - `withoutHashAndAuth` keys of roots that are NOT
+	 *   in `list` but must still be scraped in full by the retry rounds.
+	 *   `retryFailed` passes `[]` for `list` (the failed pages come from the
+	 *   resumed pending set), so without this its roots would never be
+	 *   exempted from `metadataOnlyUrls` below.
 	 */
 	async #crawlUntilPendingClears(
 		list: ExURL[],
-		opts?: { recursive?: boolean },
+		opts?: { recursive?: boolean; rootKeys?: readonly string[] },
 	): Promise<void> {
-		await this.crawling(list, opts);
+		await this.crawling(list, { recursive: opts?.recursive });
 		if (this.#archiveFailure) {
 			throw this.#archiveFailure;
 		}
@@ -1055,17 +1060,22 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			return;
 		}
 
-		// `list` is this call's own root/seed URLs — always a full-scrape
+		// `list` (plus `opts.rootKeys`, for callers such as `retryFailed`
+		// that seed nothing and drive the dealer from the pending set
+		// alone) is this call's own root/seed URLs — always a full-scrape
 		// target regardless of `is_metadata_only` (a root added via
 		// `crawler.ts`'s direct seeding path never goes through
 		// `processAnchors`, so the anchor-derived flag on its row, if any,
-		// reflects some OTHER page's anchor to the same URL, not this URL's
-		// own root status). Excluded here rather than never written in the
-		// first place — see `replaceAnchorEdges`'s `recursive` doc for why a
-		// root's `is_metadata_only` can be wrongly set to `1` by a
-		// same-crawl page that happens to link to it before it is scraped
-		// itself (#369).
-		const rootKeys = new Set(list.map((u) => u.withoutHashAndAuth));
+		// reflects some OTHER page's anchor to the same URL, not this
+		// URL's own root status). Excluded here rather than never written
+		// in the first place — see `replaceAnchorEdges`'s `recursive` doc
+		// for why a root's `is_metadata_only` can be wrongly set to `1` by
+		// a same-crawl page that happens to link to it before it is
+		// scraped itself (#369).
+		const rootKeys = new Set([
+			...list.map((u) => u.withoutHashAndAuth),
+			...(opts?.rootKeys ?? []),
+		]);
 
 		// Fetched at most once across the whole retry loop (issue #350 code
 		// review), not per attempt: `getResourceUrlList()` is a full scan of
@@ -1848,14 +1858,16 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					// and start a seedless `crawling([])` — the same pattern
 					// `retryFailed` uses to drive the dealer from the
 					// pending set alone (see retryFailed's
-					// `crawling([], { recursive })` invocation).
+					// `#crawlUntilPendingClears([], { recursive, rootKeys })`
+					// invocation).
 					setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_POST);
 					// `archived.fromList` is rejected above, so no
 					// root-exclusion is needed here (see the list-mode
-					// `resume`/auto-retry paths' comments for why it matters
-					// there). No `= []` default needed: `pendingMetadataOnlyAfter`
-					// is only ever passed straight through to `Crawler#resume()`,
-					// whose own `metadataOnlyUrls` parameter already defaults
+					// `resume`/`retryFailed`/auto-retry paths' comments for
+					// why it matters there). No `= []` default needed:
+					// `pendingMetadataOnlyAfter` is only ever passed straight
+					// through to `Crawler#resume()`, whose own
+					// `metadataOnlyUrls` parameter already defaults
 					// `undefined` to `[]`.
 					const {
 						scraped: scrapedAfter,
@@ -2219,9 +2231,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_POST);
 					// `archived.fromList` is rejected above, so no
 					// root-exclusion is needed here (see the list-mode
-					// `resume`/auto-retry paths' comments for why it matters
-					// there). `pendingMetadataOnlyAfter` is not merged with
-					// `resetResult.resetUrls` the way `pending` is below — a
+					// `resume`/`retryFailed`/auto-retry paths' comments for why
+					// it matters there). `pendingMetadataOnlyAfter` is not
+					// merged with `resetResult.resetUrls` the way `pending` is below — a
 					// reset row absent from the strict-pending set defaults
 					// to a full re-scrape, the safe direction for a
 					// user-requested recrawl. No `= []` default needed: it is
@@ -2567,8 +2579,16 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * the backup is instead left untouched (deleted, not restored — see
 	 * {@link CrawlerOrchestrator.#abandonBackupOnPendingRemains}).
 	 *
-	 * List-mode archives (`info.fromList === true`) are rejected for the same
-	 * reason as {@link CrawlerOrchestrator.append}: their pages are metadata-only.
+	 * List-mode archives (`info.fromList === true`) are retried too, but always
+	 * non-recursively whatever `options.recursive` says: a re-fetch needs no
+	 * recursion, and crawling the links of a re-fetched page as full pages would
+	 * grow a list-defined archive beyond its list (they are recorded as
+	 * metadata-only rows, as in the original crawl;
+	 * {@link CrawlerOrchestrator.append} and friends still reject list-mode
+	 * archives, because they ingest new URLs recursively). A failed page that was
+	 * only discovered through a link (metadata-only) is re-fetched the same
+	 * way, so it stays metadata-only; a failed root is always re-fetched in
+	 * full.
 	 * @param archivePath - Absolute or relative path to the existing `.nitpicker`.
 	 * @param options - Optional config overrides applied on top of the archived config.
 	 * @param initializedCallback - Optional callback invoked after initialization but before crawling resumes.
@@ -2577,7 +2597,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *   `initializedCallback` — see {@link SetupProgressCallbacks} for why
 	 *   this can't go through the orchestrator's event emitter (issue #294).
 	 * @returns The orchestrator instance after the retry crawl completes.
-	 * @throws {Error} When the archive is in list mode or has no parseable roots.
+	 * @throws {Error} When the archive has no parseable roots.
 	 * @throws {PendingUrlsRemainError} When the crawl session ends with pages still pending after exhausting auto-retry.
 	 */
 	static async retryFailed(
@@ -2618,11 +2638,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		try {
 			setupProgress?.onPhase?.(PHASE_LOADING_CONFIG);
 			const archived = await archive.getConfig();
-			if (archived.fromList) {
-				throw new Error(
-					'Cannot retry a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
-				);
-			}
 			// Stamped for `Archive.resume` (issue #350) — same rationale as
 			// `inventory`'s identical call.
 			await archive.updateConfig(buildCreatedCwdPatch(cwd));
@@ -2632,12 +2647,23 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				throw new Error('retry: archive has no parseable root URLs');
 			}
 
+			// A list-mode archive stays non-recursive: the CLI hands every
+			// retry `list: false` and a default `recursive: true`, so the
+			// archive's own mode has to be applied AFTER `options`, not
+			// merged underneath it. Re-fetching a failed page needs no
+			// recursion, and following links would grow a list-defined
+			// archive beyond its list.
+			// `list` is what the orchestrator derives its own `#fromList` from
+			// (the default `recursive` of any `crawling()` call), so it has to
+			// follow the archive's mode too, not just the explicit `recursive`.
+			const fromList = archived.fromList;
 			const config: Config = {
 				...archived,
 				...cleanObject(options),
 				roots: archived.roots,
-				fromList: false,
+				fromList,
 				baseUrl: archived.baseUrl,
+				...(fromList ? { list: true, recursive: false } : {}),
 			};
 
 			const backupPath = absFilePath + '.bak';
@@ -2683,16 +2709,17 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					preloadedDedupeObservations,
 				});
 				setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE);
-				// `archived.fromList` is rejected above, so this archive's
-				// `recursive` was never `false` for a list-mode reason — no
-				// root-exclusion needed (see the list-mode `resume`/
-				// auto-retry paths' comments for why it matters there). No
-				// `= []` default needed: `pendingMetadataOnly` is only ever
-				// passed straight through to `Crawler#resume()`, whose own
-				// `metadataOnlyUrls` parameter already defaults `undefined`
-				// to `[]`.
-				const { scraped, pending, pendingMetadataOnly } =
-					await archive.getCrawlingState();
+				// A root is always a full-scrape target, whatever the archive's
+				// mode. A list-mode archive flags every anchor target as
+				// metadata-only, including a root another listed page happens to
+				// link to, so roots are exempted exactly as `resume` does.
+				const rootKeys = CrawlerOrchestrator.#rootKeysOf(config.roots, config);
+				const {
+					scraped,
+					pending,
+					// oxlint-disable-next-line typescript/no-useless-default-assignment -- the type is never nullish, the default only serves mocked archives
+					pendingMetadataOnly = [],
+				} = await archive.getCrawlingState();
 				setupProgress?.onPhase?.(PHASE_LOADING_RESOURCES);
 				const resources = await archive.getResourceUrlList(
 					setupProgress?.onChunkProgress,
@@ -2705,13 +2732,16 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					scraped,
 					resources,
 					pagesScrapedOffset,
-					pendingMetadataOnly,
+					pendingMetadataOnly.filter((u) => !rootKeys.has(u)),
 				);
 				if (initializedCallback) {
 					await initializedCallback(orchestrator, config);
 				}
 				await CrawlerOrchestrator.#preloadDnsBurnedHostCache(archive);
-				await orchestrator.#crawlUntilPendingClears([], { recursive: config.recursive });
+				await orchestrator.#crawlUntilPendingClears([], {
+					recursive: config.recursive,
+					rootKeys: [...rootKeys],
+				});
 				CrawlerOrchestrator.#finalizeCrawlSession(orchestrator);
 				await orchestrator.#setUrlOrder();
 				await ignoreEnoent(unlinkFile(backupPath));
@@ -2824,9 +2854,11 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			// oxlint-disable-next-line typescript/no-useless-default-assignment -- the type is never nullish, the default only serves mocked archives
 			pendingMetadataOnly = [],
 		} = await archive.getCrawlingState();
-		// Unlike `append`/`inventory`/`recrawl`/`retryFailed`, this path
-		// resumes ANY archive including list-mode ones (`fromList: true`,
-		// `recursive: false`) — exactly the #369 scenario. `config.roots`
+		// Unlike `append`/`inventory`/`recrawl`, this path resumes ANY
+		// archive including list-mode ones (`fromList: true`,
+		// `recursive: false`), where a root can be wrongly flagged
+		// metadata-only (`retryFailed` accepts them too and shares the root
+		// exemption below). `config.roots`
 		// are always full-scrape targets regardless of `is_metadata_only`
 		// (see `#crawlUntilPendingClears`'s identical root-exclusion
 		// comment for why a root's row can be wrongly flagged by another
@@ -2838,11 +2870,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		// root URL carrying credentials would never match `rootKeys` and
 		// would wrongly stay in `metadataOnlyUrls` below (issue #369 code
 		// review).
-		const rootKeys = new Set(
-			config.roots
-				.map((root) => parseUrl(root, config)?.withoutHashAndAuth)
-				.filter((root) => root !== undefined),
-		);
+		const rootKeys = CrawlerOrchestrator.#rootKeysOf(config.roots, config);
 		const metadataOnlyUrls = pendingMetadataOnly.filter((u) => !rootKeys.has(u));
 		setupProgress?.onPhase?.(PHASE_LOADING_RESOURCES);
 		const resources = await archive.getResourceUrlList(setupProgress?.onChunkProgress);
@@ -2864,9 +2892,30 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		log('URL %s', url.href);
 		log('Config %O', redactRequestHeaders(config));
 		await CrawlerOrchestrator.#preloadDnsBurnedHostCache(archive);
-		await orchestrator.#crawlUntilPendingClears([url]);
+		await orchestrator.#crawlUntilPendingClears([url], { rootKeys: [...rootKeys] });
 		CrawlerOrchestrator.#finalizeCrawlSession(orchestrator);
 		return orchestrator;
+	}
+
+	/**
+	 * `url_refs.url`-form keys (`withoutHashAndAuth`) of an archive's roots,
+	 * for exempting them from `pendingMetadataOnly` when a session resumes
+	 * (a root another page links to is flagged metadata-only, but must still
+	 * be scraped in full). `roots` is `ExURL#withoutHash` form and may keep
+	 * basic-auth userinfo, while `pendingMetadataOnly` entries never carry
+	 * it — each root is re-parsed through the same normalization, or a root
+	 * with credentials would never match and would wrongly stay
+	 * metadata-only. Unparseable roots are dropped.
+	 * @param roots - The archive's `roots`.
+	 * @param config - The config `parseUrl` normalizes against.
+	 * @returns The normalized root keys.
+	 */
+	static #rootKeysOf(roots: readonly string[], config: Config): Set<string> {
+		return new Set(
+			roots
+				.map((root) => parseUrl(root, config)?.withoutHashAndAuth)
+				.filter((root) => root !== undefined),
+		);
 	}
 
 	/**

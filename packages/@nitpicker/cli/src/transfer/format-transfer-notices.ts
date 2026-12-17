@@ -28,7 +28,7 @@ export function formatTransferNotices(outcome: TransferOutcome): string[] {
 	if (outcome.pendingCount > 0) {
 		const plural = outcome.pendingCount === 1 ? '' : 's';
 		const hint = outcome.fromList
-			? 'no crawl mode can resume a list-mode (--list/--list-file) archive — this needs manual investigation.'
+			? `npx @nitpicker/cli crawl ${outcome.outputPath} --retry-failed (a list-mode archive cannot be appended to; --retry-failed re-fetches the pending pages without following links, and pages known only through a link stay metadata-only)`
 			: `npx @nitpicker/cli crawl ${outcome.outputPath} --append ${outcome.appendHintRoot}`;
 		lines.push(
 			`Warning: ${outcome.pendingCount} URL${plural} in the output archive are still pending (unexpected — please report this). ${hint}`,
