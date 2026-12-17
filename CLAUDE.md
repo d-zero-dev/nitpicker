@@ -1,6 +1,22 @@
 # Nitpicker - AI Agent Guide
 
+## 概要
+
 Nitpicker は Web サイト全体をヘッドレスブラウザでクロールし、メタデータ・リンク構造・リソース・HTML スナップショットを`.nitpicker`アーカイブ（tar + SQLite）に保存するクローラー＋監査ツール。保存したアーカイブを Google Sheets レポートやローカルビューアで確認できる。Lerna + Yarn Workspaces のモノレポ（`@nitpicker/*` + test-server）。
+
+## プロジェクト構成
+
+作業前に以下のファイルを確認し、プロジェクトの状態を把握すること。コードの構成は「実装把握の入口」の ARCHITECTURE.md が索引:
+
+- `package.json` — scripts、依存関係、パッケージマネージャ（volta/packageManager）
+- `lerna.json` — モノレポ構成、バージョン管理モード
+- `tsconfig.json` — TypeScript 設定
+- `vitest.config.ts`/`vitest.api.config.ts`/`vitest.e2e.config.ts` — テスト設定
+- `rust-toolchain.toml` — Rust ツールチェーンのバージョン
+
+## コマンド
+
+CLI の使い方は「CLI コマンド」、テスト・ビルド・lint のコマンドと注意は「テスト・ビルド・lint」、実行の制約は「コマンド制約」の節にある。
 
 ## 実装把握の入口
 
