@@ -63,6 +63,7 @@ yarn lint                                          # oxlint（型情報あり。
 - **yarn のみ使用**: npm/npx 直実行は禁止。`yarn <script>`経由で実行する
 - **全体実行の強制**: 時間がかかっても`yarn build`/`yarn lint`/`yarn test`のリポジトリ全体実行を使う。`tsc`/`oxlint`/`oxfmt`の単発実行・ファイルスコープ実行（`oxlint <file>`、`oxfmt <file>`、`tsc -p <pkg>`等）は禁止
 - **パッケージディレクトリに cd しない**: 常にリポジトリルートから実行する
+- **main / dev ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する
 - **コマンドの連続実行禁止**: `&&`/`;`/改行連結をしない。1 回の実行で 1 コマンドのみ（permissions のパターンマッチを守るため）
 
 ## 依存関係の追加
