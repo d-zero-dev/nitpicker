@@ -2,6 +2,7 @@ import type { ResetPagesByUrlsResult } from '../../../types.js';
 import type { Knex } from 'knex';
 
 import { dbLog } from '../../../debug.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { eachSplitted } from '../../../utils/array/each-splitted.js';
 
 import { clearPageDerivedRows } from './clear-page-derived-rows.js';
@@ -12,6 +13,7 @@ interface CandidateRow {
 	url: string;
 	redirect_dest_id: number | null;
 	is_skipped: number | null;
+	skip_reason: string | null;
 	is_external: number;
 }
 
@@ -41,7 +43,13 @@ interface CandidateRow {
  * - **Intentionally skipped** (`is_skipped = 1`): the row was excluded by
  *   `excludes`/`excludeUrls` at ingestion or fetch time. `--recrawl` does not
  *   second-guess that configuration; re-running the crawl with a changed
- *   exclude list is the supported path to un-skip a page.
+ *   exclude list is the supported path to un-skip a page. The one exception
+ *   is a skip whose reason is {@link ROBOTS_TXT_UNREACHABLE_SKIP_REASON}: that
+ *   was never a decision, only a transient fetch failure treated as a full
+ *   disallow, so the row is reset like any other (`is_skipped` is cleared;
+ *   `skip_reason` stays as the pending marker until the page is next written).
+ *   An external row with that reason is still reported as external and left
+ *   alone, like every external row here; `--retry-failed` is what resets it.
  * - **External** (`is_external = 1`): bringing a scope-external URL back
  *   into scope is `--append`'s job (`repromoteExternalPages`), which also
  *   updates the scope map. `--recrawl` only re-fetches in-scope pages.
@@ -116,6 +124,7 @@ export async function resetPagesByUrls(
 				'url_refs.url as url',
 				'content_items.redirect_dest_id as redirect_dest_id',
 				'content_items.is_skipped as is_skipped',
+				'content_items.skip_reason as skip_reason',
 				'content_items.is_external as is_external',
 			)
 			.where('content_items.scraped', 1)
@@ -135,7 +144,7 @@ export async function resetPagesByUrls(
 			excludedRedirects.push(row.url);
 			continue;
 		}
-		if (row.is_skipped) {
+		if (row.is_skipped && row.skip_reason !== ROBOTS_TXT_UNREACHABLE_SKIP_REASON) {
 			excludedSkipped.push(row.url);
 			continue;
 		}
@@ -157,17 +166,24 @@ export async function resetPagesByUrls(
 	const chunkSize = 500;
 	for (let i = 0; i < ids.length; i += chunkSize) {
 		const chunk = ids.slice(i, i + chunkSize);
-		await knex('content_items').whereIn('id', chunk).update({
-			scraped: 0,
-			status: null,
-			status_text: null,
-			content_type_id: null,
-			content_length: null,
-			header_set_id: null,
-			// `first_crawled_at` / `last_crawled_at` are deliberately left
-			// untouched, matching `resetFailedPages` — the last-success
-			// timestamp records survive the demotion.
-		});
+		await knex('content_items')
+			.whereIn('id', chunk)
+			.update({
+				scraped: 0,
+				// Keeps `skip_reason` for a robots.txt-unreachable row — the pending
+				// marker `getCrawlingState` reads; the next page write clears it.
+				is_skipped: knex.raw('CASE WHEN skip_reason = ? THEN 0 ELSE is_skipped END', [
+					ROBOTS_TXT_UNREACHABLE_SKIP_REASON,
+				]),
+				status: null,
+				status_text: null,
+				content_type_id: null,
+				content_length: null,
+				header_set_id: null,
+				// `first_crawled_at` / `last_crawled_at` are deliberately left
+				// untouched, matching `resetFailedPages` — the last-success
+				// timestamp records survive the demotion.
+			});
 		await knex('page_errors').whereIn('pageId', chunk).delete();
 		if (hasLegacyViolations) {
 			await knex('analysis_violations').whereIn('page_id', chunk).delete();

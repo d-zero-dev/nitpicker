@@ -15,6 +15,7 @@ import { deriveMetaExtras } from '../../../meta/derive-meta-extras.js';
 import { PAGE_META_COLUMN_MAPS } from '../../../page-meta-column-maps.js';
 import { upsertTextRefs } from '../../../populate-entity-tables/upsert-text-refs.js';
 import { DATA_URI_URL_REFS_LIMIT } from '../../../populate-ref-tables/data-uri-url-refs-limit.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { resolveContentItemId } from '../../_shared/resolve-content-item-id.js';
 import { upsertContentTypeRef } from '../../_shared/upsert-content-type-ref.js';
 import { upsertJsonRef } from '../../_shared/upsert-json-ref.js';
@@ -165,6 +166,12 @@ export async function insertPage(
 			first_crawled_at: qb.raw('COALESCE(first_crawled_at, ?)', [now]),
 			last_crawled_at: now,
 			is_skipped: page.isSkipped ? 1 : 0,
+			// Drops the robots.txt-unreachable marker `resetFailedPages` leaves
+			// behind once the page is really written; any other reason is left
+			// alone.
+			skip_reason: qb.raw('CASE WHEN skip_reason = ? THEN NULL ELSE skip_reason END', [
+				ROBOTS_TXT_UNREACHABLE_SKIP_REASON,
+			]),
 			...sourceUpdate,
 		});
 	// The cache's `source` mirror only tracks the resolveContentItemId

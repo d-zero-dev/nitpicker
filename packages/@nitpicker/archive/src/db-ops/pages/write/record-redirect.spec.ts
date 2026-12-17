@@ -9,6 +9,8 @@ import { createAdjunctTables } from '../../../create-adjunct-tables.js';
 import { createEntityTables } from '../../../create-entity-tables.js';
 import { createRefTables } from '../../../create-ref-tables.js';
 import { LibsqlDialect } from '../../../libsql-dialect.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
+import { seedContentItem } from '../../../test-utils/seed-content-item.js';
 import { createWriteRefCaches } from '../../_shared/create-write-ref-caches.js';
 
 import { recordRedirect } from './record-redirect.js';
@@ -104,5 +106,26 @@ describe('recordRedirect', () => {
 		// caches must not observe ids from the failed attempt.
 		expect(caches.contentItems.size).toBe(0);
 		expect(caches.urlIds.size).toBe(0);
+	});
+
+	it('drops the robots.txt-unreachable pending marker from a row that becomes a redirect source', async () => {
+		const caches = createWriteRefCaches();
+		const sourceId = await seedContentItem(db, 'https://example.com/old', { scraped: 0 });
+		await db('content_items')
+			.where('id', sourceId)
+			.update({ is_skipped: 0, skip_reason: ROBOTS_TXT_UNREACHABLE_SKIP_REASON });
+
+		await recordRedirect(
+			db,
+			caches,
+			makeRedirectPage('https://example.com/old', [
+				'https://example.com/old',
+				'https://example.com/new',
+			]),
+		);
+
+		const row = await db('content_items').where('id', sourceId).first();
+		expect(row.scraped).toBe(1);
+		expect(row.skip_reason).toBeNull();
 	});
 });

@@ -42,7 +42,7 @@ export const commandDef = {
 		retryFailed: {
 			type: 'boolean',
 			group: 'Crawl modes',
-			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type or a 5xx status) in the positional archive; use --no-recursive to skip re-crawling newly found URLs',
+			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type, a 5xx status, or a page skipped because its robots.txt was unreachable) in the positional archive; use --no-recursive to skip re-crawling newly found URLs',
 		},
 		inventory: {
 			type: 'string',
@@ -54,7 +54,7 @@ export const commandDef = {
 			type: 'string',
 			valueName: 'file',
 			group: 'Crawl modes',
-			desc: 'Recrawl: take a URL list file and re-fetch URLs that already exist as pages in the positional archive (reset to pending, then re-crawled — redirect sources, intentionally-skipped pages, and external pages are matched but not reset). URLs the archive does not yet track are imported the same way --inventory does, including its --exclude / --exclude-url handling.',
+			desc: 'Recrawl: take a URL list file and re-fetch URLs that already exist as pages in the positional archive (reset to pending, then re-crawled — redirect sources, intentionally-skipped pages, and external pages are matched but not reset; an in-scope page skipped because its robots.txt was unreachable is reset). URLs the archive does not yet track are imported the same way --inventory does, including its --exclude / --exclude-url handling.',
 		},
 		single: {
 			type: 'boolean',
@@ -199,7 +199,7 @@ export const commandDef = {
 		ignoreRobots: {
 			type: 'boolean',
 			group: 'Fetch behavior',
-			desc: 'Ignore robots.txt restrictions (use responsibly)',
+			desc: 'Ignore robots.txt restrictions, including skipping an origin whose robots.txt cannot be fetched (use responsibly)',
 		},
 		skipTechnologyJsScan: {
 			type: 'boolean',

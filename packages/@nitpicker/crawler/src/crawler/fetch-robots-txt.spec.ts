@@ -92,7 +92,9 @@ describe('fetchRobotsTxt', () => {
 
 		const robot = await fetchRobotsTxt(headerServerOrigin);
 
-		expect(robot).toBeNull();
+		// Behavior change: an over-limit response is now unreachable (a disallow-all stand-in), no longer absent (null)
+		expect(robot?.unreachable).toBe(true);
+		// expect(robot).toBeNull(); // previous
 	});
 
 	it('returns null when robots.txt does not exist', async () => {

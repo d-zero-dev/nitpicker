@@ -71,6 +71,14 @@ vi.mock('./robots-checker.js', () => {
 		isAllowed() {
 			return Promise.resolve(true);
 		}
+
+		/**
+		 * Always allowed.
+		 * @returns Resolved with `'allowed'`.
+		 */
+		check() {
+			return Promise.resolve('allowed');
+		}
 	}
 	return { RobotsChecker: RobotsCheckerStub };
 });

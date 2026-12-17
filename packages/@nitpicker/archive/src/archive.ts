@@ -505,7 +505,8 @@ export default class Archive extends ArchiveAccessor {
 	 * Reset previously-failed pages back to pending so a follow-up crawl re-fetches them.
 	 *
 	 * Delegates to {@link Database.resetFailedPages}. See that method for the
-	 * exact failure criteria (missing status / content type, or a 5xx status).
+	 * exact failure criteria (missing status / content type, a 5xx status, or a
+	 * page skipped because its robots.txt was unreachable).
 	 * @param onProgress - Forwarded to {@link Database.resetFailedPages} —
 	 *   see that method's docs.
 	 * @returns The URLs of the pages that were reset to pending.
@@ -520,7 +521,8 @@ export default class Archive extends ArchiveAccessor {
 	 *
 	 * Delegates to {@link Database.resetPagesByUrls}. See that method for the
 	 * conservative exclusion rules (redirect sources / intentionally-skipped /
-	 * external pages are matched but not reset).
+	 * external pages are matched but not reset; a skip for an unreachable
+	 * robots.txt is not intentional and is reset).
 	 * @param urls - URL strings to match, already in `withoutHashAndAuth` form.
 	 * @param onProgress - Forwarded to {@link Database.resetPagesByUrls} — see
 	 *   that method's docs.

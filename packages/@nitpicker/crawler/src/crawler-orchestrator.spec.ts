@@ -7,6 +7,7 @@ import path from 'node:path';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 import { CrawlerOrchestrator } from './crawler-orchestrator.js';
+import { robotsUnreachableOrigins } from './crawler/robots-unreachable-origins.js';
 
 vi.mock('./crawler/crawler.js', () => {
 	/**
@@ -3065,6 +3066,41 @@ describe('CrawlerOrchestrator.recrawl', () => {
 		}
 
 		expect(notices).toEqual([]);
+	});
+
+	it('emits a [robots] crawlSessionNotice for origins whose robots.txt was unreachable, then clears them', async () => {
+		const fakeArchive = buildFakeRecrawlArchive();
+		const archiveModule = await import('@nitpicker/archive/archive');
+		vi.spyOn(archiveModule.default, 'open').mockResolvedValueOnce(fakeArchive);
+
+		fakeCrawlerDriver = (crawler) => {
+			robotsUnreachableOrigins.set('https://down.example', 'HTTP 503');
+			crawler.handlers.get('crawlEnd')?.(undefined as never);
+		};
+
+		const notices: string[] = [];
+		const testCwd = await makeFixtureCwd('recrawl-robots-notice-test');
+		try {
+			await CrawlerOrchestrator.recrawl(
+				'fixture.nitpicker',
+				['https://example.com/new.html'],
+				{ cwd: testCwd },
+				(orchestrator) => {
+					orchestrator.on('crawlSessionNotice', (payload) => {
+						notices.push(payload.message);
+					});
+				},
+			);
+
+			expect(notices).toEqual([
+				'[robots] robots.txt unreachable for 1 origin(s), their URLs were skipped (retry with --retry-failed or --recrawl, or pass --ignore-robots): https://down.example (HTTP 503)',
+			]);
+			expect(robotsUnreachableOrigins.size).toBe(0);
+		} finally {
+			// The set is module-level: a failure above must not leak into later tests.
+			robotsUnreachableOrigins.clear();
+			await fs.rm(testCwd, { recursive: true, force: true });
+		}
 	});
 });
 

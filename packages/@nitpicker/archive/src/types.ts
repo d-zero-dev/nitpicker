@@ -214,7 +214,7 @@ export interface ResetPagesByUrlsResult {
 	resetUrls: string[];
 	/** URLs excluded because the matching row is a redirect source (`redirect_dest_id` is set) — resetting it would discard a real 3xx observation. */
 	excludedRedirects: string[];
-	/** URLs excluded because the matching row was intentionally skipped (`is_skipped = 1`, e.g. `excludes`/`excludeUrls`) — the exclusion still applies. */
+	/** URLs excluded because the matching row was intentionally skipped (`is_skipped = 1`, e.g. `excludes`/`excludeUrls`) — the exclusion still applies. A skip whose reason is `ROBOTS_TXT_UNREACHABLE_SKIP_REASON` is not intentional and is reset instead. */
 	excludedSkipped: string[];
 	/** URLs excluded because the matching row is external (`is_external = 1`) — bringing a scope-external URL back into scope is `--append`'s job, not a URL-list re-fetch. */
 	excludedExternal: string[];

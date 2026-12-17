@@ -108,6 +108,10 @@
 			"import": "./lib/decode-stored-blob-bytes.js",
 			"types": "./lib/decode-stored-blob-bytes.d.ts"
 		},
+		"./robots-txt-unreachable-skip-reason": {
+			"import": "./lib/robots-txt-unreachable-skip-reason.js",
+			"types": "./lib/robots-txt-unreachable-skip-reason.d.ts"
+		},
 		"./error-kind/classify-error-kind": {
 			"import": "./lib/error-kind/classify-error-kind.js",
 			"types": "./lib/error-kind/classify-error-kind.d.ts"

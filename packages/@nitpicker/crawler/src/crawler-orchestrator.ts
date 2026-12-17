@@ -43,10 +43,12 @@ import Crawler from './crawler/crawler.js';
 import { buildDedupeCapObservation } from './crawler/dedupe/build-dedupe-cap-observation.js';
 import { dnsBurnedHostCache } from './crawler/dns-burned-host-cache.js';
 import { dnsBurnedHostShortCircuitCounter } from './crawler/dns-burned-host-short-circuit-counter.js';
+import { formatRobotsUnreachableNotice } from './crawler/format-robots-unreachable-notice.js';
 import { isLikelyHtmlUrl } from './crawler/is-likely-html-url.js';
 import { networkOutageSummaryCounter } from './crawler/network-outage-summary-counter.js';
 import { PreloadShortCircuitError } from './crawler/preload-short-circuit-error.js';
 import { protocolAgnosticKey } from './crawler/protocol-agnostic-key.js';
+import { robotsUnreachableOrigins } from './crawler/robots-unreachable-origins.js';
 import { shouldSkipUrl } from './crawler/should-skip-url.js';
 import { crawlerLog, log } from './debug.js';
 import { delayOrAbort } from './delay-or-abort.js';
@@ -1969,7 +1971,8 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * `recrawlUrls` that already exist as `content_items` rows are reset back
 	 * to pending via {@link Archive.resetPagesByUrls} (see that method for the
 	 * conservative exclusion rules — redirect sources, intentionally-skipped
-	 * pages, and external pages are matched but never reset), while URLs the
+	 * pages, and external pages are matched but never reset — except a skip for an
+	 * unreachable robots.txt, which is not intentional and is reset), while URLs the
 	 * archive has never seen are ingested exactly as `inventory` does (see
 	 * {@link CrawlerOrchestrator.inventory}'s JSDoc for that half's contract).
 	 * Existing *resources* matched by the list are neither resettable nor
@@ -3034,6 +3037,12 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		}
 		networkOutageSummaryCounter.confirmedCount = 0;
 		networkOutageSummaryCounter.totalDurationMs = 0;
+		if (robotsUnreachableOrigins.size > 0) {
+			void orchestrator.emit('crawlSessionNotice', {
+				message: formatRobotsUnreachableNotice([...robotsUnreachableOrigins]),
+			});
+		}
+		robotsUnreachableOrigins.clear();
 		clearDestinationCache();
 		clearDnsBurnedHostCache();
 	}
