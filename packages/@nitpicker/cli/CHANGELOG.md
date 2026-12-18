@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-18)
+
+### Bug Fixes
+
+* **cli:** count found-but-not-scraped URLs in the match-urls summary ([31126f8](https://github.com/d-zero-dev/nitpicker/commit/31126f855bb4b57c8efdd9f4f7bd545d9249262f))
+* **cli:** point list-mode transfer warnings at --retry-failed ([693b0cf](https://github.com/d-zero-dev/nitpicker/commit/693b0cf24bfcfba28bc681486581dda76e42af5e))
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 **Note:** Version bump only for package @nitpicker/cli
