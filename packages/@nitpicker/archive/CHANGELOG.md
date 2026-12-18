@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-18)
+
+### Bug Fixes
+
+* **archive:** refuse statements of a transaction after an automatic rollback ([a6f5254](https://github.com/d-zero-dev/nitpicker/commit/a6f525489973c4af638af3e13a3e31d9a05e56ba)), closes [#576](https://github.com/d-zero-dev/nitpicker/issues/576)
+* **archive:** stop following nested symbolic links when totaling a directory ([e8980bc](https://github.com/d-zero-dev/nitpicker/commit/e8980bc0c242fb82b6e941fbe7066ea3ec9e4036)), closes [#577](https://github.com/d-zero-dev/nitpicker/issues/577)
+
+### Features
+
+* **archive:** make robots.txt-unreachable skips resettable ([2fe63ef](https://github.com/d-zero-dev/nitpicker/commit/2fe63ef3b106a038814b3f32bf6eda532180dfa0))
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes

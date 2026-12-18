@@ -33,6 +33,7 @@ import { TypedAwaitEventEmitter as EventEmitter } from '@d-zero/shared/typed-awa
 import { computeBodyHash } from '@nitpicker/archive/body-hash/compute-body-hash';
 import { isHtmlContentType } from '@nitpicker/archive/content-type/is-html-content-type';
 import { classifyErrorKind } from '@nitpicker/archive/error-kind/classify-error-kind';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '@nitpicker/archive/robots-txt-unreachable-skip-reason';
 import { findScopeEntry } from '@nitpicker/archive/scope/find-scope-entry';
 import { computeShapeKey } from '@nitpicker/archive/url-pattern/compute-shape-key';
 import c from 'ansi-colors';
@@ -60,6 +61,7 @@ import { dnsBurnedHostBurnTimestamps } from './dns-burned-host-burn-timestamps.j
 import { dnsBurnedHostCache } from './dns-burned-host-cache.js';
 import { dnsBurnedHostShortCircuitCounter } from './dns-burned-host-short-circuit-counter.js';
 import { drainPhaseErrors } from './drain-phase-errors.js';
+import { evaluateRobotsGate } from './evaluate-robots-gate.js';
 import { evictNetworkClassifiedDestinationCacheEntries } from './evict-network-classified-destination-cache-entries.js';
 import { evictOutageTaintedDnsBurns } from './evict-outage-tainted-dns-burns.js';
 import { fetchDestination } from './fetch-destination.js';
@@ -1307,15 +1309,29 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 						let precomputedBodyHash: Buffer | null = null;
 
 						try {
-							const robotsAllowed = await this.#robotsChecker.isAllowed(url);
-							if (!robotsAllowed) {
+							const robotsGate = await evaluateRobotsGate({
+								checker: this.#robotsChecker,
+								url,
+								isExternal,
+								fetchExternal: this.#options.fetchExternal,
+							});
+							if (robotsGate !== 'proceed') {
 								handleIgnoreAndSkip(url, this.#linkList, this.#scope, this.#options);
 								void this.emit('skip', {
 									url: url.href,
-									reason: 'blocked by robots.txt',
+									reason:
+										robotsGate === 'unreachable'
+											? ROBOTS_TXT_UNREACHABLE_SKIP_REASON
+											: 'blocked by robots.txt',
 									isExternal,
 								});
-								log(c.gray('Blocked by robots.txt'));
+								log(
+									c.gray(
+										robotsGate === 'unreachable'
+											? 'Skipped (robots.txt unreachable)'
+											: 'Blocked by robots.txt',
+									),
+								);
 								return;
 							}
 

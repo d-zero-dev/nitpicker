@@ -210,6 +210,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 		},
 	);
 
+	// Behavior change: この describe の名前は COMMIT だけを扱っていた挙動を指す。現在は自動ロールバックのあとの文をすべて拒否する
 	describe('自動ロールバックされた接続での COMMIT', () => {
 		/**
 		 * `INSERT` でトランザクションを失い（`inTransaction` が `false` になり）、例外を投げる
@@ -242,6 +243,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 			return { connection, original };
 		}
 
+		// Behavior change: この名前の「差し替え」は、確定の失敗を後から置き換えていた挙動を指す。現在は実行せずに拒否する（エラーの形は同じ）
 		it.each([
 			'COMMIT;',
 			'END',
@@ -265,6 +267,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 			},
 		);
 
+		// Behavior change: この名前の「差し替え」は、確定の失敗を後から置き換えていた挙動を指す。現在は実行せずに拒否する（エラーの形は同じ）
 		it('最も外側の COMMIT を差し替えたあとは記録を残さず、次の COMMIT は元のまま失敗する', async () => {
 			const { connection, original } = createRolledBackConnection();
 			await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(original);
@@ -302,6 +305,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 			},
 		);
 
+		// Behavior change: この名前の「差し替え」は、確定の失敗を後から置き換えていた挙動を指す。現在は実行せずに拒否する（エラーの形は同じ）
 		it('入れ子の RELEASE SAVEPOINT を差し替えても記録は残り、外側の COMMIT でも使われる', async () => {
 			const { connection, original } = createRolledBackConnection();
 			await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(original);
@@ -420,6 +424,133 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 			await expect(runQuery(connection, { sql: 'COMMIT;' })).rejects.toThrow(
 				'prepared: COMMIT;',
 			);
+		});
+
+		describe('自動ロールバックを記録した接続での続きの文', () => {
+			it.each([
+				'INSERT INTO t',
+				'SELECT 1',
+				'SAVEPOINT trx2',
+				'UPDATE t SET v = 1',
+				'COMMIT;',
+				'END',
+				'end transaction',
+				'RELEASE SAVEPOINT trx2;',
+				'RELEASE trx2',
+			])(
+				'自動ロールバックを記録した接続では、続く %s を実行せず、元の例外を cause に付けて失敗させる',
+				async (sql) => {
+					const { connection, original } = createRolledBackConnection();
+					await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+						original,
+					);
+					const prepared: string[] = [];
+					const originalPrepare = connection.prepare;
+					connection.prepare = (sql_: string) => {
+						prepared.push(sql_);
+						return originalPrepare(sql_);
+					};
+
+					const error = await runQuery(connection, { sql }).catch(
+						(error_: unknown) => error_,
+					);
+
+					expect(error).toMatchObject({ code: 'SQLITE_FULL' });
+					expect((error as Error).cause).toBe(original);
+					expect(prepared).toEqual([]);
+				},
+			);
+
+			it('続く文を失敗させても記録は残り、外側の COMMIT でも使われる', async () => {
+				const { connection, original } = createRolledBackConnection();
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+				await expect(
+					runQuery(connection, { sql: 'SAVEPOINT trx2' }),
+				).rejects.toMatchObject({
+					cause: original,
+				});
+
+				await expect(runQuery(connection, { sql: 'COMMIT;' })).rejects.toMatchObject({
+					cause: original,
+				});
+			});
+
+			it('拒否した最も外側の END のあとは記録を残さず、次の文は実行する', async () => {
+				const { connection, original } = createRolledBackConnection();
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+				await expect(runQuery(connection, { sql: 'END' })).rejects.toMatchObject({
+					cause: original,
+				});
+
+				await expect(runQuery(connection, { sql: 'SELECT 1' })).rejects.toThrow(
+					'prepared: SELECT 1',
+				);
+			});
+
+			it('記録があり inTransaction が false の接続でも BEGIN は実行し、記録を捨てる', async () => {
+				const { connection, original } = createRolledBackConnection();
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+
+				await expect(runQuery(connection, { sql: 'BEGIN;' })).rejects.toThrow(
+					'prepared: BEGIN;',
+				);
+				await expect(runQuery(connection, { sql: 'COMMIT;' })).rejects.toThrow(
+					'prepared: COMMIT;',
+				);
+			});
+
+			it('成功した最も外側の COMMIT のあとは、トランザクションの外になっても次の文を実行する', async () => {
+				const { connection, original } = createRolledBackConnection({
+					succeedingCommits: 1,
+				});
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+				// 入れ子のトランザクションが SAVEPOINT で新しいトランザクションを始めた状態
+				connection.inTransaction = true;
+				await runQuery(connection, { sql: 'COMMIT;' });
+				connection.inTransaction = false;
+
+				await expect(runQuery(connection, { sql: 'SELECT 1' })).rejects.toThrow(
+					'prepared: SELECT 1',
+				);
+			});
+
+			it('拒否した SAVEPOINT のあとの ROLLBACK TO SAVEPOINT は、実行せず成功として返す', async () => {
+				const { connection, original } = createRolledBackConnection();
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+				await expect(
+					runQuery(connection, { sql: 'SAVEPOINT trx2' }),
+				).rejects.toMatchObject({
+					cause: original,
+				});
+
+				const result = await runQuery(connection, { sql: 'ROLLBACK TO SAVEPOINT trx2' });
+
+				expect(result.response).toEqual({ changes: 0, lastInsertRowid: 0 });
+				await expect(runQuery(connection, { sql: 'COMMIT;' })).rejects.toMatchObject({
+					cause: original,
+				});
+			});
+
+			it('トランザクション用でないクライアントの文は、記録があっても実行する', async () => {
+				const { connection, original } = createRolledBackConnection();
+				await expect(runQuery(connection, { sql: 'INSERT INTO t' })).rejects.toBe(
+					original,
+				);
+
+				await expect(runQuery(connection, { sql: 'SELECT 1' }, false)).rejects.toThrow(
+					'prepared: SELECT 1',
+				);
+			});
 		});
 
 		it('トランザクション用でないクライアントの失敗は記録せず、COMMIT は元のまま失敗する', async () => {
@@ -666,6 +797,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 				expect(await target('t').count({ count: '*' })).toEqual([{ count: 0 }]);
 			});
 
+			// Behavior change: この名前の場面（内側の SAVEPOINT が新しいトランザクションを始める）はもう起きない。現在は SAVEPOINT が拒否され、その例外が外側に届く
 			it('自動ロールバックのあとに内側のトランザクションが SAVEPOINT で新しく始まっても、外側の COMMIT の失敗に元の例外が cause で付く', async () => {
 				const target = await openDb();
 				await limitStorage(target);
@@ -689,6 +821,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 				expect(error.code).toBe('SQLITE_FULL');
 			});
 
+			// Behavior change: この名前の「差し替え」は、確定の失敗を後から置き換えていた挙動を指す。現在は実行せずに拒否する（エラーの形は同じ）
 			it('入れ子の RELEASE SAVEPOINT の差し替えのあとも、外側の COMMIT の失敗に元の例外が cause で付く', async () => {
 				const target = await openDb();
 				await limitStorage(target);
@@ -713,11 +846,14 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 				);
 
 				expect(caught).toMatchObject({ code: 'SQLITE_FULL' });
-				expect(executed.some((sql) => /^RELEASE\b/i.test(sql))).toBe(true);
+				// Behavior change: 自動ロールバックのあとの RELEASE は SQLite に送られない
+				expect(executed.some((sql) => /^RELEASE\b/i.test(sql))).toBe(false);
+				// expect(executed.some((sql) => /^RELEASE\b/i.test(sql))).toBe(true); // previous
 				expect((innerError as Error).cause).toBe(caught);
 				expect(error.cause).toBe(caught);
 			});
 
+			// Behavior change: この名前の「その例外」（確定の SQLITE_CONSTRAINT）はもう届かない。現在は内側の SAVEPOINT が拒否され、自動ロールバックの原因が届く
 			it('自動ロールバックのあとに、生きているトランザクションが別の理由で確定に失敗したら、その例外が届く', async () => {
 				const target = await openDb();
 				await createDeferredForeignKey(target);
@@ -736,8 +872,12 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 					}),
 				);
 
-				expect(error.code).toContain('SQLITE_CONSTRAINT');
-				expect(error.cause).toBeUndefined();
+				// Behavior change: 内側の SAVEPOINT が実行されず、確定に進まないので、自動ロールバックの原因の code が届く
+				expect(error.code).toBe('SQLITE_FULL');
+				// expect(error.code).toContain('SQLITE_CONSTRAINT'); // previous
+				// Behavior change: 内側の SAVEPOINT が実行されないので、元の例外が cause に付く
+				expect(error.cause).toMatchObject({ code: 'SQLITE_FULL' });
+				// expect(error.cause).toBeUndefined(); // previous
 			});
 
 			it('自動ロールバックの原因は、同じ接続の次のトランザクションの、別の理由による COMMIT の失敗に付かない', async () => {
@@ -784,6 +924,7 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 				expect(await target('t').count({ count: '*' })).toEqual([{ count: 1 }]);
 			});
 
+			// Behavior change: この名前の「実行され、書き込まれる」は以前の挙動。現在は自動ロールバックのあとの文は実行されず、書き込まれない
 			it('自動ロールバックのあとに成功した文はトランザクションの外で実行され、書き込まれる（現状の制約）', async () => {
 				const target = await openDb();
 				await limitStorage(target);
@@ -800,7 +941,82 @@ describe('LibsqlDialect の ROLLBACK 取り扱い', () => {
 				);
 
 				expect(error.message).toContain('rolled the transaction back');
-				expect(await target('t').count({ count: '*' })).toEqual([{ count: 1 }]);
+				// Behavior change: 自動ロールバックのあとの文は実行されず、書き込まれない
+				expect(await target('t').count({ count: '*' })).toEqual([{ count: 0 }]);
+				// expect(await target('t').count({ count: '*' })).toEqual([{ count: 1 }]); // previous
+			});
+
+			it('自動ロールバックのあとに続けた文は実行されず、元の例外を cause に持つ例外で失敗し、何も書き込まれない', async () => {
+				const target = await openDb();
+				const queryErrors: { code?: string }[] = [];
+				target.on('query-error', (error: { code?: string }) => {
+					queryErrors.push(error);
+				});
+				await limitStorage(target);
+				let caught: unknown;
+				let afterError: unknown;
+
+				const error = await rejection(
+					target.transaction(async (trx) => {
+						try {
+							await insertUntilFull(trx);
+						} catch (error_) {
+							caught = error_;
+						}
+						try {
+							await trx.raw("INSERT INTO t (v) VALUES ('after')");
+						} catch (error_) {
+							afterError = error_;
+						}
+					}),
+				);
+
+				expect(caught).toMatchObject({ code: 'SQLITE_FULL' });
+				expect(afterError).toMatchObject({ code: 'SQLITE_FULL' });
+				expect((afterError as Error).cause).toBe(caught);
+				expect(error.cause).toBe(caught);
+				// 元の失敗、拒否した INSERT、拒否した COMMIT のそれぞれで query-error が出る
+				expect(queryErrors.map((error_) => error_.code)).toEqual([
+					'SQLITE_FULL',
+					'SQLITE_FULL',
+					'SQLITE_FULL',
+				]);
+				expect(await target('t').count({ count: '*' })).toEqual([{ count: 0 }]);
+			});
+
+			it('自動ロールバックのあとに内側のトランザクションを捕捉して続けても、外側の COMMIT は成功しない', async () => {
+				const target = await openDb();
+				await limitStorage(target);
+				const { connection, executed } = await trackExecuted(target);
+				let caught: unknown;
+				let innerError: unknown;
+
+				const error = await rejection(
+					target.transaction(async (outer) => {
+						await outer.raw("INSERT INTO t (v) VALUES ('before')");
+						try {
+							await insertUntilFull(outer);
+						} catch (error_) {
+							caught = error_;
+						}
+						try {
+							await outer.transaction(async (inner) => {
+								await inner.raw("INSERT INTO t (v) VALUES ('inner')");
+								throw new Error('inner failure');
+							});
+						} catch (error_) {
+							innerError = error_;
+						}
+					}),
+				);
+
+				expect(caught).toMatchObject({ code: 'SQLITE_FULL' });
+				expect((innerError as Error).cause).toBe(caught);
+				expect(error.code).toBe('SQLITE_FULL');
+				expect(error.cause).toBe(caught);
+				expect(executed.filter((sql) => /^SAVEPOINT\b/i.test(sql))).toEqual([]);
+				expect(connection.inTransaction).toBe(false);
+				expect(await target('t').count({ count: '*' })).toEqual([{ count: 0 }]);
 			});
 		});
 	});

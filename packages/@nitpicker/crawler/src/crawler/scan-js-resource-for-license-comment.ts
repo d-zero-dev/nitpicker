@@ -5,6 +5,8 @@ import type { ClientRequest, IncomingMessage, RequestOptions } from 'node:http';
 import { matchJsLicenseCommentSignal } from '@nitpicker/archive/meta/technologies/match-js-license-comment-signal';
 import redirects from 'follow-redirects';
 
+import { MAX_RESPONSE_HEADER_SIZE } from './max-response-header-size.js';
+
 /** Default cap on bytes read from a JS resource before giving up on a match. */
 const DEFAULT_BYTE_LIMIT = 8192;
 /** Default network timeout, shorter than `fetchDestination`'s HEAD budget — this is a best-effort enrichment pass, not the crawl's critical path. */
@@ -89,6 +91,9 @@ async function readLeadingBytes(
 			path: `${parsed.pathname}${parsed.search}`,
 			method: 'GET',
 			trackRedirects: true,
+			// Without this, a JS file with >16KB response headers is unreadable and
+			// silently drops out of the technology scan.
+			maxHeaderSize: MAX_RESPONSE_HEADER_SIZE,
 			headers: {
 				host: parsed.host,
 				...(userAgent ? { 'User-Agent': userAgent } : {}),

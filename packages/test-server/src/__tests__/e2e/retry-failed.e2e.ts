@@ -47,6 +47,23 @@ async function setFlakyState(state: 'heal' | 'reset'): Promise<void> {
 	await res.text();
 }
 
+/**
+ * Read one URL's `content_items` row directly. The page filters of
+ * `Archive#getPages` list only full-scrape targets, so a metadata-only row
+ * (a page known only through a link) is invisible to them.
+ * @param archive - An opened archive.
+ * @param pathname - The path on the test server, e.g. `/flaky/recoverable`.
+ * @returns The row's status, scraped flag and target flag, or `undefined` when no row exists.
+ */
+async function readRow(archive: Archive, pathname: string) {
+	return (await archive
+		.getKnex()('content_items as ci')
+		.join('url_refs as ur', 'ci.url_id', 'ur.id')
+		.select('ci.status as status', 'ci.scraped as scraped', 'ci.is_target as isTarget')
+		.where('ur.url', `${TEST_SERVER_ORIGIN}${pathname}`)
+		.first()) as { status: number; scraped: number; isTarget: number } | undefined;
+}
+
 describe('Retry failed crawl (recursive, default)', () => {
 	let filePath: string;
 	let cwd: string;
@@ -244,30 +261,103 @@ describe('Retry failed crawl: permanent-kind exclusion converges across iteratio
 	});
 });
 
-describe('Retry failed crawl: list-mode rejection', () => {
-	let filePath: string;
-	let cwd: string;
+describe('Retry failed crawl: list-mode archive', () => {
+	describe('a failed page that is itself in the URL list', () => {
+		let filePath: string;
+		let cwd: string;
+		let accessor: Archive;
 
-	beforeAll(async () => {
-		await setFlakyState('reset');
-		const baseline = await crawlAndPersist([`${TEST_SERVER_ORIGIN}/flaky/`]);
-		filePath = baseline.filePath;
-		cwd = baseline.cwd;
+		beforeAll(async () => {
+			// `/flaky/recoverable` is both listed and linked from `/flaky/`, so the
+			// list-mode crawl also records it as a metadata-only anchor target —
+			// the retry must still render it as a full page because it is a root.
+			await setFlakyState('reset');
+			const baseline = await crawlAndPersist(
+				[`${TEST_SERVER_ORIGIN}/flaky/`, `${TEST_SERVER_ORIGIN}/flaky/recoverable`],
+				{ list: true },
+			);
+			filePath = baseline.filePath;
+			cwd = baseline.cwd;
 
-		const archive = await Archive.open({ filePath, cwd });
-		await archive.updateConfig({ fromList: true });
-		await archive.write();
-		await archive.close();
-	}, 120_000);
+			await setFlakyState('heal');
+			// The CLI passes `list: false` and the default `recursive: true`; the
+			// archive's own list mode must win over both.
+			const orchestrator = await CrawlerOrchestrator.retryFailed(filePath, {
+				cwd,
+				list: false,
+				recursive: true,
+			});
+			await orchestrator.write();
+			await orchestrator.archive.close();
+			orchestrator.garbageCollect();
 
-	afterAll(async () => {
-		await fs.rm(cwd, { recursive: true, force: true });
-		await setFlakyState('reset');
+			accessor = await Archive.open({ filePath, cwd });
+		}, 240_000);
+
+		afterAll(async () => {
+			await accessor?.close();
+			await fs.rm(cwd, { recursive: true, force: true });
+			await setFlakyState('reset');
+		});
+
+		it('re-fetches the failed listed page as a full page (status 200, title stored)', async () => {
+			const pages = await accessor.getPages('page');
+			const recoverable = pages.find((p) => p.url.pathname === '/flaky/recoverable');
+			expect(recoverable).toBeDefined();
+			expect(recoverable!.status).toBe(200);
+			expect(recoverable!.title).toBe('Recovered');
+		});
+
+		it('does not crawl links found on the re-fetched page as full pages', async () => {
+			// The link target may be recorded as a metadata-only row (as in the
+			// original list-mode crawl), but never as a crawl target.
+			const child = await readRow(accessor, '/flaky/healed-child');
+			expect(child?.isTarget ?? 0).toBe(0);
+		});
 	});
 
-	it('throws a helpful error when retrying a list-mode archive', async () => {
-		await expect(CrawlerOrchestrator.retryFailed(filePath, { cwd })).rejects.toThrow(
-			'Cannot retry a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
-		);
-	}, 120_000);
+	describe('a failed page that was only discovered through a link', () => {
+		let filePath: string;
+		let cwd: string;
+		let accessor: Archive;
+
+		beforeAll(async () => {
+			await setFlakyState('reset');
+			const baseline = await crawlAndPersist([`${TEST_SERVER_ORIGIN}/flaky/`], {
+				list: true,
+			});
+			filePath = baseline.filePath;
+			cwd = baseline.cwd;
+
+			await setFlakyState('heal');
+			const orchestrator = await CrawlerOrchestrator.retryFailed(filePath, { cwd });
+			await orchestrator.write();
+			await orchestrator.archive.close();
+			orchestrator.garbageCollect();
+
+			accessor = await Archive.open({ filePath, cwd });
+		}, 240_000);
+
+		afterAll(async () => {
+			await accessor?.close();
+			await fs.rm(cwd, { recursive: true, force: true });
+			await setFlakyState('reset');
+		});
+
+		it('re-fetches the discovered page so its recorded status is no longer the failure', async () => {
+			// A discovered page is a metadata-only row, which the page filters
+			// (`getPages`) do not list — read the row itself.
+			const row = await readRow(accessor, '/flaky/recoverable');
+			expect(row).toBeDefined();
+			expect(row!.scraped).toBe(1);
+			expect(row!.status).toBe(200);
+		});
+
+		it('keeps it metadata-only: it does not become a crawl target and its links are not crawled', async () => {
+			const row = await readRow(accessor, '/flaky/recoverable');
+			expect(row!.isTarget).toBe(0);
+			const child = await readRow(accessor, '/flaky/healed-child');
+			expect(child?.isTarget ?? 0).toBe(0);
+		});
+	});
 });

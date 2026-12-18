@@ -1,6 +1,22 @@
 # Nitpicker - AI Agent Guide
 
+## 概要
+
 Nitpicker は Web サイト全体をヘッドレスブラウザでクロールし、メタデータ・リンク構造・リソース・HTML スナップショットを`.nitpicker`アーカイブ（tar + SQLite）に保存するクローラー＋監査ツール。保存したアーカイブを Google Sheets レポートやローカルビューアで確認できる。Lerna + Yarn Workspaces のモノレポ（`@nitpicker/*` + test-server）。
+
+## プロジェクト構成
+
+作業前に以下のファイルを確認し、プロジェクトの状態を把握すること。コードの構成は「実装把握の入口」の ARCHITECTURE.md が索引:
+
+- `package.json` — scripts、依存関係、パッケージマネージャ（volta/packageManager）
+- `lerna.json` — モノレポ構成、バージョン管理モード
+- `tsconfig.json` — TypeScript 設定
+- `vitest.config.ts`/`vitest.api.config.ts`/`vitest.e2e.config.ts` — テスト設定
+- `rust-toolchain.toml` — Rust ツールチェーンのバージョン
+
+## コマンド
+
+CLI の使い方は「CLI コマンド」、テスト・ビルド・lint のコマンドと注意は「テスト・ビルド・lint」、実行の制約は「コマンド制約」の節にある。
 
 ## 実装把握の入口
 
@@ -24,7 +40,7 @@ npx @nitpicker/cli report <file> -H                    # viewer サマリ + inne
 npx @nitpicker/cli report <file> -H --urls <urls.txt>  # URL リストに一致するページのみレポート（--html-dirs と AND 併用可）
 npx @nitpicker/cli pipeline <URL>                      # crawl → report を直列実行
 npx @nitpicker/cli query <file> <sub-command>          # アーカイブへのクエリ（JSON 出力）
-npx @nitpicker/cli query <file> match-urls --urls <urls.txt>  # URL リストとアーカイブの突合結果を診断（未収録/redirect/対象外を判別）
+npx @nitpicker/cli query <file> match-urls --urls <urls.txt>  # URL リストとアーカイブの突合結果を診断（未収録/redirect/対象外/取得対象外（`isTarget`）を判別）
 npx @nitpicker/cli query <file> search-html --pattern <str|/re/flags>  # 保存済み HTML の文字列/正規表現検索（書き込みなし。まず --limit 0 で total 確認）
 npx @nitpicker/cli query <file> match-selector --selector '<css>'  # 保存済み HTML に CSS セレクタ一致要素を持つページを列挙（DOM を作らない。+ ~ :last-child :has() は非対応でエラー。まず --limit 0 で total 確認）
 npx @nitpicker/cli query <file> pages-by-resource --contentTypeCategory font  # 条件に一致するリソース（フォント等）を読み込むページを逆引き（本文は未保存なので判定は取得済みファイルの URL/MIME）
@@ -63,6 +79,7 @@ yarn lint                                          # oxlint（型情報あり。
 - **yarn のみ使用**: npm/npx 直実行は禁止。`yarn <script>`経由で実行する
 - **全体実行の強制**: 時間がかかっても`yarn build`/`yarn lint`/`yarn test`のリポジトリ全体実行を使う。`tsc`/`oxlint`/`oxfmt`の単発実行・ファイルスコープ実行（`oxlint <file>`、`oxfmt <file>`、`tsc -p <pkg>`等）は禁止
 - **パッケージディレクトリに cd しない**: 常にリポジトリルートから実行する
+- **main / dev ブランチでの作業・コミット禁止**: 作業開始前に`git branch --show-current`で現ブランチを確認し、`main`/`dev`にいる場合は`git switch -c <topic>`でトピックブランチを作ってから作業する
 - **コマンドの連続実行禁止**: `&&`/`;`/改行連結をしない。1 回の実行で 1 コマンドのみ（permissions のパターンマッチを守るため）
 
 ## 依存関係の追加
@@ -76,7 +93,7 @@ yarn lint                                          # oxlint（型情報あり。
     - `resolutions`で固定しているパッケージとその利用側（現在は`google-auth-library`）
     - 自前の`@d-zero/*`パッケージ群（configs と runtime で分ける）
     - 併用が前提のツール群（`knex` + `libsql`など）
-  - 判断基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
+  - グループ化の基準は「**片方だけバージョンが上がった状態でビルドと型チェックが通るか**」。通らないなら同じ`groupName`にまとめる
 - グループ化を怠ると、Renovate が個別に PR を作り、片方だけマージされた中間状態で CI が赤になる。結果として**両方の PR がマージできなくなる**
 - グルーピングの現状は`git branch -r --list 'origin/renovate/*'`で確認できる。`*-monorepo`サフィックスのブランチは`group:monorepos`による自動グループ
 
@@ -121,18 +138,19 @@ yarn lint                                          # oxlint（型情報あり。
 
 ## スキル
 
-| スキル          | パス                                      | 用途                                                                              |
-| --------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
-| Product Manager | `.claude/skills/product-manager/SKILL.md` | リポジトリ分析、ドキュメント整合チェック、PR レビュー                             |
-| QA Engineer     | `.claude/skills/qa-engineer/SKILL.md`     | コードレビュー、テスト品質チェック                                                |
-| Impl            | `.claude/skills/impl/SKILL.md`            | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認        |
-| Grill me        | `.claude/skills/grill-me/SKILL.md`        | 計画・設計の前提を掘り下げて合意形成する                                          |
-| Git             | `.claude/skills/git/SKILL.md`             | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                      |
-| PR              | `.claude/skills/pr/SKILL.md`              | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）            |
-| Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部作者への完了コメント・issue への報告）                        |
-| Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                           |
-| npm publish     | `.claude/skills/npm-publish/SKILL.md`     | リリース（Release PR の確認とマージ、昇格の指示、公開の監視と検証、失敗時の復旧） |
-| Major rotation  | `.claude/skills/major-rotation/SKILL.md`  | 系列の移行（次メジャーの開始、正式版化、公開後の整理、旧系列の終了）              |
+| スキル          | パス                                      | 用途                                                                                                                                                                         |
+| --------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product Manager | `.claude/skills/product-manager/SKILL.md` | リポジトリ分析、ドキュメント整合チェック、PR レビュー                                                                                                                        |
+| QA Engineer     | `.claude/skills/qa-engineer/SKILL.md`     | コードレビュー、テスト品質チェック                                                                                                                                           |
+| Plan review     | `.claude/skills/plan-review/SKILL.md`     | plan モードの計画（impl のフェーズ A）を別コンテキストのサブエージェントがレビューし、判定が「書き直す」なら計画の全体を書き直して再レビューする（`/plan-review`でだけ起動） |
+| Impl            | `.claude/skills/impl/SKILL.md`            | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                                   |
+| Grill me        | `.claude/skills/grill-me/SKILL.md`        | 計画・設計の前提を掘り下げて合意形成する                                                                                                                                     |
+| Git             | `.claude/skills/git/SKILL.md`             | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                                                 |
+| PR              | `.claude/skills/pr/SKILL.md`              | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                                       |
+| Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                                   |
+| Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                                      |
+| npm publish     | `.claude/skills/npm-publish/SKILL.md`     | リリース（Release PR の確認とマージ、昇格の指示、公開の監視と検証、失敗時の復旧）                                                                                            |
+| Major rotation  | `.claude/skills/major-rotation/SKILL.md`  | 系列の移行（次メジャーの開始、正式版化、公開後の整理、旧系列の終了）                                                                                                         |
 
 ## AI 操作プロトコル
 

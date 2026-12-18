@@ -3,6 +3,7 @@ import type { WriteRefCaches } from '../../_shared/types.js';
 import type { Knex } from 'knex';
 
 import { dbLog } from '../../../debug.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { resolveContentItemId } from '../../_shared/resolve-content-item-id.js';
 
 /**
@@ -74,6 +75,12 @@ export async function linkRedirectSources(
 			.update({
 				scraped: 1,
 				redirect_dest_id: destId,
+				// A row `resetFailedPages` put back after a robots.txt-unreachable
+				// skip is now a recorded redirect source, no longer pending:
+				// drop the pending marker (any other skip reason is left alone).
+				skip_reason: trx.raw('CASE WHEN skip_reason = ? THEN NULL ELSE skip_reason END', [
+					ROBOTS_TXT_UNREACHABLE_SKIP_REASON,
+				]),
 				is_external: trx.raw(
 					'CASE WHEN scraped = 1 AND is_external = 0 THEN 0 ELSE ? END',
 					[isExternal ? 1 : 0],

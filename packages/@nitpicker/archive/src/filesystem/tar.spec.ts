@@ -1,4 +1,11 @@
-import { writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import {
+	writeFileSync,
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	rmSync,
+	symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -73,5 +80,45 @@ describe('tar', () => {
 				// no-op: only the rejection matters here
 			}),
 		).rejects.toThrow();
+	});
+
+	it('does not count files behind a nested symbolic link in the estimated total', async () => {
+		writeFileSync(path.join(srcDir, 'inside.txt'), 'a'.repeat(100));
+		const outsideDir = path.join(testDir, 'outside');
+		mkdirSync(outsideDir, { recursive: true });
+		writeFileSync(path.join(outsideDir, 'outside.txt'), 'b'.repeat(5000));
+		symlinkSync(outsideDir, path.join(srcDir, 'linked'), 'dir');
+		const tarPath = path.join(testDir, 'archive.tar');
+
+		const totals = new Set<number>();
+		await tar(srcDir, tarPath, (_writtenBytes, totalBytes) => {
+			totals.add(totalBytes);
+		});
+
+		expect([...totals]).toEqual([100]);
+
+		// The estimate matches what tar writes: the link is stored as a link,
+		// not as a copy of the files behind it.
+		await untar(tarPath, { cwd: extractDir });
+		const extractedLink = path.join(extractDir, 'source', 'linked');
+		expect(lstatSync(extractedLink).isSymbolicLink()).toBe(true);
+	});
+
+	it('estimates zero when the directory itself is a symbolic link, which tar stores as a link', async () => {
+		writeFileSync(path.join(srcDir, 'inside.txt'), 'a'.repeat(100));
+		const linkDir = path.join(testDir, 'link-to-source');
+		symlinkSync(srcDir, linkDir, 'dir');
+		const tarPath = path.join(testDir, 'archive.tar');
+
+		const totals = new Set<number>();
+		await tar(linkDir, tarPath, (_writtenBytes, totalBytes) => {
+			totals.add(totalBytes);
+		});
+
+		expect([...totals]).toEqual([0]);
+		await untar(tarPath, { cwd: extractDir });
+		expect(lstatSync(path.join(extractDir, 'link-to-source')).isSymbolicLink()).toBe(
+			true,
+		);
 	});
 });

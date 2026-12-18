@@ -666,6 +666,74 @@ describe('dispatchQuery', () => {
 		});
 	});
 
+	it('match-urls summary counts foundNotTarget only for internal non-target rows', async () => {
+		const { readUrlListFile } = await import('../read-url-list-file.js');
+		const { matchUrlList } = await import('@nitpicker/query');
+		const base = {
+			normalizedUrl: null,
+			found: true,
+			pageId: 1,
+			status: 200,
+			statusText: 'OK',
+			contentType: 'text/html',
+			title: null,
+			isExternal: false,
+			isSkipped: false,
+			skipReason: null,
+			firstCrawledAt: 1,
+			lastCrawledAt: 2,
+			redirectDestUrl: null,
+			isTarget: true,
+		};
+		const rows = [
+			{ ...base, url: 'https://example.com/target' },
+			{ ...base, url: 'https://example.com/linked-only', isTarget: false },
+			{
+				...base,
+				url: 'https://example.com/discovered-only',
+				isTarget: false,
+				status: null,
+			},
+			{
+				...base,
+				url: 'https://external.example.com/',
+				isExternal: true,
+				isTarget: false,
+			},
+			{ ...base, url: 'https://example.com/blocked', isSkipped: true, isTarget: false },
+			{
+				...base,
+				url: 'https://example.com/old',
+				isTarget: false,
+				redirectDestUrl: 'https://example.com/target',
+			},
+			{
+				...base,
+				url: 'https://example.com/missing',
+				found: false,
+				pageId: null,
+				status: null,
+				isExternal: null,
+				isSkipped: null,
+				isTarget: null,
+			},
+		];
+		vi.mocked(readUrlListFile).mockResolvedValueOnce({
+			urls: rows.map((r) => r.url),
+			invalid: [],
+			bytes: Buffer.from(''),
+		});
+		vi.mocked(matchUrlList).mockResolvedValueOnce(rows);
+
+		const result = await dispatchQuery(mockAccessor, 'match-urls', {
+			urls: '/tmp/urls.txt',
+		} as never);
+
+		expect(result).toMatchObject({
+			summary: { total: 7, invalid: 0, found: 6, notFound: 1, foundNotTarget: 2 },
+		});
+	});
+
 	it('match-urls sub-command throws when --urls is missing', async () => {
 		await expect(dispatchQuery(mockAccessor, 'match-urls', {} as never)).rejects.toThrow(
 			'--urls <file> is required for the match-urls sub-command.',

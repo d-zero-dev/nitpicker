@@ -1058,7 +1058,8 @@ export class Database extends EventEmitter<DatabaseEvent> {
 	 * Reset pages matching an operator-supplied URL list back to pending so a
 	 * follow-up crawl re-fetches them from scratch. Delegates to
 	 * {@link resetPagesByUrlsOp} — see the op for the conservative exclusion
-	 * rationale (redirect sources / intentionally-skipped / external pages).
+	 * rationale (redirect sources / intentionally-skipped / external pages; a skip
+	 * for an unreachable robots.txt is not intentional and is reset).
 	 * @param urls - URL strings to match, already in `withoutHashAndAuth` form.
 	 * @param onProgress - Forwarded to {@link resetPagesByUrlsOp} — see that
 	 *   function's docs.

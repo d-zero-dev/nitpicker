@@ -525,7 +525,11 @@ npx @nitpicker/cli query ./site.nitpicker match-urls --urls ./urls.txt --pretty
 | ---------- | ---------------- | ------------------------------------------------ |
 | `--urls`   | string, required | 1行1URLのリストファイル（空行・`#`コメント許容） |
 
-リスト内の各URLについて、アーカイブに存在するか（`found`）・redirect先・external/skip判定・ステータス等を入力順のまま返します。`results`（URLごとの詳細）・`invalidLines`（URL形式として無効だった行）・`summary`（`total`/`invalid`/`found`/`notFound`件数）を含みます。`report -H --urls`/`report -S --urls`がレポートに載せなかったURLの理由（未収録・redirect化・PDF等の対象外カテゴリ）を突き止める診断用コマンドです。
+リスト内の各URLについて、アーカイブに存在するか（`found`）・redirect先・external/skip判定・ステータス等を入力順のまま返します。`results`（URLごとの詳細）・`invalidLines`（URL形式として無効だった行）・`summary`（`total`/`invalid`/`found`/`notFound`/`foundNotTarget`件数）を含みます。`report -H --urls`/`report -S --urls`がレポートに載せなかったURLの理由（未収録・redirect化・PDF等の対象外カテゴリ・取得対象外の行）を突き止める診断用コマンドです。
+
+`found`は「その URL の行がアーカイブにある」ことだけを表します。取得対象としてスクレイプされた行かどうかは`isTarget`で判別します。`isTarget: false`の内部ページは、メタデータ（タイトル等）だけを取得した行、inventory で取り込んだだけの行、発見されただけで未スクレイプの行（`status`が`null`になりうる）のいずれかで、`status`が`200`でも viewer の Summary・Page List・`report --urls`には載りません。リダイレクト元は`isTarget: false`ですがリダイレクト先を持つので載ります。external 行は`isTarget: false`ですが、取得対象かどうかによらず載ります。スキップ行も`isTarget: false`です。取り直し対象の判定には`found`だけでなく`isTarget`も使い、取り直しは`crawl <archive> --recrawl <urls.txt>`で行います。
+
+`summary.foundNotTarget`は、`found`のうち内部ページで、`isTarget: false`、スキップ済みでなく、リダイレクト元でもない行の件数です。`isSkipped`の行とリダイレクト元は件数に含めず、それぞれ`isSkipped`・`redirectDestUrl`で確認します。メタデータのみ取得した行と未スクレイプの行は区別しません。また Page List に載らない行すべてではありません（`isTarget: true`でも、未スクレイプ・alias 統合済み・`fromList`の範囲外の行は載りません）。
 
 ## 全オプション一覧
 

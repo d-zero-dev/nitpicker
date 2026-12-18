@@ -56,6 +56,7 @@ import {
 	searchHtml,
 	matchSelector,
 } from '@nitpicker/query';
+import { countFoundNotTarget } from '@nitpicker/query/count-found-not-target';
 
 import { readUrlListFile } from '../read-url-list-file.js';
 
@@ -320,6 +321,7 @@ export async function dispatchQuery(
 					invalid: invalid.length,
 					found: results.filter((r) => r.found).length,
 					notFound: results.filter((r) => !r.found).length,
+					foundNotTarget: countFoundNotTarget(results),
 				},
 			};
 		}
