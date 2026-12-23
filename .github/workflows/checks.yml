@@ -5,12 +5,14 @@ name: Checks
 # after the E2E that exercises it. They run when the change touches what they
 # cover, decided by the `changes` job instead of a path filter: a required
 # check cannot depend on a path filter, which leaves it missing rather than
-# skipped. With `all`, the Full CI runs every suite.
+# skipped. With `all`, the Full CI runs every suite, and builds the macOS
+# binary: GitHub often has no macOS runner to give, so the Minimum CI asks for
+# none.
 on:
   workflow_call:
     inputs:
       all:
-        description: Run every suite whatever the change
+        description: Run every suite whatever the change, and build the macOS binary
         type: boolean
         default: false
 
@@ -81,10 +83,13 @@ jobs:
             packages/@nitpicker/core/*.node
           retention-days: 1
 
-  # Release builds of the native addon (glibc 2.28 container + macOS), each
-  # checked against the body-hash golden fixture on its own platform.
+  # Release builds of the native addon (glibc 2.28 container, and macOS in the
+  # Full CI), each checked against the body-hash golden fixture on its own
+  # platform.
   core-prebuilt:
     uses: ./.github/workflows/build-core.yml
+    with:
+      darwin: ${{ inputs.all }}
 
   # The platform packages must ship exactly their binary: place the
   # prebuilt artifacts as Publish does and inspect the would-be tarballs.
@@ -96,10 +101,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - if: inputs.all
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: core-darwin-arm64
           path: packages/@nitpicker/core-darwin-arm64/
+      # The check below reads the names of the files only.
+      - name: Stand in for the macOS binary, which only the Full CI builds
+        if: ${{ !inputs.all }}
+        run: touch packages/@nitpicker/core-darwin-arm64/core.darwin-arm64.node
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: core-linux-x64-gnu
