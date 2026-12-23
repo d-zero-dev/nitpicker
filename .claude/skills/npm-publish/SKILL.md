@@ -49,6 +49,14 @@ gh pr checks <number> --repo d-zero-dev/nitpicker
 
 - Release PR には push しない。内容を変えたいときは、系列のブランチに修正を入れれば、未承認の Release PR は自動で作り直される
 - 承認済み（1件でも Approve がある）Release PR は凍結されている。後続の変更は次の Release PR に入る
+- 前回の版（Release PR の差分で、`lerna.json`の変更前の版）より後の破壊的変更マーカーと`Behavior change`の段落を集め、リリース内容の一部としてユーザーに示す（付け方と、段階ごとの効果は`git`スキルの「破壊的変更と振る舞いの変更」）。`Behavior change`は、Release PR の本文と変更履歴には載らない
+
+  ```bash
+  git fetch origin release/dev tag v<前回の版>
+  git log v<前回の版>..origin/release/dev --format=%s | grep -E '^[a-z]+(\([^)]*\))?!:'
+  git log v<前回の版>..origin/release/dev --format=%B | grep -iE '^(\* +)?BREAKING[ -]CHANGE:'
+  git log v<前回の版>..origin/release/dev --grep='^Behavior change'
+  ```
 
 # 4. マージ
 
