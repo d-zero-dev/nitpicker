@@ -60,9 +60,9 @@ async function runCli(args: readonly string[]): Promise<{
 }
 
 describe('CLI version flag', () => {
-	// version は CLI 本体の `import pkg from '../package.json'` と同じファイルから読む。
-	// 「CLI は自身のパッケージ version を出力する」という不変条件のテストであり、
-	// 観点 4 の compute_expected ルール緩和ケース（テストデータ）に該当する。
+	// 期待する値は、CLIが`import pkg from '../package.json'`で読み込むファイルから取得する。
+	// 検証するのは、CLIが自分のパッケージのバージョンを出力することである。値を直接書くと、
+	// リリースするたびにこのテストの変更が必要になる。
 	let pkgVersion: string;
 
 	beforeAll(async () => {

@@ -225,7 +225,7 @@ describe('listInboundLinks', () => {
 	});
 });
 
-describe('listInboundLinks: redirect resolution (http/https 合算, #71 の被リンク版)', () => {
+describe('listInboundLinks: redirect resolution (http/https 合算)', () => {
 	let archive: InstanceType<typeof Archive>;
 	const workingDir = path.resolve(
 		__dirname,

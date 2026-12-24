@@ -51,7 +51,7 @@ export interface ReportArchiveHandle extends AsyncDisposable {
  * @param filePath - Path to the `.nitpicker` archive file.
  * @param onExtractProgress - Forwarded to `ArchiveManager` — called during
  *   the untar step with bytes read so far and the archive's total size
- *   (issue #294: a large archive's extraction can take tens of seconds with
+ *   (a large archive's extraction can take tens of seconds with
  *   no other signal it isn't hung). Never called on a cache hit.
  * @returns A {@link ReportArchiveHandle}.
  * @throws {Error} If `filePath` does not resolve to a completed `.nitpicker`

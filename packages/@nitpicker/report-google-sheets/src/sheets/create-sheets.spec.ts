@@ -21,7 +21,7 @@ vi.mock('./estimate-cell-budget.js', async (importOriginal) => {
 	// wouldn't affect a call site that omits the second argument (as
 	// `create-sheets.ts` does). Wrap it to force the mocked budget through
 	// explicitly, keeping it consistent with the exported `CELL_BUDGET_LIMIT`
-	// that `create-sheets.ts` reads directly for its own Phase 2 math.
+	// that `create-sheets.ts` reads directly for its own "Insert rows" math.
 	return {
 		CELL_BUDGET_LIMIT: 8,
 		estimateCellBudget: (estimates: Parameters<typeof actual.estimateCellBudget>[0]) =>
@@ -179,7 +179,8 @@ describe('createSheets', () => {
 		}
 
 		// CELL_BUDGET_LIMIT is mocked to 8. Two 2-column sheets: header cost
-		// 2+2=4, leaving 4 cells (= 2 rows) for Phase 2's initial allocation.
+		// 2+2=4, leaving 4 cells (= 2 rows) for the initial allocation of "Insert
+		// rows".
 		await createSheets({
 			sheets,
 			accessor: NO_ACCESSOR,
@@ -240,16 +241,17 @@ describe('createSheets', () => {
 
 	it('still marks a sheet truncated when it is only cut off live — not by the Phase 1.5 advisory estimate', async () => {
 		// CELL_BUDGET_LIMIT is mocked to 8. Both sheets have 1 column, so
-		// header cost is 2, leaving 6 cells for Phase 2's live allocation.
+		// header cost is 2, leaving 6 cells for the live allocation of "Insert
+		// rows".
 		//
-		// The Phase 1.5 *advisory* pass caps each sheet's assumed
-		// consumption at its own `estimateRowCount()`, so it predicts:
+		// The *advisory* pass ("Estimate cell budget") caps each sheet's
+		// assumed consumption at its own `estimateRowCount()`, so it predicts:
 		// A takes 2 (its estimate), leaving 4 for B, and B's estimate (3)
 		// fits within that 4 -> advisory says B is NOT truncated.
 		//
-		// But Phase 2's real `maxRows` for A is NOT capped by A's estimate
-		// (only by the live budget) — if A's real data actually has more
-		// rows than its `estimateRowCount()` predicted (a plausible
+		// But the real `maxRows` for A in "Insert rows" is NOT capped by A's
+		// estimate (only by the live budget) — if A's real data actually has
+		// more rows than its `estimateRowCount()` predicted (a plausible
 		// COUNT(*)-vs-stream discrepancy) and A sends 5 real rows, B is
 		// really left with only 1 cell's worth of budget, cutting it off
 		// for real despite the stale advisory saying it wouldn't be.
@@ -326,8 +328,8 @@ describe('createSheets', () => {
 		// it fully (2 rows * 2 cols = 4 cells), leaving 0 for B.
 		expect(getMock('A')?.rows).toHaveLength(2);
 		expect(bRun).not.toHaveBeenCalled();
-		// Phase 1 still creates "B" and sets its headers unconditionally —
-		// only Phase 2's row generation is skipped.
+		// "Create sheet" still creates "B" and sets its headers unconditionally —
+		// only the row generation of "Insert rows" is skipped.
 		expect(getMock('B')?.rows).toHaveLength(0);
 		expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('skipped entirely'));
 	});
@@ -544,10 +546,10 @@ describe('createSheets', () => {
 					estimateRowCount: () => Promise.resolve(1),
 					run: async ({ sheet }) => {
 						await sheet.appendRow(ROW);
-						// Mirrors the truncation early-return branch every real
-						// `run()` implementation has (see e.g. create-page-list.ts)
-						// — its own explicit flush() must reach the real Sheet,
-						// not a step-local no-op stub.
+						// No `run()` under src/data calls flush() (see
+						// `CreateSheetSetting.run`), but if one ever does, the
+						// call must reach the real Sheet, not a step-local
+						// no-op stub.
 						await sheet.flush();
 					},
 				}),

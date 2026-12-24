@@ -1,5 +1,5 @@
 /**
- * Worker thread entry point for the viewer read model build (issue #294).
+ * Worker thread entry point for the viewer read model build.
  *
  * This module runs inside the one-shot `new Worker(...)` created by
  * `run-viewer-read-model-worker-task.ts` — never on the main thread. It

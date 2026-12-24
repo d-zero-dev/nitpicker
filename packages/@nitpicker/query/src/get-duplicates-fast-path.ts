@@ -18,13 +18,13 @@ const DEFAULT_LIMIT = 50;
 
 /**
  * Dispatches to `listViewerDuplicateGroups` (the `viewer_duplicate_groups`
- * read-model fast path, issue #115) when the read model is current, falling
- * back to `findDuplicates`/`countDuplicateGroups` (the live, write-model
- * path) otherwise. Unlike `getHeaderChecksFastPath`/`getImagesFastPath`,
- * there is no filter/sort combination that forces a live fallback even
- * when the read model IS current: `findDuplicates` has no `sortBy`/
- * `urlPattern` concept to diverge from `viewer_duplicate_groups`'s single
- * supported order, so the read model is always preferred once it exists.
+ * read-model fast path) when the read model is current, falling back to
+ * `findDuplicates`/`countDuplicateGroups` (the live, write-model path) otherwise.
+ * Unlike `getHeaderChecksFastPath`/`getImagesFastPath`, there is no filter/sort
+ * combination that forces a live fallback even when the read model IS current:
+ * `findDuplicates` has no `sortBy`/ `urlPattern` concept to diverge from
+ * `viewer_duplicate_groups`'s single supported order, so the read model is always
+ * preferred once it exists.
  *
  * `limit` is resolved to {@link DEFAULT_LIMIT} once, up front, and passed
  * explicitly to both branches — passing `options.limit` (possibly

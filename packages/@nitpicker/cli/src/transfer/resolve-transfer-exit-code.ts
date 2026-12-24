@@ -9,7 +9,7 @@ import { ExitCode } from '../exit-code.js';
  * ever called).
  *
  * `pendingCount > 0` is treated as a warning, not fatal, even though the
- * #350 invariant says "a `.nitpicker` file exists ⟹ pending is empty" —
+ * archive invariant says "a `.nitpicker` file exists ⟹ pending is empty" —
  * pending is empty BY CONSTRUCTION for `concat`/`split` (every source
  * already satisfies the invariant, and the strict `getCrawlingState`
  * filters carry over unchanged), so a non-empty result here means an

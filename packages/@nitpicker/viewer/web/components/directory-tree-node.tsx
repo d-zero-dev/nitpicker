@@ -55,8 +55,7 @@ export interface DirectoryTreeNodeRowProps {
  *
  * A node's expanded state defaults to `node.depth < collapseDepthThreshold`
  * (initially `INITIAL_DIRECTORY_TREE_DEPTH`, so the initial depth ≤ that
- * payload renders as an already-expanded tree, matching the "initial load
- * shows the tree" acceptance criteria) and `false` at or past the
+ * payload renders as an already-expanded tree) and `false` at or past the
  * threshold — a boundary node's children are fetched only after crossing
  * that threshold (an explicit click, or the "collapse to depth" control
  * raising it), never eagerly on load. `expandedOverrides` records only the

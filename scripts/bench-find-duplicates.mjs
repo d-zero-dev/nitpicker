@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Bench `findDuplicates` SQL rewrite (Phase A of the SQL-first viewer
- * queries plan). Compares:
+ * Bench the SQL rewrite of `findDuplicates`. Compares:
  *
  * - **BEFORE**: current N+1 pattern — one `GROUP BY title HAVING count > 1`
  *   query, then N `SELECT url WHERE title = ?` follow-up queries.
@@ -18,7 +17,7 @@
  *     node scripts/bench-find-duplicates.mjs <archive.nitpicker>
  *
  * The archive is extracted to a temp dir (NEVER modified). The bench
- * applies `idx_pages_listfilter` (PR #96) and the new
+ * applies `idx_pages_listfilter` and the new
  * `idx_pages_title_dedupe` to the temp DB before measuring the AFTER pass.
  * NEVER runs `ANALYZE` — the listfilter invariant.
  */
@@ -197,9 +196,8 @@ async function runRegressionCheck(label) {
 }
 
 try {
-	// Step 1: apply the listfilter index (PR #96) so the BEFORE baseline
-	// matches what users on `dev` see after that PR. The bench archive may
-	// pre-date that index.
+	// Step 1: apply the listfilter index so the BEFORE baseline
+	// matches an archive that has it. The bench archive may pre-date that index.
 	console.log('\n[1] CREATE INDEX idx_pages_listfilter (if missing)');
 	const t1 = process.hrtime.bigint();
 	await db.raw(

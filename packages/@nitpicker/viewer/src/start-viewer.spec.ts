@@ -39,7 +39,7 @@ describe('startViewer', () => {
 		process.removeAllListeners('SIGTERM');
 	});
 
-	it('forwards onExtractProgress to createArchiveContext (issue #294)', async () => {
+	it('forwards onExtractProgress to createArchiveContext', async () => {
 		mockCreateArchiveContext.mockResolvedValue({
 			manager: { get: vi.fn(), closeAll: mockCloseAll },
 			archiveId: 'archive_1',

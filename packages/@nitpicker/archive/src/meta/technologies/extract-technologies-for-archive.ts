@@ -28,7 +28,7 @@ export interface ExtractedTechnologies {
  * JS-license-comment signals from external JS files are NOT produced here —
  * they require an extra network fetch per JS resource and are added
  * afterward, once per crawl, by `scan-js-resources-for-technology-signals.ts`
- * ("JSスキャン・エンリッチメント", a distinct post-crawl category — see
+ * (the JS scan, a separate post-crawl step — see
  * ARCHITECTURE.md). A license banner inside the page's own HTML (an inline
  * `<script>`) is matched here, since the structural list applies every
  * definition, `js-license-comment` included, to the HTML.

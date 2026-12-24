@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Benchmarks `/api/links?type=broken`'s `viewer_anchor_facts` read-model
- * fast path (issue #114) on a synthetic archive with hundreds of thousands
+ * fast path on a synthetic archive with hundreds of thousands
  * of anchor records — no real customer archive is ever read or referenced.
  *
  * Records:
@@ -12,8 +12,7 @@
  *   - `EXPLAIN QUERY PLAN` for each combination's read query
  *
  * "Cold"/"warm" follow the same convention as
- * `bench-viewer-pages-read-model.mjs` and CLAUDE.md's `getSummary` cache
- * note.
+ * `bench-viewer-pages-read-model.mjs`.
  *
  * USAGE
  * -----

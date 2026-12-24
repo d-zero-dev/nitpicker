@@ -30,7 +30,7 @@ import { getStatusLabel } from '../i18n/get-status-label.js';
 import { useI18n } from '../i18n/use-i18n.js';
 
 /**
- * **孤立集合** master-detail view. The list mode (no `?cluster=…` query
+ * Isolated clusters master-detail view. The list mode (no `?cluster=…` query
  * param) shows interconnected inventory-* cluster summaries; clicking a row
  * sets the param and switches to the detail mode where every cluster member
  * is listed. Both modes render through {@link IsolatedClusterListPane} /
@@ -291,11 +291,18 @@ function ClusterDetailPane({
 				currentStatuses: status,
 			}),
 		);
-		addChecklistFilter(controls, context, 'source', 'source', t('common.source'), [
-			{ value: 'crawled', label: 'crawled' },
-			{ value: 'inventory-seed', label: 'inventory-seed' },
-			{ value: 'inventory-discovered', label: 'inventory-discovered' },
-		]);
+		addChecklistFilter(
+			controls,
+			context,
+			'source',
+			'source',
+			t('views.isolatedClusters.memberSource'),
+			[
+				{ value: 'crawled', label: 'crawled' },
+				{ value: 'inventory-seed', label: 'inventory-seed' },
+				{ value: 'inventory-discovered', label: 'inventory-discovered' },
+			],
+		);
 		return controls;
 	}, [data?.members, params, status, t, updateMany]);
 

@@ -199,17 +199,17 @@ describe('listPageTemplateClusters', () => {
 		beforeAll(async () => {
 			archive = await createArchive(workingDir, 'classified.nitpicker');
 
-			// /a, /b: css由来クラスタ（同一CSSセットを共有）
-			// /c, /d: path由来クラスタ（CSS参照なし）
-			// /e: スタイルシート参照のないページがpathグループへ統合されたクラスタ
+			// /aと/b：読み込んでいるCSSが同じなので、CSSで分類したクラスタ
+			// /cと/d：CSSを読み込んでいないので、パスで分類したクラスタ
+			// /e：CSSを読み込んでいないページを、同じパスのグループに統合したクラスタ
 			for (const p of ['/a', '/b', '/c', '/d', '/e']) {
 				await setTestPage(archive, `https://example.com${p}`);
 			}
 
-			// /a, /b の実際のCSS参照 — commonStylesheetFileNames（実メンバーページの
-			// 積集合、compute-css-intersection.ts）が reason.distinctiveStylesheetUrls
-			// （page-cluster自身のブロッキング根拠）と独立に計算されることを両方
-			// 検証できるようにする。
+			// /aと/bが実際に読み込んでいるCSSを保存する。commonStylesheetFileNamesは、
+			// クラスタのすべてのページが読み込んでいるCSSで、compute-css-intersection.tsが計算する。
+			// reason.distinctiveStylesheetUrlsは、分類の根拠になったCSSである。2つを別々に
+			// 計算することを検証するために、両方のデータを用意する。
 			await archive.setResources({
 				url: parseUrl('https://example.com/shared.css')!,
 				isExternal: false,
@@ -261,9 +261,9 @@ describe('listPageTemplateClusters', () => {
 			const result = await listPageTemplateClusters(archive);
 			const labelByKey = new Map(result.clusters.map((c) => [c.templateKey, c.label]));
 
-			// /a, /b と /c, /d は先頭セグメントが揃わない（a≠b, c≠d）のでサイト
-			// 全体の採番。2ページ同士の同点は templateKey 順で css が先。/e は
-			// 単独なので 'e' セクション。
+			// /aと/b、/cと/dは、パスの最初のセグメントが異なるので、サイト全体で番号を付ける。
+			// ページ数はどちらも2なので、templateKeyの順で、CSSで分類したクラスタが先になる。
+			// /eは1ページだけなので、eというセクションになる。
 			expect(labelByKey.get('["css:abc123","cluster:0"]')).toEqual({
 				section: null,
 				ordinal: 1,

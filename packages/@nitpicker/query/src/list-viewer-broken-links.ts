@@ -138,8 +138,9 @@ async function readAnchorFactsWindow(
  * `textContent` is always `null`: `viewer_anchor_facts` doesn't store per-
  * anchor text (broken-links-view.tsx never renders it, and storing it would
  * duplicate potentially large strings across every edge row — see
- * ARCHITECTURE.md「設計注意（viewer_anchor_facts read model、issue
- * #114）」). `isExternal` reflects the edge's `is_external_link` flag —
+ * ARCHITECTURE.md's
+ * "`viewer_anchor_facts.first_text_id`には、アンカーテキストを複製せず、`text_refs(id)`を保存する").
+ * `isExternal` reflects the edge's `is_external_link` flag —
  * broken and external are independent judgments, so a broken link CAN also
  * be external.
  * @param row - One row from {@link readAnchorFactsWindow}.

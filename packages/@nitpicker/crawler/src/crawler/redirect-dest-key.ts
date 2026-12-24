@@ -8,7 +8,7 @@ import { protocolAgnosticKey } from './protocol-agnostic-key.js';
  * Computes the protocol-agnostic dedup key for the final destination a request
  * lands on after following its redirect chain.
  *
- * Used by the redirect-convergence optimisation (#73): the crawler remembers
+ * Used by the redirect-convergence optimisation: the crawler remembers
  * which final destinations have already been rendered, keyed by this value, so
  * that many source URLs all redirecting to one destination render it only once.
  * When there is no redirect, the destination is the requested URL itself.

@@ -1020,7 +1020,7 @@ describe('getSummary: no recorded outages behaves identically to before this fea
 	});
 });
 
-describe('getSummary: console log counts (issue #228)', () => {
+describe('getSummary: console log counts', () => {
 	it('reports total occurrence counts for pageerror/error/warn, excluding other types', async () => {
 		const dir = path.resolve(__dirname, '__test_fixtures_summary_console_logs__');
 		const archiveFilePath = path.resolve(dir, 'summary-console-logs.nitpicker');
@@ -1142,7 +1142,7 @@ describe('getSummary: console log counts (issue #228)', () => {
 	});
 });
 
-describe('getSummary: exclude settings (issue #261)', () => {
+describe('getSummary: exclude settings', () => {
 	it('passes through excludes/excludeKeywords/excludeUrls/maxExcludedDepth from config', async () => {
 		const dir = path.resolve(__dirname, '__test_fixtures_summary_excludes__');
 		const archiveFilePath = path.resolve(dir, 'summary-excludes.nitpicker');
@@ -1174,7 +1174,9 @@ describe('getSummary: exclude settings (issue #261)', () => {
 		expect(result.excludes).toEqual(['/admin/*']);
 		expect(result.excludeKeywords).toEqual(['draft']);
 		expect(result.excludeUrls).toEqual(['https://example.com/temp']);
-		expect(result.maxExcludedDepth).toBe(3);
+		// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+		expect(result).not.toHaveProperty('maxExcludedDepth');
+		// expect(result.maxExcludedDepth).toBe(3); // previous
 
 		await archive.close();
 		rmSync(dir, { recursive: true, force: true });

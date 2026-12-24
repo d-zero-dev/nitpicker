@@ -64,8 +64,7 @@ function flattenQueryKeys(keys: string[]): string[] {
  * This absorbs both the "numeric pager" trap shape (`/news/date/2024/` and
  * `/news/date/1.5e+32/` collapse to the same key) and the "query trap" shape
  * (`?page=1` / `?page=2` / `?session=ab12cd` all collapse to the same key),
- * without needing two separate `parentPath` definitions the way issue
- * #208's original proposal did.
+ * without needing a separate `parentPath` definition for each.
  *
  * Uses `./decompose-url.ts` (the pagination-detection one) — NOT
  * `../populate-ref-tables/decompose-url.ts`, an unrelated same-named
@@ -90,7 +89,7 @@ function flattenQueryKeys(keys: string[]): string[] {
  * `key=value&key=value...` blob, with any variable content buried inside
  * that key name rather than in a value. Without flattening, every such URL
  * gets a distinct key name and therefore a distinct shape key, which
- * silently defeats `--dedupe-cap` (issue #351) no matter the threshold.
+ * silently defeats `--dedupe-cap` no matter the threshold.
  *
  * This changes the shape key computed for URLs that hit the flattening
  * path. `dedupe_cap_events.shape_key` (see `archive/create-adjunct-tables.ts`)

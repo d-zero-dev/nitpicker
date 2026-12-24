@@ -3,9 +3,9 @@ import type { PendingUrlsRemainReason } from './types.js';
 /**
  * Thrown by `CrawlerOrchestrator`'s auto-retry loop when a crawl session
  * ends with `content_items` rows still unscraped and no further retry is
- * warranted (issue #350). The archive is deliberately left un-packaged —
- * see the loop's own JSDoc for the `.nitpicker` ⟹ pending = 0 invariant this
- * enforces — so the message points the operator at the stub left behind.
+ * warranted. The archive is deliberately left un-packaged — see the loop's own
+ * JSDoc for the `.nitpicker` ⟹ pending = 0 invariant this enforces — so the
+ * message points the operator at the stub left behind.
  */
 export class PendingUrlsRemainError extends Error {
 	/** Attempts actually run before giving up (0 when `--max-auto-retry 0`). */

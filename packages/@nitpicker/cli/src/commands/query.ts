@@ -72,11 +72,10 @@ export async function query(args: string[], flags: QueryFlags) {
 		}
 		validateDirectoryFlag(subCommand, flags.directory);
 
-		// The extraction Lanes is scoped to this block (issue #294), not
-		// the rest of the function: it must be disposed before
-		// `dispatchQuery`'s result is printed via `console.log`, or its
-		// still-repainting redraw loop would corrupt that stdout write in
-		// an interactive terminal (both fds share the same terminal
+		// The extraction Lanes is scoped to this block, not the rest of the function:
+		// it must be disposed before `dispatchQuery`'s result is printed via
+		// `console.log`, or its still-repainting redraw loop would corrupt that
+		// stdout write in an interactive terminal (both fds share the same terminal
 		// cursor). Written to stderr so it never pollutes the stdout JSON
 		// a piped `nitpicker query ... | jq` depends on.
 		let manager: ArchiveManager;
@@ -106,11 +105,10 @@ export async function query(args: string[], flags: QueryFlags) {
 						? new Lanes({ verbose: false, indent: '  ', stream: process.stderr })
 						: null;
 				scanLanes?.update(0, '%braille% Scanning HTML snapshots%dots%');
-				// Every other sub-command reports through plain stderr lines
-				// (issue #294): they fire strictly before the `console.log`, so
-				// there's no shared-region redraw conflict — just a single
-				// human-readable status line per `sortArchiveUrls` phase change,
-				// safe to interleave with anything.
+				// Every other sub-command reports through plain stderr lines: they fire
+				// strictly before the `console.log`, so there's no shared-region redraw
+				// conflict — just a single human-readable status line per
+				// `sortArchiveUrls` phase change, safe to interleave with anything.
 				result = await dispatchQuery(accessor, subCommand, flags, (message) => {
 					if (scanLanes) {
 						scanLanes.update(0, `%braille% ${message}`);

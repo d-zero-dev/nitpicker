@@ -1,19 +1,20 @@
 ---
 name: npm-publish
-description: リリース（Release PR の確認とマージ、昇格の指示、公開の監視と検証、失敗時の復旧）
-when_to_use: ユーザーが「リリースして」「publish して」「Release PR を見て」「/npm-publish」と指示した場合
+description: リリース（Release PRの確認とマージ、昇格の指示、公開の監視と検証、失敗したときの復旧）
+when_to_use: ユーザーが「リリースして」「publishして」「Release PRを見て」「/npm-publish」と指示した場合
 disable-model-invocation: true
 ---
 
 # 仕組み
 
-- 利用者に影響する変更が3日たつと、`Release PR`ワークフローが系列ごとに Release PR を作る。手動起動なら待たずに作れる
-- Release PR をマージすると`Publish`ワークフローが公開し、npm の版と dist-tag を確かめ、現行系列なら`main`を`dev`に反映する
-- このリポジトリのコードオーナーは1人なので、Release PR は承認があっても自動でマージされない。ユーザーが内容を確かめて、手動でマージする
-- 系列：`dev`（現行系列 v0。`main`から公開）
-- 公開パッケージ：`@nitpicker/*`（Lerna fixed。ネイティブバイナリの `@nitpicker/core-darwin-arm64`・`@nitpicker/core-linux-x64-gnu` は `lerna.json` の `forcePublish` で毎回同じ版になる）
-- **公開は取り消せない**。マージ・手動起動・再実行の前に、対象と内容を示してユーザーの確認を取る
-- タグの作成、`npm publish`、`main`や系列のブランチへの直接の push はしない。すべてワークフローが行う
+- 利用者に影響する変更が未公開のまま3日経過すると、`Release PR`ワークフローが系列ごとにRelease PRを作成する。手動起動の場合は、3日の経過を待たずに作成できる
+- Release PRをマージすると、`Publish`ワークフローがパッケージを公開し、npmに公開されたバージョンとdist-tagを確認する。現行系列では、`main`を`dev`に反映する
+- このリポジトリのレビュー方式は単独メンテナー（コードオーナーが1人）。Release PRは、Approveされても自動ではマージされない。ユーザーが内容を確認し、手動でマージする（「4. マージ」を参照）
+- 系列は、`dev`（現行系列の0.x。`main`から`latest`として公開する）だけ
+- 公開するパッケージは、`@nitpicker/*`。Lernaのfixedモードなので、バージョンは`lerna.json`の1つで管理する。ビルド済みのバイナリを含む`@nitpicker/core-darwin-arm64`と`@nitpicker/core-linux-x64-gnu`は、`lerna.json`の`forcePublish`により、変更がなくても、ほかのパッケージと同じバージョンで公開される
+  - Rustのコード（`packages/@nitpicker/core/`の`crates/`、`Cargo.toml`、`Cargo.lock`）だけの変更は、`release-automation`が利用者に影響する変更と判定しない。その変更だけでは、手動起動でもRelease PRが作成されない
+- **公開は取り消せない**。マージ、手動起動、再実行の前に、対象と内容を提示してユーザーの確認を得る
+- タグの作成、`npm publish`、`main`や系列のブランチへの直接のpush、`lerna version`を手動で実行しない。すべてワークフローが実行する
 
 # 1. 状況の確認
 
@@ -23,21 +24,22 @@ gh run list --repo d-zero-dev/nitpicker --workflow release-pr.yml --limit 3
 gh issue list --repo d-zero-dev/nitpicker --label release-blocker --state open
 ```
 
-- Release PR がなければ、直近の`Release PR`実行のジョブサマリーで系列ごとの判断（`reason`）を確かめ、ユーザーに伝える
-- `release-blocker` Issue があれば、その系列の新しい Release PR は作られない。Nightly の失敗を直して再実行するのが先
+- Release PRがなければ、直近に実行された`Release PR`ワークフローのジョブサマリーで、系列ごとの判断（`reason`）を確認し、ユーザーに報告する
+- `release-blocker`のIssueがある系列では、新しいRelease PRが作成されない。先に、Nightlyが失敗した原因を修正し、Nightlyを再実行する
 
-# 2. Release PR を作る（待たずに出す場合）
+# 2. Release PRの手動での作成（3日の経過を待たずに公開する場合）
 
-ユーザーに系列と昇格の有無を確認してから、手動起動する：
+対象の系列と、昇格（alphaからbeta、rcから正式版など、リリースの段階を上げること）をするかどうかをユーザーに確認してから、手動起動する。
 
 ```bash
 gh workflow run release-pr.yml --repo d-zero-dev/nitpicker -f line=<branch> -f promote=none
 ```
 
-- 昇格（alpha→beta、beta→rc、rc→正式版）は`promote`に`beta`・`rc`・`stable`を指定する。ユーザーが明示したときだけ。途中の段階を飛ばせる（alpha→正式版など）。戻ることと、同じ段階への昇格はできない
-- 次のメジャーの正式版は、`major-rotation`スキルで次メジャー系列を`dev`に入れた後に、`dev`の Release PR を`promote=stable`で作る
+- `<branch>`は`dev`（現行系列）
+- 昇格（alpha→beta、beta→rc、rc→正式版）では、`promote`に`beta`、`rc`、`stable`のどれかを指定する。ユーザーが明示的に指示した場合だけ実行する。途中の段階は省略できる（alpha→正式版など）。前の段階に戻すことと、同じ段階を指定することはできない
+- 次のメジャーの正式版は、`major-rotation`スキルで次メジャー系列のブランチを`dev`にマージした後に、`promote=stable`で`dev`のRelease PRを作成する
 
-# 3. Release PR の確認
+# 3. Release PRの確認
 
 ```bash
 gh pr view <number> --repo d-zero-dev/nitpicker
@@ -45,27 +47,30 @@ gh pr diff <number> --repo d-zero-dev/nitpicker
 gh pr checks <number> --repo d-zero-dev/nitpicker
 ```
 
-ユーザーに示すもの：バージョン、変更履歴、利用者に影響する変更の一覧、`full-ci-ok`と`release-pr-verified`の結果。
+バージョン、変更履歴、利用者に影響する変更の一覧、`full-ci-ok`と`release-pr-verified`の結果をユーザーに提示する。
 
-- Release PR には push しない。内容を変えたいときは、系列のブランチに修正を入れる
-- 利用者に届く変更（`feat`・`fix`、公開パッケージの`dependencies`の変更）か、`@d-zero/release-automation`の版が変われば、未承認の Release PR は自動で作り直される。CI の設定や lint の設定など、利用者に届かない変更だけでは作り直されない（判断は`up-to-date`）。作り直したいときは、その Release PR を閉じて、手動起動する
-- 承認済み（1件でも Approve がある）Release PR は凍結されている。後続の変更は次の Release PR に入る
-- 前回の版（Release PR の差分で、`lerna.json`の変更前の版）より後の破壊的変更マーカーと`Behavior change`の段落を集め、リリース内容の一部としてユーザーに示す（付け方と、段階ごとの効果は`git`スキルの「破壊的変更と振る舞いの変更」）。`Behavior change`は、Release PR の本文と変更履歴には載らない
+- 前回のバージョン（Release PRの差分で、`lerna.json`の変更前のバージョン）より後の、破壊的変更のマーカーと`Behavior change`の段落を検索し、リリース内容として提示する（`git`スキルの「破壊的変更と振る舞いの変更」を参照）。`Behavior change`は、Release PRの本文と変更履歴には記載されない
 
   ```bash
-  git fetch origin release/dev tag v<前回の版>
-  git log v<前回の版>..origin/release/dev --format=%s | grep -E '^[a-z]+(\([^)]*\))?!:'
-  git log v<前回の版>..origin/release/dev --format=%B | grep -iE '^(\* +)?BREAKING[ -]CHANGE:'
-  git log v<前回の版>..origin/release/dev --grep='^Behavior change'
+  git fetch origin release/dev tag v<前回のバージョン>
+  git log v<前回のバージョン>..origin/release/dev --format=%s | grep -E '^[a-z]+(\([^)]*\))?!:'
+  git log v<前回のバージョン>..origin/release/dev --format=%B | grep -iE '^(\* +)?BREAKING[ -]CHANGE:'
+  git log v<前回のバージョン>..origin/release/dev --grep='^Behavior change'
   ```
+
+- 内容を変更する場合は、`dev`に修正のPRをマージする
+- Release PRにはpushしない
+- 利用者に影響する変更（公開パッケージの`src/`、npmで公開されるファイル、`package.json`の`dependencies`や`exports`などの変更）の内容か、`release-automation`のバージョンが変わると、未承認のRelease PRは自動で更新される。CIやlintの設定など、利用者に影響しない変更だけでは更新されない（判断は`up-to-date`と出力される）。再作成が必要な場合は、そのRelease PRをクローズしてから手動起動する
+- 承認済みの（Approveが1件でもある）Release PRは凍結される。その後の変更は、次のRelease PRに含まれる
+- `CHANGELOG.md`はRelease PRが生成するので、ルートの`package.json`の`lint:oxfmt`と`lint:oxfmt:check`で、整形の検査の対象外にしている
 
 # 4. マージ
 
-承認は要らない。ユーザーが内容を確認した時点の head の SHA を指定してマージする。エージェントが実行するのは、ユーザーがこのマージを明示して頼んだときだけ。
+- Approveは不要。Claudeがマージを実行するのは、ユーザーがこのRelease PRのマージを明示的に指示した場合だけである。ユーザーが内容を確認した時点のheadのSHAを指定する
 
-```bash
-gh pr merge <number> --repo d-zero-dev/nitpicker --merge --match-head-commit <sha>
-```
+  ```bash
+  gh pr merge <number> --repo d-zero-dev/nitpicker --merge --match-head-commit <sha>
+  ```
 
 # 5. 公開の監視と検証
 
@@ -74,23 +79,26 @@ gh run list --repo d-zero-dev/nitpicker --workflow publish.yml --limit 1
 gh run watch <run-id> --repo d-zero-dev/nitpicker --exit-status
 ```
 
-完了後、各パッケージの版と dist-tag を確かめる：
+完了したら、各パッケージのバージョンとdist-tagを確認する。
 
 ```bash
-npm view <package> dist-tags
+yarn npm info <package> --fields dist-tags
 ```
 
-現行系列では、`dev`に反映されたことも確かめる（`git fetch origin`の後、`git merge-base --is-ancestor origin/main origin/dev`）。
+- Release PRでバージョンが変更されたパッケージ（Release PRの差分の`packages/@nitpicker/*/package.json`）が新しいバージョンで公開され、`latest`が更新されている。バージョンが変更されていないパッケージは、確認の対象にしない
+- provenance（ビルドの来歴）：`yarn npm info <package>@<version> --fields dist --json`の`dist.attestations.provenance.predicateType`が`https://slsa.dev/provenance/v1`になっている
+- タグ：`v<version>`が作成されている（`gh api repos/d-zero-dev/nitpicker/git/ref/tags/v<version>`）
+- `dev`への反映（現行系列だけ）：`gh api repos/d-zero-dev/nitpicker/compare/dev...main --jq .ahead_by`が`0`になっている
 
 # 6. 失敗したとき
 
-| 段階                                             | 対処                                                                                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 検証（`was not generated by the Release App`等） | 公開されていない。Release PR を作り直す                                                                                             |
-| 未公開のパッケージ（`was never published`）      | ユーザーにプレースホルダー版の手動公開と Trusted Publisher の設定を依頼し、`Publish`を再実行する                                    |
-| 公開（3回試しても失敗）                          | 原因（npm の障害、認証、E422 等）を調べてユーザーに示す。直ったら`gh run rerun <run-id> --failed`。公開済みのパッケージは飛ばされる |
-| `dev`への反映（競合・`ci-ok`の失敗）             | 原因を直して`Publish`を再実行する。`dev`へ手で push しない                                                                          |
+| 段階                                               | 対処                                                                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 検証（`was not generated by the Release App`など） | 公開されていない。Release PRを再作成する                                                                                                                        |
+| 未公開のパッケージ（`was never published`）        | プレースホルダーのバージョンの手動での公開と、Trusted Publisherの設定をユーザーに依頼し、`Publish`を再実行する                                                  |
+| 公開（最初の1回を含めて3回試行しても失敗）         | 原因（npmの障害、認証、E422など）を調査してユーザーに提示する。原因が解消したら`gh run rerun <run-id> --failed`を実行する。公開済みのパッケージはスキップされる |
+| `dev`への反映（コンフリクト、`ci-ok`の失敗）       | 原因を修正して`Publish`を再実行する。`dev`に手動でpushしない                                                                                                    |
 
-恒久的に公開できないバージョンは、ユーザーの明示の指示があれば欠番にできる。その場合も、次のバージョンは Release PR で出す。
+恒久的に公開できないバージョンは、ユーザーの明示的な指示があれば欠番にできる。その場合も、次のバージョンはRelease PRで公開する。
 
-誤ったバージョンを公開したときは、unpublish せずに`npm deprecate <package>@<version> "<理由>"`で非推奨にし、修正版を新しいバージョンとして Release PR で出す。この判断は、必ずユーザーに確認する。
+誤ったバージョンを公開した場合は、削除（unpublish）せずに非推奨にし、修正したバージョンをRelease PRで公開する。非推奨にするかどうかは、必ずユーザーに確認する。`yarn`には非推奨にするコマンドがないので、ユーザーに`! npm deprecate <package>@<version> "<理由>"`の実行を依頼する。

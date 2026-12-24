@@ -24,13 +24,12 @@ export interface DiffOptions {
  * sorts them in natural URL order, and writes to the current working directory.
  * The output files can then be compared using standard diff tools.
  *
- * Opens both archives read-only via {@link Archive.openCached} (issue #294)
- * — `diff` never writes back, so it doesn't need `Archive.open`'s writer
- * lock/tmpDir semantics, and re-diffing the same pair of archives (a common
- * before/after workflow) hits the cache on the second run instead of
- * re-extracting from scratch. The two opens run sequentially, each with its
- * own byte-progress line, so a slow cold extraction of archive A doesn't
- * look indistinguishable from one hung on archive B.
+ * Opens both archives read-only via {@link Archive.openCached} — `diff` never writes
+ * back, so it doesn't need `Archive.open`'s writer lock/tmpDir semantics, and
+ * re-diffing the same pair of archives (a common before/after workflow) hits the cache
+ * on the second run instead of re-extracting from scratch. The two opens run
+ * sequentially, each with its own byte-progress line, so a slow cold extraction of
+ * archive A doesn't look indistinguishable from one hung on archive B.
  * @param a - File path to the first `.nitpicker` archive
  * @param b - File path to the second `.nitpicker` archive
  * @param options - See {@link DiffOptions}.

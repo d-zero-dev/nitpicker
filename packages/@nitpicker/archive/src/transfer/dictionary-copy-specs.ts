@@ -21,11 +21,11 @@ export interface DictionaryCopySpec {
  * its own, so ordering relative to the others does not matter).
  *
  * `header_sets`' natural key is `raw_hash` alone, not
- * `(raw_json_hash, raw_hash)` — `raw_json_hash` is BLAKE3 of the raw
+ * `(raw_json_hash, raw_hash)` — `raw_json_hash` is the SHA-256 of the raw
  * `responseHeaders` JSON STRING (kept only for the pre-0.13 migration
  * lookup, per `create-ref-tables.ts`'s docs) and can differ between two
  * byte-for-byte-different JSON serialisations of the exact same header
- * set (key order, whitespace), whereas `raw_hash` is BLAKE3 of the
+ * set (key order, whitespace), whereas `raw_hash` is the SHA-256 of the
  * decomposed, sorted `name=value` pairs — the actual dedup identity every
  * live write computes against. Two archives crawling the same site
  * therefore share a `raw_hash` far more reliably than a `raw_json_hash`.

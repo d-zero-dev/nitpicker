@@ -821,7 +821,7 @@ describe('createServer', () => {
 		expect(data.items.length).toBe(1);
 	});
 
-	it('find_duplicates で重複タイトルを検出する（getDuplicatesFastPath 経由、issue #115）', async () => {
+	it('find_duplicates で重複タイトルを検出する（getDuplicatesFastPath 経由）', async () => {
 		const result = await callTool(server, 'find_duplicates', { archiveId });
 		expect(result.isError).toBeUndefined();
 		const data = JSON.parse(result.content[0]!.text);
@@ -839,7 +839,7 @@ describe('createServer', () => {
 		expect(data).toHaveLength(0);
 	});
 
-	it('find_mismatches で canonical ミスマッチを検出する（getMismatchesFastPath 経由、issue #115）', async () => {
+	it('find_mismatches で canonical ミスマッチを検出する（getMismatchesFastPath 経由）', async () => {
 		const result = await callTool(server, 'find_mismatches', {
 			archiveId,
 			type: 'canonical',
@@ -907,7 +907,7 @@ describe('createServer', () => {
 		expect(result.content[0]!.text).toContain('Invalid number');
 	});
 
-	it('find_duplicates の不正な limit 引数でエラーを返す（issue #115 の validation 回帰）', async () => {
+	it('find_duplicates の不正な limit 引数でエラーを返す（validation の回帰）', async () => {
 		const result = await callTool(server, 'find_duplicates', {
 			archiveId,
 			limit: 'abc',
@@ -925,7 +925,7 @@ describe('createServer', () => {
 		expect(result.content[0]!.text).toContain('Invalid number');
 	});
 
-	it('find_mismatches の不正な offset 引数でエラーを返す（issue #115 の validation 回帰）', async () => {
+	it('find_mismatches の不正な offset 引数でエラーを返す（validation の回帰）', async () => {
 		const result = await callTool(server, 'find_mismatches', {
 			archiveId,
 			type: 'canonical',
@@ -1009,7 +1009,7 @@ describe('createServer stub-mode support', () => {
 	});
 });
 
-describe('createServer: find_duplicate_clusters / list_dedupe_cap_events with real data (issue #208)', () => {
+describe('createServer: find_duplicate_clusters / list_dedupe_cap_events with real data', () => {
 	// A dedicated small fixture, separate from the shared one above, so
 	// asserting on non-empty results here can't be broken by unrelated
 	// changes to the shared fixture's page count/content.

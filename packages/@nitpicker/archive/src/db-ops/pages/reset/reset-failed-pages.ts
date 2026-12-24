@@ -97,10 +97,10 @@ import { RETRYABLE_IMAGE_SCAN_CODES } from './retryable-image-scan-codes.js';
  * `SQLITE_LIMIT_VARIABLE_NUMBER`.
  * @param knex - Knex query builder connected to the archive DB.
  * @param onProgress - Called after each chunk's DELETE/UPDATE statements
- *   complete, with the pages processed so far and the total to reset (issue
- *   #294: a large `--retry-failed` can reset thousands of pages across 13
- *   tables, running for seconds to minutes with no other signal it hasn't
- *   hung). Omit for no reporting (the default; e.g. tests).
+ *   complete, with the pages processed so far and the total to reset (a large
+ *   `--retry-failed` can reset thousands of pages across 13 tables, running for
+ *   seconds to minutes with no other signal it hasn't hung). Omit for no
+ *   reporting (the default; e.g. tests).
  * @returns The URLs of the pages that were reset to pending.
  */
 export async function resetFailedPages(
@@ -247,7 +247,7 @@ export async function resetFailedPages(
 				header_set_id: null,
 				// `first_crawled_at` / `last_crawled_at` are deliberately left
 				// untouched so the last-success timestamp records survive the
-				// demotion (the within-archive observation axis for #11/#17/#19).
+				// demotion.
 			});
 		// Clear the prior crawl's per-page data so the re-scrape starts clean,
 		// via the shared sweep (also used by `repromoteExternalPages` /

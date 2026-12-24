@@ -14,7 +14,7 @@ import { extract } from 'tar';
  * `createReadStream` pipe instead of tar's own `file` mode so the consumed
  * byte count can be observed — a `.nitpicker` tar is dominated by the single
  * giant `db.sqlite` entry (15 GB+ on large crawls), so per-entry callbacks
- * would fire once and report nothing for minutes (issue #294). Byte
+ * would fire once and report nothing for minutes. Byte
  * granularity is the read-stream chunk size (~64 KB); callers wanting
  * coarser updates (e.g. one per percent) throttle in their own callback.
  * @param tarFilePath - The path to the TAR archive to extract.

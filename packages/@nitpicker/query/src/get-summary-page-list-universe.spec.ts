@@ -215,7 +215,7 @@ describe('getSummary: fromList page scope', () => {
 			roots: ROOTS,
 		});
 		await archive.setPage(makePage('https://example.com/a'));
-		// Off-list, scraped in full anyway (the #369 shape).
+		// Off-list, scraped in full anyway.
 		await archive.setPage(makePage('https://example.com/b'));
 		// Off-list hard failure.
 		await archive.setPage(

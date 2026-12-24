@@ -27,7 +27,7 @@ describe('startServer', () => {
 		}
 	});
 
-	it('lets two concurrent instances bind to different ports without EADDRINUSE (#162)', async () => {
+	it('lets two concurrent instances bind to different ports without EADDRINUSE', async () => {
 		const [serverA, serverB] = await Promise.all([startServer(), startServer()]);
 		try {
 			const portA = (serverA.address() as { port: number }).port;

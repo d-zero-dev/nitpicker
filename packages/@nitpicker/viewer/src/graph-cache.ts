@@ -41,7 +41,7 @@ const lru = createPromiseLru<string, LinkGraph>({ maxEntries: MAX_ENTRIES });
  * process, so a restart would re-pay that 60 s cost. Persisting the
  * result to the archive's tar-cache directory means the next viewer
  * boots into a sub-millisecond warm hit. The artefact is invalidated
- * implicitly when the archive's content key rolls (PR #98).
+ * implicitly when the archive's content key rolls.
  *
  * **Stub-mode bypass**: when `context.mode === 'stub'` the viewer is
  * attached to a live `._nitpicker-*` crawl whose writer keeps

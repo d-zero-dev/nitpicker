@@ -95,7 +95,7 @@
  *    half-written file at the real output path. The input file is
  *    never touched, so it doubles as the rollback artefact — keep it
  *    until the migrated output has been verified in real use
- *    (issue #197 recommends ≥ 30 days).
+ *    (30 days or more is recommended).
  *
  * RESUMING AFTER A KILL
  * ---------------------

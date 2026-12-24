@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 
 /**
  * Reads every row a caller-supplied query matches, in ascending-`id`
- * keyset-paginated chunks rather than one unbounded SELECT (issue #294): on
+ * keyset-paginated chunks rather than one unbounded SELECT: on
  * a large archive, a single multi-second-to-minutes scan gives the caller
  * no way to report progress mid-read. The accumulated result is identical
  * to a single un-chunked SELECT — chunking exists purely to make the scan

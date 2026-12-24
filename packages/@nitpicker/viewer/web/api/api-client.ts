@@ -61,7 +61,7 @@ export async function apiGet<T>(
 		throw new Error(
 			"This view requires the archive's viewer read model, which is missing or stale. " +
 				'Run `npx @nitpicker/cli viewer-build <archive>` once, then restart the viewer. ' +
-				'このビューにはviewer read modelが必要です。`npx @nitpicker/cli viewer-build <archive>` を実行してからviewerを再起動してください。',
+				'この画面の表示に必要なデータ（viewerのread model）がないか、古くなっています。`npx @nitpicker/cli viewer-build <archive>`を実行してから、ビューアを起動し直してください。',
 		);
 	}
 	return payload;

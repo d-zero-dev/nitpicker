@@ -161,7 +161,7 @@ describe('createViewerReadModelIndexes', () => {
 		expect(indexNames.has('vm_type_url')).toBe(true);
 	});
 
-	it('reports progress after each CREATE INDEX statement, ending at completed === total (issue #294)', async () => {
+	it('reports progress after each CREATE INDEX statement, ending at completed === total', async () => {
 		const calls: { completed: number; total: number }[] = [];
 		const { rmSync, mkdirSync } = await import('node:fs');
 		const progressWorkingDir = path.resolve(

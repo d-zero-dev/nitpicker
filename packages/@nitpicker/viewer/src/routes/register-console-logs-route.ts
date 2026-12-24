@@ -8,7 +8,7 @@ import { toNumber } from '../query-params/to-number.js';
 
 /**
  * Registers `GET /api/console-logs` — distinct console messages / page
- * errors, aggregated across every page they occurred on (issue #228).
+ * errors, aggregated across every page they occurred on.
  * @param app - The Hono application.
  * @param context - The opened archive context.
  */

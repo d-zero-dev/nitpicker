@@ -25,10 +25,8 @@
  *   - `EXPLAIN QUERY PLAN` for the `viewer_summary` read
  *
  * "Cold" here means "SQLite page cache empty for this DB file" and/or "no
- * viewer-process LRU entry yet", not an OS page-cache flush — the same
- * convention this repo's other perf notes use (see CLAUDE.md's `getSummary`
- * cache note). "Warm" means the viewer-process LRU already holds an entry
- * for that `archiveId`.
+ * viewer-process LRU entry yet", not an OS page-cache flush. "Warm" means
+ * the viewer-process LRU already holds an entry for that `archiveId`.
  *
  * USAGE
  * -----

@@ -18,7 +18,7 @@ import { refuseIfStaleReadModel } from '../refuse-if-stale-read-model.js';
  * Registers `GET /api/images` — paginated, filterable image list.
  *
  * Dispatches through `getImagesFastPath`, the same helper the CLI
- * `query images` sub-command and MCP `list_images` tool use (issue #113):
+ * `query images` sub-command and MCP `list_images` tool use:
  * `viewer_images` (the read-model fast path) when current and the request
  * doesn't use `urlPattern` or a `src`/`alt` sort (the wide `images` table's
  * large text columns, never duplicated onto the read model), else the

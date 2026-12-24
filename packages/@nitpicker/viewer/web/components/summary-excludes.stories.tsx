@@ -9,13 +9,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** All four settings present; collapsed until opened. */
+/** All three settings present; collapsed until opened. */
 export const Default: Story = {
 	args: {
 		excludes: ['/private/', '\\.pdf$'],
 		excludeKeywords: ['logout', 'session'],
 		excludeUrls: ['https://example.com/admin/'],
-		maxExcludedDepth: 3,
 	},
 };
 
@@ -25,7 +24,6 @@ export const ManyPatterns: Story = {
 		excludes: Array.from({ length: 300 }, (_, index) => `/section-${index}/`),
 		excludeKeywords: [],
 		excludeUrls: [],
-		maxExcludedDepth: 0,
 	},
 };
 
@@ -35,6 +33,5 @@ export const Empty: Story = {
 		excludes: [],
 		excludeKeywords: [],
 		excludeUrls: [],
-		maxExcludedDepth: 0,
 	},
 };

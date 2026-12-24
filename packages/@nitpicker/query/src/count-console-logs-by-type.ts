@@ -21,7 +21,7 @@ const BADGE_TYPES = ['pageerror', 'error', 'warn'] as const;
  * Counts total `page_console_logs` occurrences (not distinct-message
  * counts) for the `pageerror` / `error` / `warn` types — the shared
  * aggregation behind both `getSummary`'s live computation and
- * `buildViewerReadModel`'s `viewer_summary.console_json` (issue #228).
+ * `buildViewerReadModel`'s `viewer_summary.console_json`.
  *
  * Tolerates an archive that predates the tables (same convention as
  * `listConsoleLogs` / `listNetworkOutages`), returning all-zero counts

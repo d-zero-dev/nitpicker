@@ -1,10 +1,9 @@
 /**
  * Formats a processed/total pair as a human-readable `"1,234/5,000 pages
  * (25%)"` fragment — shared by the viewer read-model build progress line and
- * the three backfill progress lines (issue #294) so a reader doesn't have to
+ * the three backfill progress lines so a reader doesn't have to
  * guess what a bare `N/M` number means or do the percentage math themselves.
- * `unit` defaults to `"pages"` (every caller before issue #294's sub-phase
- * progress counted pages); pass e.g. `"indexes"` or `"id ranges"` for a
+ * `unit` defaults to `"pages"`; pass e.g. `"indexes"` or `"id ranges"` for a
  * sub-phase whose unit of progress isn't a page.
  * @param processed - Units processed so far.
  * @param total - Total units to process.

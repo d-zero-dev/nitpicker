@@ -72,8 +72,8 @@ import { closeStaleOpenNetworkOutages } from '../outages/close-stale-open-networ
  * crawl without rewriting the user's tmpDir.
  * @param knex - Knex query builder connected to the archive DB.
  * @param readOnly - When true, skip schema init + migrations.
- * @param onLog - Forwarded to every `migrate*` call below (issue #294) —
- *   see {@link import('../../migrate-page-meta-body-hash.js').migratePageMetaBodyHash}'s
+ * @param onLog - Forwarded to every `migrate*` call below — see
+ *   {@link import('../../migrate-page-meta-body-hash.js').migratePageMetaBodyHash}'s
  *   docs for why a bare `console.error` at this point is unsafe (it can
  *   fire while a caller's `Lanes`/`TaskList` display is mid-redraw).
  */

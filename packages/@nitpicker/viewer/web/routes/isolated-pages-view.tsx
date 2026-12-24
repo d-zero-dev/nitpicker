@@ -22,7 +22,7 @@ import { getStatusLabel } from '../i18n/get-status-label.js';
 import { useI18n } from '../i18n/use-i18n.js';
 
 /**
- * **完全孤立** page list: inventory-* HTML pages that form singleton
+ * Isolated page list: inventory-* HTML pages that form singleton
  * components in the inventory subgraph (no resolved-anchor inbound from any
  * other inventory-* node). Rendered via the user's chosen pagination mode —
  * MPA `?page=` by default, opt-in virtual scroll.
@@ -119,11 +119,18 @@ export function IsolatedPagesView() {
 				currentStatuses: status,
 			}),
 		);
-		addChecklistFilter(controls, context, 'source', 'source', t('common.source'), [
-			{ value: 'crawled', label: 'crawled' },
-			{ value: 'inventory-seed', label: 'inventory-seed' },
-			{ value: 'inventory-discovered', label: 'inventory-discovered' },
-		]);
+		addChecklistFilter(
+			controls,
+			context,
+			'source',
+			'source',
+			t('views.isolatedPages.source'),
+			[
+				{ value: 'crawled', label: 'crawled' },
+				{ value: 'inventory-seed', label: 'inventory-seed' },
+				{ value: 'inventory-discovered', label: 'inventory-discovered' },
+			],
+		);
 		return controls;
 	}, [paged.data?.items, params, status, t, updateMany]);
 

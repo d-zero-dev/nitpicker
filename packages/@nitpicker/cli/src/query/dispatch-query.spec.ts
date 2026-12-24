@@ -124,7 +124,7 @@ describe('dispatchQuery', () => {
 		expect(listPages).toHaveBeenCalledWith(mockAccessor, expect.any(Object));
 	});
 
-	it('forwards onSortProgress to listPages for the pages sub-command (issue #294)', async () => {
+	it('forwards onSortProgress to listPages for the pages sub-command', async () => {
 		const { listPages } = await import('@nitpicker/query');
 		const onSortProgress = vi.fn();
 		await dispatchQuery(mockAccessor, 'pages', emptyFlags, onSortProgress);
@@ -134,7 +134,7 @@ describe('dispatchQuery', () => {
 		);
 	});
 
-	it('forwards onSortProgress to getMismatchesFastPath for the mismatches sub-command (issue #294)', async () => {
+	it('forwards onSortProgress to getMismatchesFastPath for the mismatches sub-command', async () => {
 		const { getMismatchesFastPath } = await import('@nitpicker/query');
 		const onSortProgress = vi.fn();
 		await dispatchQuery(

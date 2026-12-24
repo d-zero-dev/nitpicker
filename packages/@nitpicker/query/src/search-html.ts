@@ -28,8 +28,8 @@ interface HashMatch {
  * is a regular expression in the syntax of Rust's `regex` crate — no
  * backreferences or look-around, but matching time is linear in the
  * document. The match unit is a Unicode scalar value (`.` matches an emoji
- * once), `\d` `\w` `\s` `\b` follow Unicode, `.` stops only at `\n`, and
- * `matchCount` counts non-overlapping matches. Flags `i` `m` `s` take
+ * once), `\d` `\w` `\s` `\b` follow Unicode, `.` stops at `\r` and `\n`,
+ * and `matchCount` counts non-overlapping matches. Flags `i` `m` `s` take
  * effect, `g` and `u` are accepted and always on, `d` `v` `y` are rejected.
  * The snippet is a window of `snippetLength` characters centred on the
  * first match, with whitespace collapsed.

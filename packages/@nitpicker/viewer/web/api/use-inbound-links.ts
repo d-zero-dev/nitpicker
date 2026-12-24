@@ -8,8 +8,8 @@ import { apiGet } from './api-client.js';
 /**
  * Response shape `/api/pages/inbound-links` returns instead of an
  * {@link InboundLinkList} when the viewer read model cannot serve the
- * request — currently only reachable in stub mode (a live crawl), where
- * `viewer_anchor_facts` can never exist. Mirrors
+ * request — currently only reachable in stub mode (a crawl in progress),
+ * where no current `viewer_anchor_facts` exists. Mirrors
  * `register-inbound-links-route.ts`'s `InboundLinksUnavailable` on the wire;
  * declared independently here rather than imported, since `web/` never
  * imports types from the backend's `src/` — the two are built by separate

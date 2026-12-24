@@ -14,7 +14,6 @@ const data: HtmlReportData = {
 	summary: {
 		baseUrl: 'https://example.com/',
 		roots: ['https://example.com/'],
-		maxExcludedDepth: 0,
 		excludeKeywords: [],
 		excludes: [],
 		excludeUrls: [],
@@ -100,8 +99,10 @@ describe('renderHtmlReport', () => {
 			...data,
 			directoryPrefixes: ['/docs', 'https://example.com/help'],
 		});
+		// Behavior change: 日本語の文言の表記をそろえたので、コロンは全角になる。
 		expect(html).toContain(
-			'ページ一覧の対象ディレクトリ: /docs, https://example.com/help',
+			'ページ一覧の対象ディレクトリ：/docs, https://example.com/help',
+			// 'ページ一覧の対象ディレクトリ: /docs, https://example.com/help', // previous
 		);
 	});
 

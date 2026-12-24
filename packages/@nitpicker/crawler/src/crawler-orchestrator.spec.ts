@@ -20,9 +20,9 @@ vi.mock('./crawler/crawler.js', () => {
 		handlers = new Map<string, (payload: never) => void>();
 		/**
 		 * Backing state for {@link signal} — a REAL `AbortController`, not a
-		 * plain `{ aborted }` object: `delayOrAbort` (issue #350 code review)
-		 * calls `signal.addEventListener`/`removeEventListener`, which only a
-		 * genuine `AbortSignal` supports.
+		 * plain `{ aborted }` object: `delayOrAbort` calls
+		 * `signal.addEventListener`/`removeEventListener`, which only a genuine
+		 * `AbortSignal` supports.
 		 */
 		#abortController = new AbortController();
 
@@ -34,10 +34,9 @@ vi.mock('./crawler/crawler.js', () => {
 			excludeKeywords: [] as string[],
 		};
 		/**
-		 * Mirrors real `Crawler#signal` — `#crawlUntilPendingClears` (issue
-		 * #350) reads `.aborted` to bypass the auto-retry loop for an
-		 * explicit `abort()` call, and `delayOrAbort` listens on it directly
-		 * to cut the backoff wait short.
+		 * Mirrors real `Crawler#signal` — `#crawlUntilPendingClears` reads `.aborted`
+		 * to bypass the auto-retry loop for an explicit `abort()` call, and
+		 * `delayOrAbort` listens on it directly to cut the backoff wait short.
 		 * @returns The backing `AbortController`'s signal.
 		 */
 		get signal(): AbortSignal {
@@ -92,7 +91,7 @@ vi.mock('./crawler/crawler.js', () => {
 		 * @param resources - Resource URLs from the previous session.
 		 * @param pagesScrapedOffset - Cumulative pagesScraped counter seed.
 		 * @param metadataOnlyUrls - The subset of `pending` fated for a
-		 *   metadata-only scrape (#369).
+		 *   metadata-only scrape.
 		 */
 		resume(
 			pending: string[],
@@ -251,7 +250,7 @@ describe('CrawlerOrchestrator.crawling: error イベントの書き込み失敗'
 					filePath: '/tmp/orchestrator-adderror-test.nitpicker',
 				},
 				(orchestrator) => {
-					// 'error' イベント自体は通知される（リスナー未登録での throw を防ぐ）
+					// errorイベントは発生する。リスナーがないと例外になるので、登録しておく。
 					orchestrator.on('error', () => {});
 				},
 			),
@@ -263,10 +262,10 @@ describe('CrawlerOrchestrator.crawling: error イベントの書き込み失敗'
 
 describe('CrawlerOrchestrator.crawling: PreloadShortCircuitError', () => {
 	it('PreloadShortCircuitError は addError を呼ばずに skip される', async () => {
-		// crawl_errors への重複挿入を止めるためのカーブアウト。short-circuit
-		// が起きるたびに addError を呼んでしまうと、同じ host の URL ぶんだけ
-		// crawl_errors が肥大化し、次回 preload の選定が暴走する。設計の核心
-		// 部分なので、これを保証する unit assertion を残す。
+		// PreloadShortCircuitErrorは、名前解決に失敗することが分かっているホストへのリクエストを
+		// 省略したことを表す。原因になった最初の失敗は、すでにcrawl_errorsに記録されている。
+		// 省略するたびに記録すると、同じホストのURLの数だけ行が増え、次のクロールで省略する
+		// ホストの選択にも影響するので、記録しない。
 		const addError = vi.fn(() => Promise.resolve());
 		const fakeArchive = {
 			getCrawlingState: vi.fn(() => Promise.resolve({ scraped: [], pending: [] })),
@@ -490,7 +489,7 @@ describe('CrawlerOrchestrator.crawling: networkOutageConfirmed / networkOutageRe
 });
 
 describe('CrawlerOrchestrator.crawling: network-outage option forwarding (regression)', () => {
-	it('forwards networkOutage* thresholds and networkProbe from crawling() options to the underlying Crawler — regression test for issue #91 (these were previously silently dropped, so callers had no way to configure them outside unit tests that construct Crawler directly)', async () => {
+	it('forwards networkOutage* thresholds and networkProbe from crawling() options to the underlying Crawler — regression test (these were previously silently dropped, so callers had no way to configure them outside unit tests that construct Crawler directly)', async () => {
 		const fakeArchive = {
 			getCrawlingState: vi.fn(() => Promise.resolve({ scraped: [], pending: [] })),
 			updateConfig: vi.fn(() => Promise.resolve()),
@@ -859,7 +858,7 @@ describe('CrawlerOrchestrator.append', () => {
 		expect(openArg.filePath).toBe('/tmp/test-cwd/existing.nitpicker');
 		expect(openArg.cwd).toBe('/tmp/test-cwd');
 		// `openPluginData: true` — otherwise a re-write would silently drop
-		// any non-`db.sqlite` tar entry (a saved inventory list) from the archive (issue #99 regression guard).
+		// any non-`db.sqlite` tar entry (a saved inventory list) from the archive.
 		expect(openArg.openPluginData).toBe(true);
 	});
 
@@ -899,7 +898,7 @@ describe('CrawlerOrchestrator.append', () => {
 		expect(openArg.openPluginData).toBe(true);
 	});
 
-	it('on PendingUrlsRemainError, does not restore .bak over the original archive and still deletes the now-unnecessary .bak (issue #350 QA review)', async () => {
+	it('on PendingUrlsRemainError, does not restore .bak over the original archive and still deletes the now-unnecessary .bak', async () => {
 		// Ghost-code regression guard: `#abandonBackupOnPendingRemains` is
 		// append's ONLY branch that skips the restore-from-backup path —
 		// nothing else in this describe (or `append.e2e.ts`) drives a crawl
@@ -1084,7 +1083,7 @@ describe('CrawlerOrchestrator.append', () => {
 		});
 	});
 
-	it('forwards pendingMetadataOnly through to Crawler#resume (#369)', async () => {
+	it('forwards pendingMetadataOnly through to Crawler#resume', async () => {
 		// `append` forces `recursive: true` on the merged config, so
 		// `replaceAnchorEdges` can only mark an EXTERNAL anchor as
 		// metadata-only — no root-exclusion applies here, unlike the
@@ -1144,7 +1143,7 @@ describe('CrawlerOrchestrator.append', () => {
 	});
 });
 
-describe('CrawlerOrchestrator.retryFailed: PendingUrlsRemainError (issue #350 QA review)', () => {
+describe('CrawlerOrchestrator.retryFailed: PendingUrlsRemainError', () => {
 	it('does not restore .bak over the original archive and still deletes the now-unnecessary .bak', async () => {
 		// Same ghost-code regression this describe's `append` counterpart
 		// pins — `#abandonBackupOnPendingRemains` is `retryFailed`'s ONLY
@@ -1271,7 +1270,7 @@ describe('CrawlerOrchestrator.retryFailed: PendingUrlsRemainError (issue #350 QA
 		});
 	});
 
-	it('forwards pendingMetadataOnly through to Crawler#resume (#369)', async () => {
+	it('forwards pendingMetadataOnly through to Crawler#resume', async () => {
 		// This archive is not list-mode and `/a` is no root, so the value
 		// should pass through as-is. `pending` is deliberately left empty
 		// (unlike `pendingMetadataOnly`) so the auto-retry loop's own
@@ -1629,7 +1628,7 @@ describe('CrawlerOrchestrator.inventory: pending guard demote', () => {
 		);
 	});
 
-	it('routes the pending-URL warning through setupProgress.onLog instead of console.warn when a setup TaskList row is active (issue #294 code review)', async () => {
+	it('routes the pending-URL warning through setupProgress.onLog instead of console.warn when a setup TaskList row is active', async () => {
 		const fakeArchive = {
 			updateConfig: vi.fn(() => Promise.resolve()),
 			getResourceUrlList: vi.fn(() => Promise.resolve([])),
@@ -1759,10 +1758,9 @@ describe('CrawlerOrchestrator.inventory: non-HTML metadata contract', () => {
 	it('routes non-HTML novel URLs through `insertInventoryResources` (bulk) and never HEAD-probes them', async () => {
 		// The inventory orchestrator classifies URLs by extension via
 		// `isLikelyHtmlUrl` and writes non-HTML entries through the
-		// chunked `insertInventoryResources` bulk path (issue #121 —
-		// a per-URL `setResources` loop would spend minutes
-		// inside the `.bak` window on 50k-URL inventory lists). This
-		// pins three contracts in one shot:
+		// chunked `insertInventoryResources` bulk path (a per-URL
+		// `setResources` loop would spend minutes inside the `.bak` window on
+		// 50k-URL inventory lists). This pins three contracts in one shot:
 		//
 		// 1. `insertInventoryResources` is called once with every
 		//    non-HTML novel URL. The all-null-metadata + `'inventory-seed'`
@@ -1887,16 +1885,14 @@ describe('CrawlerOrchestrator.inventory: non-HTML metadata contract', () => {
 		expect(meta.list_label).toMatch(/^inventory-/);
 	});
 
-	it('aborts the ingestion and re-throws when the audit-log INSERT fails (issue #121: audit failures are not swallowed)', async () => {
-		// The audit-failure contract (issue #121): the audit row is
-		// written inside the `.bak`-protected ingestion phase, so a
-		// failure here CAN restore safely — and SHOULD, to keep the
-		// "either the whole ingestion took or none of it did" atomicity
-		// at the boundary. Swallowing would only be justified if the
-		// audit ran at the tail of a successful crawl, where re-throwing
-		// would wipe the completed crawl via `.bak` restore. This test
-		// pins the contract so a regression
-		// that re-adds a swallow surfaces here as a missing throw.
+	it('aborts the ingestion and re-throws when the audit-log INSERT fails (audit failures are not swallowed)', async () => {
+		// The audit-failure contract: the audit row is written inside the
+		// `.bak`-protected ingestion phase, so a failure here CAN restore safely —
+		// and SHOULD, to keep the "either the whole ingestion took or none of it did"
+		// atomicity at the boundary. Swallowing would only be justified if the audit
+		// ran at the tail of a successful crawl, where re-throwing would wipe the
+		// completed crawl via `.bak` restore. This test pins the contract so a
+		// regression that re-adds a swallow surfaces here as a missing throw.
 		const insertInventoryResourcesCalls: { urls: string[] }[] = [];
 		const fakeArchive = {
 			updateConfig: vi.fn(() => Promise.resolve()),
@@ -2010,9 +2006,9 @@ describe('CrawlerOrchestrator.inventory: cumulative pagesScraped offset', () => 
 					ignoreRobots: true,
 				}),
 			),
-			// `pending` is deliberately left empty (unlike `pendingMetadataOnly`,
-			// #369) so the auto-retry loop's own `getCrawlingState` re-check
-			// sees nothing pending and returns immediately instead of retrying.
+			// `pending` is deliberately left empty (unlike `pendingMetadataOnly`) so
+			// the auto-retry loop's own `getCrawlingState` re-check sees nothing
+			// pending and returns immediately instead of retrying.
 			getCrawlingState: vi.fn(() =>
 				Promise.resolve({
 					scraped: [],
@@ -2064,15 +2060,15 @@ describe('CrawlerOrchestrator.inventory: cumulative pagesScraped offset', () => 
 		expect(fakeArchive.getScrapedHtmlPageCount).toHaveBeenCalledTimes(1);
 		expect(fakeCrawlerResumeCalls).toHaveLength(1);
 		expect(fakeCrawlerResumeCalls[0]?.pagesScrapedOffset).toBe(140_000);
-		// #369: pendingMetadataOnly must reach Crawler#resume unfiltered here
-		// (this archive is not list-mode, so no root-exclusion applies).
+		// pendingMetadataOnly must reach Crawler#resume unfiltered here (this archive
+		// is not list-mode, so no root-exclusion applies).
 		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([
 			'https://example.com/new-page.html',
 		]);
 	});
 });
 
-describe('CrawlerOrchestrator.inventory: excludes / excludeUrls filtering (issue #260)', () => {
+describe('CrawlerOrchestrator.inventory: excludes / excludeUrls filtering', () => {
 	/**
 	 * Builds the mocked Archive shared by the exclusion-filter tests. Every
 	 * write-side method is a spy so the tests can assert exactly which URLs
@@ -2330,7 +2326,7 @@ describe('CrawlerOrchestrator.inventory: excludes / excludeUrls filtering (issue
 	});
 });
 
-describe('CrawlerOrchestrator.crawling: dedupeCap event handling (issue #208)', () => {
+describe('CrawlerOrchestrator.crawling: dedupeCap event handling', () => {
 	it('dedupeCap → archive.insertDedupeCapEvent が呼ばれ、その id が crawlEnd での finalizeDedupeCapEvent に使われる', async () => {
 		const insertDedupeCapEvent = vi.fn(() => Promise.resolve(99));
 		const finalizeDedupeCapEvent = vi.fn(() => Promise.resolve());
@@ -2492,7 +2488,7 @@ describe('CrawlerOrchestrator.crawling: dedupeCap event handling (issue #208)', 
 	});
 });
 
-describe('CrawlerOrchestrator.inventory: dedupeCap sticky preload wiring (issue #208)', () => {
+describe('CrawlerOrchestrator.inventory: dedupeCap sticky preload wiring', () => {
 	it('archive.listDedupeCapShapeKeys() の結果がCrawlerのpreloadedStickyShapeKeysオプションへ渡される', async () => {
 		const fakeArchive = {
 			updateConfig: vi.fn(() => Promise.resolve()),
@@ -2925,7 +2921,7 @@ describe('CrawlerOrchestrator.recrawl', () => {
 		]);
 	});
 
-	it('forwards pendingMetadataOnly through to Crawler#resume (#369)', async () => {
+	it('forwards pendingMetadataOnly through to Crawler#resume', async () => {
 		// `archived.fromList` is rejected earlier in `recrawl`, so no
 		// root-exclusion applies here — the value should pass through as-is,
 		// same as `inventory`'s equivalent test. `pending` is deliberately
@@ -2978,9 +2974,9 @@ describe('CrawlerOrchestrator.recrawl', () => {
 			getExistingPageUrls: vi.fn(() => Promise.resolve(['https://example.com/a'])),
 			// Two calls precede `Crawler#resume` (the pre-check warning, then
 			// the resume-seed read this test asserts on); any call after that
-			// is the auto-retry loop's own post-crawl check (issue #350) —
-			// report converged there so the fixture's `FakeCrawler` (which
-			// never actually clears pending) does not trigger a real retry.
+			// is the auto-retry loop's own post-crawl check — report converged there so
+			// the fixture's `FakeCrawler` (which never actually clears pending) does
+			// not trigger a real retry.
 			getCrawlingState: vi
 				.fn()
 				.mockResolvedValueOnce({ scraped: [], pending: ['https://example.com/a'] })
@@ -3341,7 +3337,7 @@ describe('CrawlerOrchestrator.recrawl', () => {
 	});
 });
 
-describe('CrawlerOrchestrator: openPluginData regression guard (issue #99)', () => {
+describe('CrawlerOrchestrator: openPluginData regression guard', () => {
 	// `Archive.open`'s default extracts only `db.sqlite`; `write()` re-tars
 	// the whole tmpDir, so any writer path that skips `openPluginData: true`
 	// would silently drop non-`db.sqlite` tar entries (a
@@ -3437,7 +3433,53 @@ describe('CrawlerOrchestrator: openPluginData regression guard (issue #99)', () 
 	});
 });
 
-describe('CrawlerOrchestrator.inventory: source list archiving (issue #99)', () => {
+describe('CrawlerOrchestrator: a re-crawl invalidates the viewer read model it starts from', () => {
+	// The read model holds aggregates of the crawl data as it was before this
+	// session. A mode that opened the archive without this option would let the
+	// viewer keep showing them while the session rewrites the pages.
+
+	const urls = ['https://example.com/'];
+	const options = { cwd: '/tmp/test-cwd' };
+
+	it.each([
+		{
+			mode: 'append',
+			run: () => CrawlerOrchestrator.append('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'inventory',
+			run: () => CrawlerOrchestrator.inventory('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'recrawl',
+			run: () => CrawlerOrchestrator.recrawl('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'retryFailed',
+			run: () => CrawlerOrchestrator.retryFailed('./existing.nitpicker', options),
+		},
+	])(
+		'CrawlerOrchestrator.$mode opens the archive with invalidateViewerReadModel: true',
+		async ({ run }) => {
+			const fakeArchive = {
+				getConfig: vi.fn(() => Promise.reject(new Error('stop-here'))),
+				close: vi.fn(() => Promise.resolve()),
+			} as unknown as Archive;
+			const archiveModule = await import('@nitpicker/archive/archive');
+			const openSpy = vi
+				.spyOn(archiveModule.default, 'open')
+				.mockResolvedValueOnce(fakeArchive);
+
+			await expect(run()).rejects.toThrow('stop-here');
+
+			expect(openSpy).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ invalidateViewerReadModel: true }),
+			);
+		},
+	);
+});
+
+describe('CrawlerOrchestrator.inventory: source list archiving', () => {
 	/**
 	 * Builds a fake archive stubbed for the no-op early-return path (every
 	 * candidate URL already known → `novelUrls.length === 0`), with
@@ -3595,7 +3637,7 @@ describe('CrawlerOrchestrator.inventory: source list archiving (issue #99)', () 
 		expect(meta.total_lines).toBe(1);
 	});
 
-	it("records the audit row's invalid_skipped from source.invalidLineCount (issue #99)", async () => {
+	it("records the audit row's invalid_skipped from source.invalidLineCount", async () => {
 		const saveInventorySourceList = vi.fn(() => Promise.resolve());
 		const recordListReconcileRun = vi.fn(() => Promise.resolve(1));
 		const fakeArchive = {
@@ -3666,7 +3708,7 @@ describe('CrawlerOrchestrator.inventory: source list archiving (issue #99)', () 
 });
 
 describe('CrawlerOrchestrator.write', () => {
-	it("relays Archive.write()'s onStep/onTarProgress as writeStep/writeTarProgress events (issue #294)", async () => {
+	it("relays Archive.write()'s onStep/onTarProgress as writeStep/writeTarProgress events", async () => {
 		const fakeWrite = vi.fn(
 			(options?: {
 				onStep?: (step: 'checkpoint' | 'rename' | 'tar' | 'remove') => void;
@@ -3724,7 +3766,7 @@ describe('CrawlerOrchestrator.write', () => {
 	});
 });
 
-describe('CrawlerOrchestrator[Symbol.asyncDispose]: recovery-write progress (issue #294)', () => {
+describe('CrawlerOrchestrator[Symbol.asyncDispose]: recovery-write progress', () => {
 	it("relays Archive.close()'s onRecoveryStart/onStep/onTarProgress as recoveringArchiveWrite/writeStep/writeTarProgress events", async () => {
 		const fakeClose = vi.fn(
 			(options?: {
@@ -3829,7 +3871,7 @@ describe('CrawlerOrchestrator[Symbol.asyncDispose]: recovery-write progress (iss
 });
 
 describe('CrawlerOrchestrator.crawling: setUrlOrder progress', () => {
-	it("relays Archive.setUrlOrder()'s chunk progress as sortingUrls events (issue #294)", async () => {
+	it("relays Archive.setUrlOrder()'s chunk progress as sortingUrls events", async () => {
 		const fakeSetUrlOrder = vi.fn(
 			(onProgress?: (processed: number, total: number) => void) => {
 				onProgress?.(500, 1200);
@@ -3878,7 +3920,7 @@ describe('CrawlerOrchestrator.crawling: setUrlOrder progress', () => {
 	});
 });
 
-describe('CrawlerOrchestrator.crawling: flushingPendingWrites (issue #294)', () => {
+describe('CrawlerOrchestrator.crawling: flushingPendingWrites', () => {
 	it('emits flushingPendingWrites with the pending count when crawlEnd fires while a write is still queued', async () => {
 		const fakeArchive = {
 			getCrawlingState: vi.fn(() => Promise.resolve({ scraped: [], pending: [] })),
@@ -3963,7 +4005,7 @@ describe('CrawlerOrchestrator.crawling: flushingPendingWrites (issue #294)', () 
 	});
 });
 
-describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
+describe('CrawlerOrchestrator: auto-retry', () => {
 	afterEach(() => {
 		vi.useRealTimers();
 	});
@@ -3972,9 +4014,8 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		// `AbortController.signal` cannot be un-aborted, so every subsequent
 		// `crawling()` call on this `#crawler` would deal zero work forever
 		// — retrying after an explicit abort would only waste one full
-		// backoff wait before "no progress" gives up anyway. This also
-		// preserves this method's pre-#350 behaviour for a caller that
-		// deliberately cancels (e.g. a Ctrl+C proxy in tests): the
+		// backoff wait before "no progress" gives up anyway. This also serves a
+		// caller that deliberately cancels (e.g. a Ctrl+C proxy in tests): the
 		// orchestrator resolves normally with pending possibly `> 0`, and
 		// it is the caller's decision whether to `write()`.
 		const getCrawlingState = vi.fn(() =>
@@ -4022,7 +4063,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		expect(fakeCrawlerResumeCalls).toHaveLength(0);
 	});
 
-	it('an abort() called mid-backoff-wait cuts the wait short instead of blocking a library caller (issue #350 code review)', async () => {
+	it('an abort() called mid-backoff-wait cuts the wait short instead of blocking a library caller', async () => {
 		vi.useFakeTimers();
 		const getCrawlingState = vi.fn(() =>
 			Promise.resolve({ scraped: [], pending: ['https://example.com/a'] }),
@@ -4121,7 +4162,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		expect(fakeCrawlerResumeCalls[0]?.pending).toEqual(['https://example.com/a']);
 	});
 
-	it('forwards pendingMetadataOnly through to Crawler#resume (#369)', async () => {
+	it('forwards pendingMetadataOnly through to Crawler#resume', async () => {
 		vi.useFakeTimers();
 		const getCrawlingState = vi
 			.fn()
@@ -4174,7 +4215,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		]);
 	});
 
-	it("excludes this call's own root URLs from metadataOnlyUrls even if flagged is_metadata_only (#369)", async () => {
+	it("excludes this call's own root URLs from metadataOnlyUrls even if flagged is_metadata_only", async () => {
 		vi.useFakeTimers();
 		// A root/list URL can end up with `is_metadata_only = 1` when another
 		// page in the same crawl links to it before it is scraped itself —
@@ -4233,7 +4274,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		expect(fakeCrawlerResumeCalls[0]?.metadataOnlyUrls).toEqual([]);
 	});
 
-	it('emits autoRetryWaiting with the attempt/maxAttempts/pendingCount/delayMs payload before each retry wait (issue #350 QA review)', async () => {
+	it('emits autoRetryWaiting with the attempt/maxAttempts/pendingCount/delayMs payload before each retry wait', async () => {
 		vi.useFakeTimers();
 		const getCrawlingState = vi
 			.fn()
@@ -4359,10 +4400,10 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		await assertion;
 		expect(releaseHandle).toHaveBeenCalledTimes(1);
 		expect(write).not.toHaveBeenCalled();
-		// Issue #350 code review: fetched at most once across all 3 retry
-		// attempts, not once per attempt — `Crawler#resume()`'s use of it is
-		// idempotent Set-seeding, so re-scanning the full resource list on
-		// every attempt would be pure waste on a large archive.
+		// Fetched at most once across all 3 retry attempts, not once per attempt —
+		// `Crawler#resume()`'s use of it is idempotent Set-seeding, so re-scanning
+		// the full resource list on every attempt would be pure waste on a large
+		// archive.
 		expect(getResourceUrlList).toHaveBeenCalledTimes(1);
 	});
 
@@ -4418,7 +4459,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 		expect(getCrawlingState).toHaveBeenCalledTimes(2);
 	});
 
-	it('reports "exhausted" (not "no-progress") when the final attempt is both exhausted AND made no progress (issue #350 code review — priority pin)', async () => {
+	it('reports "exhausted" (not "no-progress") when the final attempt is both exhausted AND made no progress (priority pin)', async () => {
 		// The two prior tests each trigger exactly one of the two early-exit
 		// conditions in isolation. This pins the actual ordering fix: when
 		// `--max-auto-retry 1`'s single attempt makes no dent in a
@@ -4592,7 +4633,7 @@ describe('CrawlerOrchestrator: auto-retry (issue #350)', () => {
 	});
 });
 
-describe('CrawlerOrchestrator: createdCwd is always stamped as an absolute path (issue #350)', () => {
+describe('CrawlerOrchestrator: createdCwd is always stamped as an absolute path', () => {
 	it('resolves a relative cwd against process.cwd() before stamping info.createdCwd', async () => {
 		// A relative `cwd` already resolves against `process.cwd()`
 		// implicitly for every OTHER path this file derives from it
@@ -4885,7 +4926,7 @@ describe('CrawlerOrchestrator.updateRuntimeOptions', () => {
 	});
 });
 
-describe('CrawlerOrchestrator: auto-retry lanes footer routing (issue #350 follow-up)', () => {
+describe('CrawlerOrchestrator: auto-retry lanes footer routing', () => {
 	afterEach(() => {
 		vi.useRealTimers();
 	});

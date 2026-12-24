@@ -5,10 +5,10 @@ const INITIAL_DELAY_MS = 30_000;
 const MAX_DELAY_MS = 300_000;
 
 /**
- * Computes the exponential backoff delay before an auto-retry attempt
- * (issue #350): 30s, 60s, 120s, … doubling each attempt, capped at 5
- * minutes so a long run of retries against a persistently slow site does
- * not stall for arbitrarily long between attempts.
+ * Computes the exponential backoff delay before an auto-retry attempt: 30s,
+ * 60s, 120s, … doubling each attempt, capped at 5 minutes so a long run of
+ * retries against a persistently slow site does not stall for arbitrarily
+ * long between attempts.
  *
  * WHY NOT `@d-zero/shared/retry`'s `retryCall`: that helper retries a
  * single async call until it stops throwing, driven entirely by

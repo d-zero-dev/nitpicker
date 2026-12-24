@@ -17,7 +17,7 @@ import { type CrawlResult, cleanup, crawl } from './helpers.js';
 import { TEST_SERVER_ORIGIN, TEST_SERVER_PORT } from './test-server-port.js';
 
 /**
- * E2E coverage for issue #208: the self-generating same-cluster trap
+ * E2E coverage for `--dedupe-cap`: the self-generating same-cluster trap
  * (`/trap/date/{n}/` etc, served by `dedupe-cap-trap.ts`) and the two
  * mitigations built against it.
  *
@@ -70,7 +70,7 @@ import { TEST_SERVER_ORIGIN, TEST_SERVER_PORT } from './test-server-port.js';
  * `detectPaginationPattern` never fires for them and this nuance does not
  * apply there — its page count is not asserted for this reason.
  */
-describe('dedupe-cap trap fixture (issue #208)', () => {
+describe('dedupe-cap trap fixture', () => {
 	let result: CrawlResult;
 
 	afterAll(async () => {
@@ -93,7 +93,7 @@ describe('dedupe-cap trap fixture (issue #208)', () => {
 	}, 120_000);
 });
 
-describe('dedupe-cap trap fixture — --dedupe-cap opt-in (issue #208)', () => {
+describe('dedupe-cap trap fixture — --dedupe-cap opt-in', () => {
 	// Each test starts its own crawl, and every crawl holds an open archive and a
 	// working directory, so all of them are kept here for `afterAll` to release.
 	// The promise is kept rather than the result: a test that times out while its
@@ -207,8 +207,8 @@ describe('dedupe-cap trap fixture — --dedupe-cap opt-in (issue #208)', () => {
 		const paginationPages = pages.filter((p) =>
 			p.url.pathname.startsWith('/pagination/page/'),
 		);
-		// 正当なページャなので dedupe-cap が無くても page/1〜page/10 全件が
-		// 到達可能であることを確認（cap による誤検知で欠落していないこと）。
+		// 通常のページ送りなので、クロール抑制で欠けることなく、page/1からpage/10まで
+		// すべて取得する
 		expect(paginationPages).toHaveLength(10);
 
 		const { total } = await listDedupeCapEvents(result.accessor);
@@ -423,7 +423,7 @@ describe('dedupe-cap trap fixture — resetFailedPages excludes a confirmed-capp
 	});
 });
 
-describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capped shape (auto-retry burst fix, issue #350)', () => {
+describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capped shape (auto-retry burst fix)', () => {
 	let result: CrawlResult;
 
 	afterAll(async () => {
@@ -464,8 +464,8 @@ describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capp
 		// from `pending`, not skipped or deleted — and post-hoc marking
 		// (`backfillDedupeCapEventId`) must still be able to mark it as
 		// capped despite never having been fetched (ARCHITECTURE.md's
-		// `content_items.dedupe_cap_event_id` entry: cap 発火までに同一
-		// shape の内部ページ全件をマーク — `scraped=0` の未取得ページも対象).
+		// `content_items.dedupe_cap_event_id` entry: every internal page of
+		// the same URL shape is marked, `scraped=0` pages included).
 		const phantomUrl = `${TEST_SERVER_ORIGIN}/trap/chain/3/`;
 		const knex = result.accessor.getKnex();
 		const phantomRow = await knex('content_items as ci')

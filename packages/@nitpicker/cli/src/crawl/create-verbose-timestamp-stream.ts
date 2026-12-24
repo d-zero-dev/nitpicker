@@ -1,7 +1,7 @@
 /**
  * Wraps `stream` so every `write()` call is prefixed with an ISO 8601
  * timestamp — the `TaskList` equivalent of `formatLogLine`'s verbose
- * timestamping for the `Lanes`-based progress reporters (issue #294): a
+ * timestamping for the `Lanes`-based progress reporters: a
  * `--verbose` run appends one line per state transition instead of
  * overwriting a single line, so the timestamp is the only record of how
  * long each step took.

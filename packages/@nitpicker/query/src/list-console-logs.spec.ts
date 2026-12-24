@@ -142,9 +142,9 @@ describe('listConsoleLogs: archive predating the console_log_items table', () =>
 			userAgent: 'test',
 			ignoreRobots: false,
 		});
-		// Simulate a read-only stub / pre-#228 archive: drop the tables that
-		// `createAdjunctTables` would otherwise self-heal on the next writer
-		// open (this is exactly what a read-only connection never reaches).
+		// Simulate a read-only stub or an archive that predates console logs: drop
+		// the tables that `createAdjunctTables` would otherwise self-heal on the next
+		// writer open (this is exactly what a read-only connection never reaches).
 		await archive.getKnex().schema.dropTable('page_console_logs');
 		await archive.getKnex().schema.dropTable('console_log_items');
 	});

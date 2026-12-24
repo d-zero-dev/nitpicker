@@ -7,7 +7,7 @@ import { runViewerReadModelWorkerTask } from './run-viewer-read-model-worker-tas
  * Runs `viewer-build`'s three unconditional backfills
  * (`backfillBodyHashFromHtmlBlobs` → `backfillAliasOfId` →
  * `backfillDedupeCapEventId`) plus the WAL checkpoint inside a one-shot
- * worker thread (issue #294).
+ * worker thread.
  *
  * This is the maintenance path for an archive whose read model is already
  * current: the schema-version gate skips the full rebuild (which would have

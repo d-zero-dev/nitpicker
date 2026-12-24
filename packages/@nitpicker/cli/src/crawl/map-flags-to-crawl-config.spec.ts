@@ -48,8 +48,12 @@ describe('mapFlagsToCrawlConfig', () => {
 		expect(result.parallels).toBe(4);
 		expect(result.recursive).toBe(false);
 		expect(result.disableQueries).toBe(true);
-		expect(result.imageFileSizeThreshold).toBe(1024);
-		expect(result.maxExcludedDepth).toBe(5);
+		// Behavior change: --image-file-size-threshold was removed.
+		expect(result).not.toHaveProperty('imageFileSizeThreshold');
+		// expect(result.imageFileSizeThreshold).toBe(1024); // previous
+		// Behavior change: --max-excluded-depth was removed.
+		expect(result).not.toHaveProperty('maxExcludedDepth');
+		// expect(result.maxExcludedDepth).toBe(5); // previous
 		expect(result.retry).toBe(2);
 		expect(result.maxAutoRetry).toBe(5);
 		expect(result.userAgent).toBe('TestBot/1.0');
@@ -132,8 +136,8 @@ describe('mapFlagsToCrawlConfig', () => {
 
 	it('maxAutoRetry: 0 はそのまま 0 として渡す（dedupeCap と異なり null 変換は不要）', () => {
 		// Unlike `dedupeCap`, `0` here is a genuine, directly-usable value
-		// (issue #350) — `CrawlerOrchestrator`'s constructor only falls back
-		// to its default via `?? 3`, which does not trigger on `0`.
+		// — `CrawlerOrchestrator`'s constructor only falls back to its default via
+		// `?? 3`, which does not trigger on `0`.
 		const result = mapFlagsToCrawlConfig({ maxAutoRetry: 0 });
 		expect(result.maxAutoRetry).toBe(0);
 	});

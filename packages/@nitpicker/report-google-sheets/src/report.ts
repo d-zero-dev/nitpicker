@@ -22,8 +22,8 @@ import { createSheets } from './sheets/create-sheets.js';
 
 /**
  * Every generatable sheet name, in **priority order** — the order
- * `createSheetList` is built in below, which `create-sheets.ts`'s Phase 2
- * treats as the cell-budget allocation priority (see that file's docs).
+ * `createSheetList` is built in below, which `create-sheets.ts`'s "Insert rows"
+ * steps treat as the cell-budget allocation priority (see that file's docs).
  * User-visible, more universally useful sheets first; the two relational
  * tables last since their row counts (one row per edge, not per page) are
  * the most likely to explode past the Google Sheets 10M-cell limit.
@@ -124,10 +124,9 @@ export interface ReportParams {
 	readonly sheets?: readonly SheetName[];
 	/**
 	 * Called during the archive-open untar step with bytes read so far and
-	 * the archive's total size (issue #294: a large archive's extraction can
-	 * take tens of seconds with no other signal it isn't hung). This
-	 * package stays UI-agnostic — the caller (the CLI's `report` command)
-	 * owns turning this into a display.
+	 * the archive's total size (a large archive's extraction can take tens of
+	 * seconds with no other signal it isn't hung). This package stays UI-agnostic —
+	 * the caller (the CLI's `report` command) owns turning this into a display.
 	 */
 	readonly onExtractProgress?: (readBytes: number, totalBytes: number) => void;
 }
@@ -152,8 +151,8 @@ export interface ReportParams {
  * printed via `console.error` only after `createSheets` (and its internal
  * `TaskList` display) has finished, mirroring this file's `console.log`
  * calls, which likewise only ever run outside that active display window.
- * @param params - レポート生成に必要なパラメータ
- * @returns レポートを書き込んだスプレッドシートの URL。`sheetUrl` が Drive フォルダ URL のときは新規作成したものの URL（`silent` でも呼び出し側が知れるようにするため）、それ以外は `sheetUrl` そのまま。対話選択がキャンセルされたときは `undefined`
+ * @param params - レポートの生成に必要なパラメータ
+ * @returns レポートを書き込んだスプレッドシートのURL。`sheetUrl`がDriveのフォルダのURLなら、新規に作成したスプレッドシートのURLを返す（`silent`のときも、呼び出し元が作成先を確認できるようにするため）。それ以外は、`sheetUrl`をそのまま返す。シートの選択結果を取得できなかったときは`undefined`を返す
  * @example
  * ```ts
  * await report({
@@ -257,9 +256,9 @@ export async function report(params: ReportParams) {
 				},
 			])
 			.catch(() => {
-				// enquirer v2.4.1: Ctrl+C 後に readline を二重 close して
-				// ERR_USE_AFTER_CLOSE が unhandled rejection になるため、
-				// 即座に終了して回避する
+				// enquirer v2.4.1では、Ctrl+Cを押すとreadlineが2回閉じられ、
+				// ERR_USE_AFTER_CLOSEがunhandledRejectionになる。
+				// それを避けるため、すぐにプロセスを終了する。
 				process.exit(0);
 			});
 
@@ -274,8 +273,8 @@ export async function report(params: ReportParams) {
 	log('Chosen sheets: %O', selectedSheetNames);
 
 	// Priority order is the fixed SHEET_PRIORITY_ORDER, not the user's
-	// selection-click order — createSheets's Phase 2 treats array order as
-	// the cell-budget allocation priority (see that file's docs).
+	// selection-click order — the "Insert rows" steps of createSheets treat array
+	// order as the cell-budget allocation priority (see that file's docs).
 	const createSheetList: CreateSheet[] = [];
 	for (const name of SHEET_PRIORITY_ORDER) {
 		if (!selectedSheetNames.includes(name)) {

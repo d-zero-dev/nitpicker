@@ -104,6 +104,7 @@ import { insertInventoryResources as insertInventoryResourcesOp } from './db-ops
 import { insertResourceReferrers as insertResourceReferrersOp } from './db-ops/resources/insert-resource-referrers.js';
 import { insertResource as insertResourceOp } from './db-ops/resources/insert-resource.js';
 import { replacePageTemplates as replacePageTemplatesOp } from './db-ops/templates/replace-page-templates.js';
+import { invalidateViewerReadModel as invalidateViewerReadModelOp } from './db-ops/viewer-read-model/invalidate-viewer-read-model.js';
 import { decodePageHtmlBlobBytes } from './decode-page-html-blob-bytes.js';
 import { mkdir } from './filesystem/mkdir.js';
 import { LibsqlDialect } from './libsql-dialect.js';
@@ -860,6 +861,20 @@ export class Database extends EventEmitter<DatabaseEvent> {
 					src,
 					pageUrl,
 				),
+			retrySetting,
+		);
+	}
+
+	/**
+	 * Marks the viewer read model as not built, so that its readers go back to
+	 * the crawl data. Delegates to {@link invalidateViewerReadModelOp} — see
+	 * that function for why the `viewer_*` tables themselves stay.
+	 */
+	async invalidateViewerReadModel(): Promise<void> {
+		return emitErrorAndRetry(
+			this,
+			'Database.invalidateViewerReadModel',
+			async () => await invalidateViewerReadModelOp(this.#instance),
 			retrySetting,
 		);
 	}

@@ -11,8 +11,7 @@ const cliBin = path.resolve(dirname, '../cli/bin/nitpicker.js');
 const PORT = 4330;
 
 /**
- * Playwright configuration for the **Crawl Suppression** Viewer E2E suite
- * (issue #271).
+ * Playwright configuration for the **Crawl Suppression** Viewer E2E suite.
  *
  * Sibling of `playwright.config.ts` / `playwright.template-clusters.config.ts`:
  * same SPA, same CLI bin, but the `webServer` points at a fixture built with

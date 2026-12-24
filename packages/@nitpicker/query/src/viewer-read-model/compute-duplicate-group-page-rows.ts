@@ -60,7 +60,7 @@ interface DuplicateGroupPageSourceRow {
  *   overridable for tests that need to exercise chunk boundaries against a
  *   small fixture.
  * @param onProgress - Called after each keyset chunk with the
- *   `content_items.id` scanned up to so far and the max id (issue #294: on a
+ *   `content_items.id` scanned up to so far and the max id (on a
  *   large archive this scan runs for minutes with no other signal it hasn't
  *   hung). Not called at all on the no-duplicate-groups early return. Omit
  *   for no reporting (the default; e.g. tests).

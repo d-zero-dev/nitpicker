@@ -12,7 +12,7 @@ let replayMemberHealed = false;
 
 /**
  * Registers routes reproducing the two dedupe-cap trap shapes exercised by
- * `crawler`'s e2e suite (issue #208).
+ * `crawler`'s e2e suite.
  *
  * Every route links to exactly TWO fixed real anchors (not a large range) —
  * deliberately minimal, since:
@@ -46,23 +46,23 @@ let replayMemberHealed = false;
  *   other shape above (fixed anchors, bounded), each page here links to
  *   exactly ONE never-before-seen page of the same shape (`n` → `n+1`,
  *   bounded at `CHAIN_DEPTH_LIMIT` (below) purely as a runaway backstop —
- *   see below for why the cap test never actually reaches it). Reproduces
- *   issue #350: `--dedupe-cap`'s enqueue gate (`crawler.ts`'s `addUrl`
- *   closure, "Gate 1") stops a capped shape's anchor from being pushed to
- *   the in-memory dealer queue, but does NOT stop `replaceAnchorEdges`
- *   (`update-page.ts`) from persisting a `scraped=0` row for that same
- *   anchor — the `page` event carries the scraped page's raw, unfiltered
- *   `anchorList`. With this fixture's single-anchor-per-page chain, the
- *   very page whose observation trips the cap (chain/2, the 2nd real
- *   observation — like `/trap/date/`, but `body_hash` never matches here
- *   since each page's `nextLink` embeds a different next value, so only
- *   the `og:url`-mismatch signal halves the threshold, same arithmetic as
- *   `/trap/echo/`) has its own one anchor (chain/3) blocked from the
- *   queue by Gate 1 right after — chain/3 is therefore never scraped and
- *   never will be, yet is written to
+ *   see below for why the cap test never actually reaches it). Reproduces a
+ *   crawl that would end with pages still pending: `--dedupe-cap`'s enqueue
+ *   gate (`crawler.ts`'s `addUrl` closure, "Gate 1") stops a capped shape's
+ *   anchor from being pushed to the in-memory dealer queue, but does NOT
+ *   stop `replaceAnchorEdges` (`update-page.ts`) from persisting a
+ *   `scraped=0` row for that same anchor — the `page` event carries the
+ *   scraped page's raw, unfiltered `anchorList`. With this fixture's
+ *   single-anchor-per-page chain, the very page whose observation trips the
+ *   cap (chain/2, the 2nd real observation — like `/trap/date/`, but
+ *   `body_hash` never matches here since each page's `nextLink` embeds a
+ *   different next value, so only the `og:url`-mismatch signal halves the
+ *   threshold, same arithmetic as `/trap/echo/`) has its own one anchor
+ *   (chain/3) blocked from the queue by Gate 1 right after — chain/3 is
+ *   therefore never scraped and never will be, yet is written to
  *   `content_items` as a `scraped=0` row referenced by chain/2's
  *   `anchor_edges`. Before `get-crawling-state.ts` learned to exclude
- *   confirmed-capped shapes (issue #350), that row satisfied
+ *   confirmed-capped shapes, that row satisfied
  *   `getCrawlingState`'s "has an anchor referrer" filter and stayed in
  *   `pending` forever, since nothing will ever scrape it to clear it —
  *   `CrawlerOrchestrator`'s auto-retry loop kept re-queueing a shape that

@@ -2,7 +2,7 @@ import type { ViewerReadModelBuildPhase } from '@nitpicker/query';
 
 /**
  * Human-readable label for each {@link ViewerReadModelBuildPhase} — one
- * `@d-zero/dealer` `TaskList` row per phase (issue #294: each phase is fully
+ * `@d-zero/dealer` `TaskList` row per phase (each phase is fully
  * expanded into its own row via {@link appendViewerReadModelPhaseRows} rather
  * than collapsed into a single text-swapping row).
  *

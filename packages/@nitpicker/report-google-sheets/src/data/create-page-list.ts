@@ -167,7 +167,6 @@ export function createPageList(options?: { urls?: readonly string[] }): CreateSh
 
 					for (const item of chunk) {
 						if (sent >= maxRows) {
-							await sheet.flush();
 							return;
 						}
 						// Only for the Title column's indentation depth below --
@@ -369,7 +368,6 @@ export function createPageList(options?: { urls?: readonly string[] }): CreateSh
 						onProgress(sent, total);
 					}
 				}
-				await sheet.flush();
 			},
 			async updateSheet(sheet) {
 				await sheet.frozen(1, 1);

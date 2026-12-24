@@ -21,7 +21,7 @@ import { ArchiveManager } from '@nitpicker/query';
  * @param filePath - Path to a `.nitpicker` file or a stub directory.
  * @param onExtractProgress - Forwarded to `ArchiveManager`'s constructor —
  *   called during a cold `open()`'s untar step with bytes read so far and
- *   the archive's total size (issue #294: a large archive's first open can
+ *   the archive's total size (a large archive's first open can
  *   take tens of seconds with no other signal it isn't hung).
  * @returns The archive context to pass to `createApp`.
  * @throws {Error} If the path is missing, unreadable, or is neither a

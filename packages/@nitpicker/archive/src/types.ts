@@ -47,8 +47,13 @@ export interface Config extends Required<Pick<ParseURLOptions, 'disableQueries'>
 	baseUrl: string;
 	/** The user-provided root URLs that seeded the crawl. Each root is both a recursive starting point and a scope entry. Always non-empty. */
 	roots: string[];
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
+	/**
+	 * Has no effect: no crawl has ever read this value. Archives of earlier
+	 * versions hold the number given to the `--max-excluded-depth` option of
+	 * that time, so the column stays readable. New crawls leave it `NULL`,
+	 * which `getConfig()` returns as `0`.
+	 */
+	maxExcludedDepth?: number;
 	/** Keywords used to exclude pages from crawling. */
 	excludeKeywords: string[];
 	/** URL patterns to exclude from crawling. */
@@ -803,9 +808,8 @@ export interface DatabaseOption {
 	readOnly?: boolean;
 	/**
 	 * Called instead of `console.error` for self-healing schema migration
-	 * notices (issue #294) — see
-	 * {@link import('./db-ops/lifecycle/init.js').init}'s `onLog` param for
-	 * why a bare `console.error` at this point is unsafe. Ignored when
+	 * notices — see {@link import('./db-ops/lifecycle/init.js').init}'s `onLog`
+	 * param for why a bare `console.error` at this point is unsafe. Ignored when
 	 * `readOnly` is `true` (migrations never run there).
 	 */
 	onLog?: (message: string) => void;

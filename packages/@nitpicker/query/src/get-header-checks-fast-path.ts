@@ -11,7 +11,7 @@ import { isViewerReadModelCurrent } from './viewer-read-model/is-viewer-read-mod
 
 /**
  * Dispatches to `listViewerHeaderChecks` (the `viewer_header_checks`
- * read-model fast path, issue #119) whenever the read model is current. No
+ * read-model fast path) whenever the read model is current. No
  * filter or sort forces the live fallback: every `sortBy` value —
  * `'url'` (natural numeric-aware sort via `natural_url_rank`), the four
  * header-flag keys (their boolean columns directly), and unset (BINARY

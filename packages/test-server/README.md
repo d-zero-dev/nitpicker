@@ -1,12 +1,10 @@
 # test-server
 
-Nitpicker のE2Eテストで使うローカルテストサーバーです。
-
-公開利用を想定したパッケージではなく、リポジトリ内のテスト用途に限定しています。
+NitpickerのE2Eテストで使用するローカルサーバーです。リポジトリの中のテストだけで使用するもので、npmには公開していません。
 
 ## 関連リンク
 
-- [Nitpicker README](../../README.md)
+- [NitpickerのREADME](../../README.md)
 - [ARCHITECTURE.md](../../ARCHITECTURE.md)
 
 ## ライセンス

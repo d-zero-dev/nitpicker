@@ -10,7 +10,7 @@ import type { Knex } from 'knex';
 const LOOKUP_CHUNK_SIZE = 800;
 
 /**
- * Batch-resolves `url_refs.id` for a set of URL strings (issue #193).
+ * Batch-resolves `url_refs.id` for a set of URL strings.
  *
  * Called by every entity populate helper that needs to translate a
  * legacy URL string column into a `url_id` FK. Rather than open a

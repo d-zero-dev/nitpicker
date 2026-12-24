@@ -143,7 +143,7 @@ describe('migratePageTagsToPageTechnologies', () => {
 		expect(await db('technology_signals').select('*')).toHaveLength(1);
 	});
 
-	it('logs a row count before starting the conversion (issue #294)', async () => {
+	it('logs a row count before starting the conversion', async () => {
 		await db('page_tags').insert([
 			{
 				pageId: 1,

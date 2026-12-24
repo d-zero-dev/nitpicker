@@ -3,11 +3,10 @@ import type { Knex } from 'knex';
 import { MigrationVerificationError } from './types.js';
 
 /**
- * Sample size for the URL round-trip smoke test — a 1,000-row sample per
- * issue #194.
- * Not statistical coverage — URL normalisation bugs tend to be systematic
- * (all rows with a particular scheme or host), so a modest evenly-spread
- * sample catches them reliably.
+ * Number of rows that the URL round-trip smoke test samples. Not statistical
+ * coverage — URL normalisation bugs tend to be systematic (all rows with a
+ * particular scheme or host), so a modest evenly-spread sample catches them
+ * reliably.
  */
 const SAMPLE_SIZE = 1000;
 

@@ -208,6 +208,14 @@
 			"import": "./lib/populate-entity-tables/types.js",
 			"types": "./lib/populate-entity-tables/types.d.ts"
 		},
+		"./populate-ref-tables/classify-content-type": {
+			"import": "./lib/populate-ref-tables/classify-content-type.js",
+			"types": "./lib/populate-ref-tables/classify-content-type.d.ts"
+		},
+		"./populate-ref-tables/content-type-rules": {
+			"import": "./lib/populate-ref-tables/content-type-rules.js",
+			"types": "./lib/populate-ref-tables/content-type-rules.d.ts"
+		},
 		"./populate-ref-tables/populate-blob-refs": {
 			"import": "./lib/populate-ref-tables/populate-blob-refs.js",
 			"types": "./lib/populate-ref-tables/populate-blob-refs.d.ts"
@@ -235,6 +243,10 @@
 		"./populate-ref-tables/populate-url-refs": {
 			"import": "./lib/populate-ref-tables/populate-url-refs.js",
 			"types": "./lib/populate-ref-tables/populate-url-refs.d.ts"
+		},
+		"./populate-ref-tables/types": {
+			"import": "./lib/populate-ref-tables/types.js",
+			"types": "./lib/populate-ref-tables/types.d.ts"
 		},
 		"./release-finished-statements": {
 			"import": "./lib/release-finished-statements.js",

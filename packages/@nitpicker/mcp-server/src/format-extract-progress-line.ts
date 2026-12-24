@@ -1,6 +1,6 @@
 /**
  * Formats an `onExtractProgress` byte pair as an `"Extracting archive: N/M
- * MB"` line for this server's stderr diagnostic channel (issue #294).
+ * MB"` line for this server's stderr diagnostic channel.
  *
  * `totalMB` is floored at `1` for a non-zero `totalBytes` — mirrors
  * `@nitpicker/cli`'s `create-byte-progress-logger.ts` (this package cannot

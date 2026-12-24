@@ -25,16 +25,15 @@ import { MigrationVerificationError } from './types.js';
  * migration script so operators can eyeball migration outcomes (`did we lose
  * rows silently within the invariant window?`) from batch pipeline logs
  * without re-opening the archive. Callers must run this inside a `db.transaction()`
- * for the counts and the JOIN-based checks (#7 / #8) to see a consistent
+ * for the counts and the JOIN-based checks to see a consistent
  * snapshot of the archive.
  *
- * Checks run sequentially in issue #194's numbered order so error messages
- * pinpoint the earliest broken invariant. Sequential (rather than parallel)
- * execution keeps the failure diagnostics focused: fanning eight COUNTs out
- * at once would return the first-completed rejection rather than the
- * lowest-numbered one, which surprises operators reading migration logs.
- * The individual COUNT queries are fast enough at any real archive scale
- * for sequential wall-clock cost to be irrelevant.
+ * Checks run sequentially in the order of their numbers so error messages pinpoint
+ * the earliest broken invariant. Sequential (rather than parallel) execution keeps
+ * the failure diagnostics focused: fanning eight COUNTs out at once would return
+ * the first-completed rejection rather than the lowest-numbered one, which
+ * surprises operators reading migration logs. The individual COUNT queries are fast
+ * enough at any real archive scale for sequential wall-clock cost to be irrelevant.
  *
  * Non-{@link MigrationVerificationError} exceptions from a check (e.g. a
  * transient libsql error or a schema-drift SqliteError) are wrapped in a
@@ -61,8 +60,8 @@ export async function verifyMigration(trx: Knex): Promise<MigrationVerificationS
 		await checkContentTypePreservation(trx);
 		await checkUrlRoundTrip(trx);
 		// Reader-level parity between the legacy tables and the
-		// new entity tables (see `checkReaderParity` for the eight totals
-		// this catches that the row-count checks above miss).
+		// new entity tables (see `checkReaderParity` for the seven totals this
+		// catches that the row-count checks above miss).
 		await checkReaderParity(trx);
 	} catch (error) {
 		if (error instanceof MigrationVerificationError) {

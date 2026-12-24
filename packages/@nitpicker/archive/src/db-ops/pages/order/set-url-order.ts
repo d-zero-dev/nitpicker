@@ -10,7 +10,7 @@ import { dbLog } from '../../../debug.js';
  * assigned sequential order numbers.
  * @param knex - Knex query builder connected to the archive DB.
  * @param onProgress - Called after each chunk's UPDATE completes, with
- *   pages ordered so far and the total (issue #294: a large archive's page
+ *   pages ordered so far and the total (a large archive's page
  *   count can make this a multi-second-to-minutes pass — a single SELECT
  *   plus a JS sort followed by chunked UPDATEs — with no other signal it
  *   hasn't hung). Omit for no reporting (the default; e.g. tests).

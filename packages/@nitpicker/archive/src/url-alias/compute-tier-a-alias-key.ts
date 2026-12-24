@@ -11,9 +11,9 @@ import { computeAliasKeys } from '@nitpicker/core/compute-alias-keys';
  * rows by exact string equality of this function's output is definitionally
  * an equivalence relation (reflexive, symmetric, transitive). A pairwise
  * "roughly equal" comparison would not be: non-transitivity is inherent to
- * pairwise comparators (see ARCHITECTURE.md's "URL の自然順は、2 件ずつ比べる
- * 比較関数ではなくバイト列キーの全順序で決める"), and does not apply to a
- * canonical-key partition like this one.
+ * pairwise comparators (see ARCHITECTURE.md's
+ * "URLの自然順は、2件ずつ比較する関数ではなく、バイト列のキーで決定する"), and does
+ * not apply to a canonical-key partition like this one.
  *
  * The query string is kept in the key as written — not normalized, reordered
  * or dropped — so two URLs that differ only in their query never share a key:

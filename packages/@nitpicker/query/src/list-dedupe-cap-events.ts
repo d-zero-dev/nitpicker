@@ -67,11 +67,11 @@ async function findArchivedSampleUrls(
 /**
  * List recorded same-cluster-cap audit rows from the archive, newest first.
  *
- * Surfaces the `dedupe_cap_events` table (opt-in `--dedupe-cap`, issue
- * #208) so the CLI / MCP / viewer can answer "which URL shapes did this
- * crawl confirm as self-generating traps, and how many anchors did the cap
- * reject" — see `packages/@nitpicker/archive/src/create-adjunct-tables.ts`'s
- * DDL JSDoc for the write-side contract.
+ * Surfaces the `dedupe_cap_events` table (opt-in `--dedupe-cap`) so the CLI / MCP /
+ * viewer can answer "which URL shapes did this crawl confirm as self-generating
+ * traps, and how many anchors did the cap reject" — see
+ * `packages/@nitpicker/archive/src/create-adjunct-tables.ts`'s DDL JSDoc for the
+ * write-side contract.
  *
  * Tolerates a missing `dedupe_cap_events` table: archives that predate the
  * table and read-only `stub` connections both arrive here with no table.

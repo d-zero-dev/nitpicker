@@ -8,14 +8,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { peekTarTopDir } from './peek-tar-top-dir.js';
 import { tar } from './tar.js';
 
-// Isolated from peek-tar-top-dir.spec.ts (issue #294): this file's whole
-// purpose is mocking node:fs/promises' `open` to sum bytesRead across every
-// read() call, which would otherwise leak into that file's real-filesystem
-// fixture helpers (mkdir/writeFile/rm/rename/stat all go through the same
-// module). ESM module namespaces aren't spy-configurable (`vi.spyOn` throws
-// "Module namespace is not configurable"), so `vi.mock`'s hoisted factory is
-// required instead of a plain spy. Vitest hoists this above the imports
-// above, so `peekTarTopDir`'s internal `open` call resolves to the mock.
+// Isolated from peek-tar-top-dir.spec.ts: this file's whole purpose is mocking
+// node:fs/promises' `open` to sum bytesRead across every read() call, which would
+// otherwise leak into that file's real-filesystem fixture helpers
+// (mkdir/writeFile/rm/rename/stat all go through the same module). ESM module
+// namespaces aren't spy-configurable (`vi.spyOn` throws "Module namespace is not
+// configurable"), so `vi.mock`'s hoisted factory is required instead of a plain
+// spy. Vitest hoists this above the imports above, so `peekTarTopDir`'s internal
+// `open` call resolves to the mock.
 let totalBytesRead = 0;
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -51,7 +51,7 @@ afterEach(async () => {
 	}
 });
 
-describe('peekTarTopDir — byte budget (issue #294)', () => {
+describe('peekTarTopDir — byte budget', () => {
 	it('reads only a small prefix of a large archive, not the whole file', async () => {
 		// Builds a tar whose single entry is a multi-megabyte file, so the
 		// previous list()-based implementation (reads the archive to

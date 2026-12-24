@@ -8,9 +8,9 @@ import { PAGE_SIZE } from './page-size.js';
 
 /**
  * Link analysis type. `'broken'` is the only value: there is no
- * `'orphaned'` type (complete singletons live in the **孤立ページ** view
+ * `'orphaned'` type (complete singletons live in the isolated pages view
  * (`useIsolatedPagesInfinite`), interconnected orphan groups in the
- * **孤立集合** view (`useIsolatedClustersInfinite`)), and external links
+ * isolated clusters view (`useIsolatedClustersInfinite`)), and external links
  * have the dedicated `useExternalLinksInfinite` (different response shape —
  * deduplicated by destination with a `referrerCount`, not one row per
  * anchor).

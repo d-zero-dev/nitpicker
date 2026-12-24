@@ -3,11 +3,10 @@ import type { CommandDef } from '@d-zero/roar';
 /**
  * Command definition for the `cache` sub-command.
  *
- * Split from `cache.ts` (issue #294) so `cli.ts` can import this
- * lightweight flag/usage metadata eagerly for every command's `--help`
- * output, while the actual implementation loads lazily, only for the
- * command the user actually invoked. See `cache.ts`'s `cache` function for
- * the main entry point.
+ * Split from `cache.ts` so `cli.ts` can import this lightweight flag/usage
+ * metadata eagerly for every command's `--help` output, while the actual
+ * implementation loads lazily, only for the command the user actually invoked.
+ * See `cache.ts`'s `cache` function for the main entry point.
  */
 export const commandDef = {
 	desc: 'List or clear the on-disk tar-extraction cache',

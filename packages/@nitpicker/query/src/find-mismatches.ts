@@ -24,9 +24,8 @@ export interface FindMismatchesOptions {
 	/**
 	 * Called with human-readable status lines while a `'url'`-typed sort
 	 * lazily builds the URL natural-sort TEMP table on a cold connection
-	 * (issue #294) — see `ensureUrlSortTempTable`. Omit for silent (the
-	 * default; e.g. when the read model already covers URL order and this
-	 * never runs).
+	 * — see `ensureUrlSortTempTable`. Omit for silent (the default; e.g. when the
+	 * read model already covers URL order and this never runs).
 	 */
 	onSortProgress?: (message: string) => void;
 }

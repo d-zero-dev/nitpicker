@@ -299,7 +299,7 @@ describe('Pages', () => {
 		});
 
 		try {
-			// scraped=1, isTarget=1 — count される
+			// scraped=1、isTarget=1なので、件数に含まれる
 			await db.updatePage(
 				{
 					url: parseUrl('http://localhost/page-a')!,
@@ -319,7 +319,7 @@ describe('Pages', () => {
 				true,
 				true,
 			);
-			// scraped=1, isTarget=0 — count されない（非HTMLリソース）
+			// scraped=1、isTarget=0（HTML以外のリソース）なので、件数に含まれない
 			await db.updatePage(
 				{
 					url: parseUrl('http://localhost/asset.png')!,
@@ -339,9 +339,9 @@ describe('Pages', () => {
 				true,
 				false,
 			);
-			// scraped=0, isTarget=1 — count されない（pending な target ページ）。
-			// `andWhere('scraped', 1)` が誤って `orWhere` になっていると 2 になる。
-			// updatePage は scraped=1 で挿入するので、生 knex で直接挿入する。
+			// scraped=0、isTarget=1（まだ取得していない対象ページ）なので、件数に含まれない。
+			// `andWhere('scraped', 1)`を誤って`orWhere`にすると、結果が2になる。
+			// updatePageはscraped=1で保存するので、knexで直接挿入する。
 			const knex = db.getKnex();
 			const insertContentItem = async (row: {
 				url: string;
@@ -376,15 +376,15 @@ describe('Pages', () => {
 				scraped: 0,
 				isTarget: 1,
 			});
-			// scraped=0, isTarget=0 — count されない（pending な非target、初期状態）
+			// scraped=0、isTarget=0（URLを記録しただけの状態）なので、件数に含まれない
 			await insertContentItem({
 				url: 'http://localhost/pending-asset',
 				scraped: 0,
 				isTarget: 0,
 			});
-			// scraped=1, isTarget=1, だが非HTML（HEAD で捕まえた in-scope な PDF は
-			// isTarget=1 のまま）。isTarget は in-scope の意味なので、ページ数は
-			// content-type で保証する。content-type ガードが無いと 2 になる。
+			// scraped=1、isTarget=1だが、HTMLではない。スコープ内のPDFは、HEADだけで処理が
+			// 終わってもisTarget=1になる。isTargetはスコープ内であることしか表さないので、
+			// ページかどうかはcontent-typeで判定する。この判定がないと、結果が2になる。
 			await insertContentItem({
 				url: 'http://localhost/doc.pdf',
 				scraped: 1,
@@ -401,7 +401,7 @@ describe('Pages', () => {
 	});
 });
 
-describe('snapshot 付与: 非HTML / 空html にスナップショットを作らない（#72）', () => {
+describe('snapshot 付与: 非HTML / 空html にスナップショットを作らない', () => {
 	/**
 	 * Builds page data for the snapshot-gating tests.
 	 * @param url - The page URL.
@@ -428,8 +428,7 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 	/**
 	 * Looks up `page_html_ref` for the given URL via a join on
 	 * `content_items` + `url_refs`. Returns the ref row (with hash buffer)
-	 * or `undefined` when no body is stored for that URL — the data-layer
-	 * equivalent of "snapshot absent" in the pre-#75 file-backed world.
+	 * or `undefined` when no body is stored for that URL.
 	 * @param db
 	 * @param url
 	 */
@@ -449,7 +448,7 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 		const url = 'http://localhost/doc.pdf';
 		try {
 			// PDFs are internal isTarget=true but carry no HTML body — the writer
-			// must skip the body INSERT (0-byte snapshot regression #72).
+			// must skip the body INSERT, or a 0-byte snapshot would be stored.
 			await db.updatePage(makePage(url, 'application/pdf', ''), true, true);
 			expect(await getRefByUrl(db, url)).toBeUndefined();
 		} finally {
@@ -489,10 +488,10 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 	});
 
 	it('Snapshot is gated on html.length, not isTarget (isTarget=false with html still writes a blob)', async () => {
-		// #72 のゲートは isTarget を条件から外し、html 本文の有無だけで判定する。
-		// 実運用では html 非空のページは必ず isTarget=true だが、この不変条件は
-		// crawler 側に分散しているため、ここで「ゲートが isTarget に依存しない」ことを
-		// 明示的に固定する（誰かが isTarget を条件に戻したらこのテストが落ちる）。
+		// スナップショットを保存するかどうかは、isTargetを見ずに、htmlが空かどうかだけで
+		// 判定する。実際のクロールでは、htmlが空でないページは必ずisTarget=trueになるが、
+		// それを保証する処理は、crawlerの複数の場所に分かれている。そのため、判定がisTargetに
+		// 依存しないことをここで検証する（判定にisTargetを加えると、このテストが失敗する）。
 		const dbPath = path.resolve(workingDir, 'snapshot-non-target.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const url = 'http://localhost/non-target-html';
@@ -534,8 +533,8 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 			const before = await getRefByUrl(db, url);
 			expect(before).toBeDefined();
 
-			// 劣化スクレイプ（content-type は text/html のまま、html だけ空）は
-			// 一時的な失敗と区別できないため、直前の良いスナップショットを据え置く。
+			// content-typeがtext/htmlのままで、htmlだけが空の結果は、一時的な失敗と
+			// 区別できない。そのため、前回のスナップショットを残す。
 			await db.updatePage(makePage(url, 'text/html', ''), true, true);
 			const after = await getRefByUrl(db, url);
 			expect(after).toBeDefined();
@@ -759,14 +758,14 @@ describe('body_hash: <body>内容ハッシュの書き込み', () => {
 	});
 });
 
-describe('content-type の正規化（#72）', () => {
+describe('content-type の正規化', () => {
 	it('contentType は小文字化・trim して保存され、ページとして分類される', async () => {
 		const dbPath = path.resolve(workingDir, 'content-type-normalize.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const url = 'http://localhost/cased';
 		try {
-			// サーバが `Content-Type: Text/HTML ` のような非正規形を返しても、保存時に
-			// 正規化されるので、完全一致の page フィルタ（contentType='text/html'）が拾える。
+			// サーバーが`Content-Type: Text/HTML `のように返しても、保存するときに正規化するので、
+			// 完全一致で判定するpageフィルタ（contentType='text/html'）の対象になる
 			await db.updatePage(
 				{
 					url: parseUrl(url)!,
@@ -867,7 +866,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		});
 
 		try {
-			// 1 回目（初回スクレイプ）と 2 回目（再スクレイプ — 同一 URL）。
+			// 1回目は最初の取得、2回目は同じURLの再取得
 			await db.updatePage(makeData(), true, true);
 			await db.updatePage(makeData(), true, true);
 
@@ -886,8 +885,8 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.where('page_id', page.id)
 				.count({ c: '*' });
 
-			// 再スクレイプは「置き換え」なので、2 セット積み増さず 1 セットだけが残る。
-			// target-a / target-b は別 href なので anchor_edges は 2 行のまま。
+			// 再取得した結果は、前回の結果に追加せず、前回の結果を置き換える。
+			// target-aとtarget-bはhrefが異なるので、anchor_edgesは2行のままになる。
 			expect(Number(anchorRow.c)).toBe(2);
 			expect(Number(imageRow.c)).toBe(1);
 		} finally {
@@ -926,7 +925,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 
 		try {
 			await db.updatePage(makeData(['target-a', 'target-b']), true, true);
-			// 2 回目は target-b を落として target-c を追加。
+			// 2回目は、target-bがなくなり、target-cが増えた結果を保存する
 			await db.updatePage(makeData(['target-a', 'target-c']), true, true);
 
 			const knex = db.getKnex();
@@ -949,7 +948,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.select('url_refs.url as url');
 			const hrefs = targetPages.map((p) => p.url).toSorted(compareStrings);
 
-			// 古い target-b は消え、最新の {target-a, target-c} だけが残る。
+			// 前回のtarget-bは削除され、最新のtarget-aとtarget-cだけが残る
 			expect(hrefs).toEqual(['http://localhost/target-a', 'http://localhost/target-c']);
 		} finally {
 			await db.destroy();
@@ -958,10 +957,10 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 	});
 
 	it('同一宛先へテキストの異なる複数アンカーは first-wins で 1 行に集約される', async () => {
-		// anchor_edges は UNIQUE(page_id, href_page_id) で集約し、
-		// textContent / hash は最初に観測されたインスタンスの値だけを保持
-		// する（2 件目以降は count のインクリメントのみ）。この first-wins
-		// が読み取り（getAnchorsOnPage）まで一貫して届くことをピン留めする。
+		// anchor_edgesは、同じページから同じ宛先へのリンクを、1行にまとめる
+		// （UNIQUE(page_id, href_page_id)）。textContentとhashには最初のリンクの値だけを
+		// 保存し、2つ目以降はcountを増やすだけである。読み取り（getAnchorsOnPage）でも、
+		// 最初の値が返ることを検証する。
 		const dbPath = path.resolve(workingDir, 'first-wins.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/first-wins-source';
@@ -1065,9 +1064,9 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 
 		try {
 			await db.updatePage(full, true, true);
-			// 2 回目は空。劣化スクレイプ（タイムアウト/部分描画）と「正当にリンクを
-			// 全て失った」ケースは区別できないため、保守的に据え置く（後者では次の
-			// 非空スクレイプまで stale が残るのが受容済みの trade-off）。
+			// 2回目は、空の結果を保存する。タイムアウトや途中までの描画で空になった場合と、
+			// 本当にすべてのリンクがなくなった場合は区別できないので、前回のデータを残す。
+			// 後者の場合に、次に空でない結果を取得するまで古いデータが残ることは、許容している。
 			await db.updatePage({ ...full, anchorList: [], imageList: [] }, true, true);
 
 			const knex = db.getKnex();
@@ -1085,7 +1084,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.where('page_id', page.id)
 				.count({ c: '*' });
 
-			// 空の再スクレイプでは置き換えず据え置く（#70 修正のデータ損失リグレッション回帰）。
+			// 空の結果では置き換えない（置き換えると、前回のデータが失われる）
 			expect(Number(anchorRow.c)).toBe(2);
 			expect(Number(imageRow.c)).toBe(1);
 		} finally {
@@ -1095,12 +1094,10 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 	});
 
 	it('再スクレイプでリソース参照が変わると古い referrer edge は残らない', async () => {
-		// resource_ref_edges は resource_items と違って page 単位で置き換わ
-		// る（--retry-failed でページが参照するリソースを変えて再スクレイプ
-		// した場合、古い (resource, page) ペアが永久に残り続けるべきではな
-		// い）。resource_items 自体の欠番・orphan 化（誰も参照しなくなった
-		// リソースの行がそのまま残る）は許容されたトレードオフで、今回の
-		// スコープ外。
+		// resource_ref_edgesは、resource_itemsと違って、ページごとに置き換える。置き換えないと、
+		// ページが参照するリソースが変わった後に--retry-failedで再取得したとき、
+		// 古い(resource, page)の組が残り続ける。どのページからも参照されなくなった
+		// resource_itemsの行が残ることは許容しているので、ここでは検証しない。
 		const dbPath = path.resolve(workingDir, 'rescrape-resource-referrers.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/referrer-source';
@@ -1161,7 +1158,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.count({ c: '*' });
 			expect(Number(beforeRescrape[0]!.c)).toBe(1);
 
-			// 再スクレイプ後、今度は new.png だけを参照する。
+			// 再取得した結果では、new.pngだけを参照している
 			await db.updatePage(makeData(), true, true);
 			await db.insertResourceReferrers('http://localhost/new.png', pageUrl);
 
@@ -1184,7 +1181,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		const oldUrl = 'http://localhost/old-content';
 
 		try {
-			// 1) /old-content を 200 コンテンツとしてスクレイプ（アンカーを保存）。
+			// 1) /old-contentを、ステータス200のページとして保存する（アンカーも保存される）
 			await db.updatePage(
 				{
 					url: parseUrl(oldUrl)!,
@@ -1226,11 +1223,11 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.where('page_id', oldPage.id)
 				.count({ c: '*' });
 			expect(Number(before.c)).toBe(1);
-			// 症状側の確認: この時点では /old-content は /stale-x の正当な被リンク元。
+			// この時点では、/old-contentは/stale-xのリンク元である
 			const refsBefore = await db.getReferrersOfPage(staleTarget.id);
 			expect(refsBefore.map((r) => r.url)).toContain(oldUrl);
 
-			// 2) 後に /old-content が /new-dest へ 301 化（redirectPaths に出現）。
+			// 2) その後、/old-contentが/new-destにリダイレクトするようになる（redirectPathsで表す）
 			await db.updatePage(
 				{
 					url: parseUrl(oldUrl)!,
@@ -1257,14 +1254,14 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				true,
 			);
 
-			// /old-content はリダイレクト元になったので旧アンカー(stale-x)は消える。
+			// /old-contentはリダイレクト元になったので、以前のアンカー（stale-x）は削除される
 			const [after] = await knex
 				.from('anchor_edges')
 				.where('page_id', oldPage.id)
 				.count({ c: '*' });
 			expect(Number(after.c)).toBe(0);
-			// 症状側の回帰: /stale-x の被リンクから幽霊 /old-content が消えていること
-			// （referrer 読み取りは redirect 元を除外しないため、根本クリアが必須）。
+			// /stale-xのリンク元に、/old-contentが含まれなくなる。リンク元の取得では
+			// リダイレクト元を除外しないので、アンカーの行そのものを削除する必要がある。
 			const refsAfter = await db.getReferrersOfPage(staleTarget.id);
 			expect(refsAfter.map((r) => r.url)).not.toContain(oldUrl);
 		} finally {
@@ -1273,14 +1270,14 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		}
 	});
 
-	it('被リンクを redirect 越しに解決する: http 元へのリンクが https 宛先の被リンクに合算される (#71)', async () => {
+	it('被リンクを redirect 越しに解決する: http 元へのリンクが https 宛先の被リンクに合算される', async () => {
 		const dbPath = path.resolve(workingDir, 'referrers-redirect-merge.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const destUrl = 'https://localhost/page';
 		const srcUrl = 'http://localhost/page';
 
 		try {
-			// 1) https 宛先（実コンテンツ）。
+			// 1) 宛先になる、httpsのページ
 			await db.updatePage(
 				{
 					url: parseUrl(destUrl)!,
@@ -1301,7 +1298,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				true,
 			);
 
-			// 2) http 元が https 宛先へ 301（src.redirectDestId = dest.id）。
+			// 2) httpのURLが、httpsの宛先にリダイレクトする（src.redirectDestId = dest.id）
 			await db.updatePage(
 				{
 					url: parseUrl(srcUrl)!,
@@ -1322,7 +1319,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				true,
 			);
 
-			// 3) 一方は https 宛先を直リンク、もう一方は http 元をリンク。
+			// 3) 1つ目のページはhttpsの宛先に直接リンクし、2つ目のページはhttpのURLにリンクする
 			await db.updatePage(
 				{
 					url: parseUrl('http://localhost/linker-https')!,
@@ -1376,7 +1373,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 					.first();
 			const dest = await pageIdByUrl(destUrl);
 
-			// 両リンクが宛先の被リンクに合算される（http/https で分裂しない）。
+			// どちらのページも、宛先のリンク元になる（httpとhttpsに分かれない）
 			const refs = await db.getReferrersOfPage(dest.id);
 			const urls = refs.map((r) => r.url).toSorted(compareStrings);
 			expect(urls).toEqual([
@@ -1384,13 +1381,14 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				'http://localhost/linker-https',
 			]);
 
-			// through はアンカーが実際に指した URL（直リンクなら宛先、redirect 経由なら元）を返す。
+			// throughは、アンカーが実際に指しているURLを返す
+			// （直接のリンクなら宛先、リダイレクトを経由するならリダイレクト元）
 			const viaHttp = refs.find((r) => r.url === 'http://localhost/linker-http');
 			const direct = refs.find((r) => r.url === 'http://localhost/linker-https');
 			expect(viaHttp!.through).toBe(srcUrl);
 			expect(direct!.through).toBe(destUrl);
 
-			// 元(http)ページ側の被リンクは空（宛先に付け替わるため二重計上しない）。
+			// リダイレクト元（http）のリンク元は空になる（宛先のリンク元として扱うので、二重に数えない）
 			const src = await pageIdByUrl(srcUrl);
 			const srcRefs = await db.getReferrersOfPage(src.id);
 			expect(srcRefs).toHaveLength(0);
@@ -1401,10 +1399,10 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 	});
 
 	it('ページ内に正当な同一リンク（ヘッダー/フッター重複）がある場合、再スクレイプでも count に集約される', async () => {
-		// 実アーカイブの「重複」の大半は、全ページのヘッダー/フッターに同じリンクが
-		// 並ぶ正当なページ内重複。anchor_edges は (page_id, href_page_id) で dedup し、
-		// 重複回数は count 列に集約する（行を複製しない）。再スクレイプでも
-		// count は「観測された重複回数」を表し続け、積み増されない。
+		// 実際のサイトで見つかる重複の大半は、ヘッダーとフッターに同じリンクがあるもので、
+		// 異常ではない。anchor_edgesは(page_id, href_page_id)ごとに1行だけを保存し、
+		// 同じリンクの数をcount列に記録する。再取得しても、countはその時点のページにある
+		// リンクの数を表し、前回の値に加算しない。
 		const dbPath = path.resolve(workingDir, 'rescrape-intrapage-dup.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/intra-dup-source';
@@ -1428,7 +1426,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 					textContent: '株主・投資家',
 					isExternal: false,
 				},
-				// ヘッダーとフッターで同一の href + textContent（正当な重複）。
+				// ヘッダーとフッターに、hrefとtextContentが同じリンクがある
 				{
 					href: parseUrl('http://localhost/ir')!,
 					textContent: '株主・投資家',
@@ -1462,9 +1460,9 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.where('anchor_edges.page_id', page.id)
 				.select('href_url.url as href', 'anchor_edges.count as count');
 
-			// 別 href(2件) を保持し、/ir の重複(2件)は count に集約される。
-			// tuple-dedup なら count が常に1になり、accumulation バグなら
-			// 再スクレイプごとに count が増え続ける。
+			// hrefの異なるリンクは別の行になり、/irの2つのリンクはcountに集計される。
+			// 重複を取り除くだけの実装ではcountが常に1になり、前回の値に加算する実装では
+			// 再取得するたびにcountが増える。
 			expect(edges).toHaveLength(2);
 			expect(edges.find((e) => e.href === 'http://localhost/ir')?.count).toBe(2);
 			expect(edges.find((e) => e.href === 'http://localhost/other')?.count).toBe(1);
@@ -1474,10 +1472,10 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		}
 	});
 
-	it('複数の異なる URL が同じ宛先にリダイレクトしても宛先アンカーは1セットに収束する（#70 の実機構）', async () => {
-		// 実アーカイブで重複が膨張する経路: N 個の旧 URL が同じ宛先 D に 301 すると、
-		// クローラがソースごとに D を取得して D のアンカーを N 回保存し得る。
-		// delete-then-insert で D のアンカーは常に最新 1 セットに収束する。
+	it('複数の異なる URL が同じ宛先にリダイレクトしても宛先アンカーは1セットに収束する（redirect convergence の実機構）', async () => {
+		// 複数の古いURLが同じ宛先Dにリダイレクトすると、クローラーがリダイレクト元ごとに
+		// Dを取得し、Dのアンカーを何度も保存することがある。保存する前に前回の行を削除するので、
+		// Dのアンカーは常に最新の1回分だけになる。
 		const dbPath = path.resolve(workingDir, 'rescrape-redirect-converge.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const dest = 'http://localhost/archive-index';
@@ -1506,7 +1504,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		});
 
 		try {
-			// 3 個の異なる旧 URL がすべて D にリダイレクト。
+			// 異なる3つの古いURLが、すべてDにリダイレクトする
 			await db.updatePage(makeData('http://localhost/old-1'), true, true);
 			await db.updatePage(makeData('http://localhost/old-2'), true, true);
 			await db.updatePage(makeData('http://localhost/old-3'), true, true);
@@ -1522,7 +1520,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 				.where('page_id', destPage.id)
 				.count({ c: '*' });
 
-			// 3 回集約しても D のアンカーは 1 セット(2)。accumulation すると 6 に膨張する。
+			// 3回保存しても、Dのアンカーは1回分の2件である（前回の分に追加すると6件になる）
 			expect(Number(row.c)).toBe(2);
 		} finally {
 			await db.destroy();
@@ -1537,7 +1535,7 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/global/page';
 		try {
-			// 1 回目: スコープ内リクエストとして完全スクレイプ（is_target=1, is_external=0）。
+			// 1回目：スコープ内のページとして、本文まで取得する（is_target=1、is_external=0）
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1558,9 +1556,9 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 				true,
 			);
 
-			// 2 回目: 同じ URL への redirect が、スコープ外リクエストの isExternal=true
-			// を運んできたケースを模す（update-page.ts が宛先行にリクエスタの
-			// isExternal を渡す経路）。setExternalPage 相当（writeHtml=false, isTarget=false）。
+			// 2回目：スコープ外のURLから同じURLにリダイレクトした場合を再現する。
+			// update-page.tsは、リダイレクト元のisExternalを、宛先の行の値として書き込む。
+			// 引数は、setExternalPageと同じwriteHtml=falseとisTarget=falseにする。
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1606,14 +1604,14 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/error-page';
 		try {
-			// リンク発見によりまだ未スクレイプの状態を模す — resolveContentItemId の
-			// placeholder INSERT は is_external=1（isExternal パラメータ）で作られる。
+			// リンクとして見つかっただけで、まだ取得していない状態を再現する。このとき
+			// resolveContentItemIdが作成する行には、引数のisExternalの値（ここでは1）が入る。
 			await insertRawPage(db, { url: pageUrl, scraped: 0, isTarget: 0, isExternal: 1 });
 			const knex = db.getKnex();
 
-			// スコープ内リクエストが実際に対象として完全スクレイプする
-			// （ソフト404 ページが in-scope リクエストのリダイレクト先になる、
-			// build-directory-tree-rows.ts が仕様として依存しているケース）。
+			// スコープ内のURLからリダイレクトしたページとして、本文まで取得する。存在しないURLが
+			// エラーページにリダイレクトする場合（ソフト404）が、これに当たる。
+			// build-directory-tree-rows.tsは、この行が内部ページになることを前提にしている。
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1652,15 +1650,14 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 	});
 
 	it('scraped=1 かつ is_external=1（metadata-only 完了済み）の行を external として再観測しても is_external=1 のまま', async () => {
-		// ガードの条件は `scraped = 1 AND is_external = 0` の複合であり、
-		// `scraped = 1` 単独で内部へ強制するわけではないことをピン留めする —
-		// そうでなければ、外部ページとして正しく完了済みの行が、再観測される
-		// 度に internal へ誤って化けてしまう。
+		// 内部ページのままにする条件は、`scraped = 1 AND is_external = 0`である。
+		// `scraped = 1`だけを条件にすると、外部ページとして取得が完了した行が、
+		// 再び見つかったときに内部ページに変わってしまう。
 		const dbPath = path.resolve(workingDir, 'demote-guard-external-stays.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/other-domain-page';
 		try {
-			// 1 回目: external として metadata-only 完了（is_target=false, writeHtml=false）。
+			// 1回目：外部ページとして、メタデータだけを取得する（writeHtml=false、isTarget=false）
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1681,7 +1678,7 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 				false,
 			);
 
-			// 2 回目: 同じ URL を再度 external として観測（別ページからの再リンク等）。
+			// 2回目：別のページからのリンクなどで、同じURLを再び外部ページとして記録する
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1721,15 +1718,14 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 	});
 
 	it('scraped=1 かつ is_external=1 の行でも、その後 internal として観測されれば promote できる（scraped=1 が昇格自体を妨げるわけではない）', async () => {
-		// ガードは「一度 internal(is_external=0) が確定した行を external に戻さない」
-		// だけで、逆方向（external → internal）は scraped の値に関わらず常に許可
-		// されることをピン留めする。条件を `WHEN scraped = 1 THEN <established>`
-		// のように scraped 単独に誤って広げていないかを検出する。
+		// 禁止するのは、内部ページ（is_external=0）と確定した行を、外部ページに変えることだけ
+		// である。外部ページから内部ページへの変更は、scrapedの値に関係なく許可する。
+		// 条件を`WHEN scraped = 1 THEN <確定した値>`のように広げると、このテストが失敗する。
 		const dbPath = path.resolve(workingDir, 'demote-guard-external-promotes.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const pageUrl = 'http://localhost/reclassified-page';
 		try {
-			// 1 回目: external として metadata-only 完了（scraped=1, is_external=1）。
+			// 1回目：外部ページとして、メタデータだけを取得する（scraped=1、is_external=1）
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1750,10 +1746,9 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 				false,
 			);
 
-			// 2 回目: 同じ URL がスコープ内リクエストとして完全スクレイプされる
-			// （--append でスコープが広がった、あるいは同一ホストの別パス経由で
-			// 直接到達した等）。既に scraped=1 の行だが、internal への昇格は
-			// 妨げられてはならない。
+			// 2回目：同じURLを、スコープ内のページとして本文まで取得する。--appendでスコープが
+			// 広がった場合や、同じホストの別のパスから直接到達した場合などに発生する。
+			// すでにscraped=1の行でも、内部ページに変更できなければならない。
 			await db.updatePage(
 				{
 					url: parseUrl(pageUrl)!,
@@ -1795,15 +1790,15 @@ describe('is_external / is_target の降格ガード: スコープ外リクエ�
 
 describe('linkRedirectSources の is_external 降格ガード: 既に完全スクレイプ済みの内部ページが、別チェーンの中間ホップとして観測されても external に降格しない', () => {
 	it('recordRedirect のチェーンに real な internal ページが中間ホップとして含まれても is_external=0 を保つ', async () => {
-		// insertPage の宛先行と同じ「requester の isExternal を別の行に書く」形。
-		// linkRedirectSources は sources 配列の全ホップに単一の isExternal 値を
-		// 適用するため、その中に「別の文脈で既に完全スクレイプ済みの実ページ」が
-		// 混ざっていると、そのページ自身の is_external を無条件に上書きしうる。
+		// linkRedirectSourcesは、リダイレクト元のすべてのURLに、同じisExternalの値を書き込む。
+		// その中に、すでに本文まで取得した内部ページがあると、条件を付けない場合は、
+		// そのページのis_externalまで上書きしてしまう。insertPageが宛先の行に書き込むときと
+		// 同じ問題である。
 		const dbPath = path.resolve(workingDir, 'link-redirect-sources-demote-guard.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const realTargetUrl = 'http://localhost/real-target';
 		try {
-			// real-target を独立した internal ページとして完全スクレイプ。
+			// real-targetを、内部ページとして本文まで取得する
 			await db.updatePage(
 				{
 					url: parseUrl(realTargetUrl)!,
@@ -1824,8 +1819,8 @@ describe('linkRedirectSources の is_external 降格ガード: 既に完全ス�
 				true,
 			);
 
-			// スコープ外リクエストのリダイレクトチェーンが、たまたま real-target を
-			// 中間ホップとして経由し、最終宛先は別の URL である場合を模す。
+			// スコープ外のURLから始まるリダイレクトが、途中でreal-targetを経由し、
+			// 別のURLに到達する場合を再現する
 			await db.recordRedirect({
 				url: parseUrl('http://localhost/starts-external')!,
 				redirectPaths: [realTargetUrl, 'http://localhost/final-dest'],
@@ -1861,7 +1856,7 @@ describe('linkRedirectSources の is_external 降格ガード: 既に完全ス�
 	});
 });
 
-describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）', () => {
+describe('recordRedirect: 宛先を再保存せず辺だけ記録する', () => {
 	/**
 	 * Builds content page data for a directly-scraped destination page.
 	 * @param url - The destination URL.
@@ -1917,10 +1912,10 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 		const source = 'http://localhost/legacy';
 
 		try {
-			// 1) 宛先を一度フルにレンダリングして保存（タイトル + アンカー2件）。
+			// 1) 宛先のページを描画して保存する（タイトルと、アンカー2件）
 			await db.updatePage(makeDest(dest, 'Canonical Page'), true, true);
 
-			// 2) 既知の宛先に対するリダイレクト元を辺だけ記録（再レンダリングしない）。
+			// 2) 保存済みの宛先にリダイレクトするURLは、関係だけを記録する（宛先を再描画しない）
 			await db.recordRedirect(makeSource(source, dest));
 
 			const knex = db.getKnex();
@@ -1941,10 +1936,10 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 				.where('page_id', destPage.id)
 				.count({ c: '*' });
 
-			// 宛先の本文は HEAD の空データで潰されず、そのまま残る。
+			// 宛先の内容は、HEADで得た空のデータに上書きされず、そのまま残る
 			expect(destPage.title).toBe('Canonical Page');
 			expect(Number(anchorCount.c)).toBe(2);
-			// 元URLは scraped 済みかつ宛先を指すリダイレクト辺になる。
+			// リダイレクト元は、scraped=1になり、宛先を指す
 			expect(Number(sourcePage.scraped)).toBe(1);
 			expect(sourcePage.redirectDestId).toBe(destPage.id);
 		} finally {
@@ -2102,7 +2097,7 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 
 		try {
 			await db.updatePage(makeDest(url, 'Self'), true, true);
-			// redirectPaths が自分自身のみ → sources も自己参照になり、スキップされる。
+			// redirectPathsに自分自身しかないので、リダイレクト元と宛先が同じになり、記録しない
 			await db.recordRedirect(makeSource(url, url));
 
 			const knex = db.getKnex();
@@ -2125,7 +2120,7 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 
 		try {
 			await db.updatePage(makeDest(dest, 'Final'), true, true);
-			// start -> middle -> final。start と middle の両方が final を指す。
+			// startからmiddleを経由してfinalに到達する。startとmiddleの両方がfinalを指す。
 			await db.recordRedirect({
 				...makeSource('http://localhost/start', dest),
 				redirectPaths: ['http://localhost/middle', dest],
@@ -2166,7 +2161,7 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 
 		try {
 			await db.updatePage(makeDest(dest, 'Dest'), true, true);
-			// 元URLが以前コンテンツページだった（アンカーを持つ）。
+			// リダイレクト元のURLは、以前は通常のページだった（アンカーがある）
 			await db.updatePage(makeDest(source, 'Was content'), true, true);
 
 			const knex = db.getKnex();
@@ -2181,7 +2176,7 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 				.count({ c: '*' });
 			expect(Number(before.c)).toBe(2);
 
-			// 後にリダイレクト元化 → 旧アンカーはクリーンアップされる。
+			// リダイレクト元になると、以前のアンカーは削除される
 			await db.recordRedirect(makeSource(source, dest));
 
 			const [after] = await knex
@@ -2200,8 +2195,8 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 		const db = await Database.connect({ filename: dbPath });
 
 		try {
-			// redirectPaths が空 = 実際にはリダイレクトしていない（自分自身が宛先）。
-			// 辺は無いので、宛先 URL の content-less なスタブ行を作ってはならない。
+			// redirectPathsが空なら、リダイレクトしていない（自分自身が宛先である）。
+			// 記録する関係がないので、宛先のURLに対して、内容のない行を作成してはならない。
 			await db.recordRedirect({
 				...makeSource('http://localhost/no-redirect', 'unused'),
 				redirectPaths: [],
@@ -2221,8 +2216,8 @@ describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）
 		const db = await Database.connect({ filename: dbPath });
 
 		try {
-			// 壊れた Location などで宛先が解析不能なとき、throw すると WriteQueue 経由で
-			// クロール全体が abort してしまう。1 本の辺記録は best-effort なのでスキップする。
+			// Locationヘッダーが不正な場合などに例外を投げると、WriteQueueを通して、クロール全体が
+			// 中断してしまう。1件のリダイレクトのために全体を止めないように、スキップする。
 			await expect(
 				db.recordRedirect({
 					...makeSource('http://localhost/src', 'unused'),
@@ -2279,7 +2274,7 @@ describe('Config', () => {
 		await db.setConfig(config);
 		const retrieved = await db.getConfig();
 
-		// SQLite はブール値を整数 (0/1) で保存する
+		// SQLiteは真偽値を整数（0か1）で保存する
 		expect(retrieved).toEqual({
 			...config,
 			recursive: 1,
@@ -2429,14 +2424,14 @@ describe('Config', () => {
 			filename: configDbPath,
 		});
 
-		// roots だけ上書き、他は触らない
+		// rootsだけを上書きする
 		await db.updateConfig({
 			roots: ['https://example.com/', 'https://example.com/blog/'],
 		});
 
 		const after = await db.getConfig();
 		expect(after.roots).toEqual(['https://example.com/', 'https://example.com/blog/']);
-		// 他のフィールドは変わっていない
+		// ほかのフィールドは変わらない
 		expect(after.baseUrl).toBe('https://example.com');
 		expect(after.name).toBe('test-crawl');
 		expect(after.parallels).toBe(4);
@@ -2566,7 +2561,7 @@ describe('repromoteExternalPages', () => {
 			filename: repromoteDbPath,
 		});
 
-		// 外部として保存された 2 ページ: /blog/ 下と、scope 外の /marketing/about
+		// 外部ページとして2ページを保存する（/blog/の下のページと、スコープ外の/marketing/about）
 		await db.updatePage(
 			{
 				url: parseUrl('https://example.com/blog/post-1')!,
@@ -2617,15 +2612,15 @@ describe('repromoteExternalPages', () => {
 		);
 
 		expect(promoted).toEqual(['https://example.com/blog/post-1']);
-		// One matching page → one chunk → one progress update (issue #294).
+		// One matching page → one chunk → one progress update.
 		expect(progressCalls).toEqual([[1, 1]]);
 
-		// repromote は contentType を null にクリアするため、filter なしで全件取得して確認
+		// 内部ページに変更するとcontentTypeがnullになるので、フィルタを指定せずに全件を取得する
 		const all = await db.getPages();
 		const blog = all.find((p) => p.url === 'https://example.com/blog/post-1')!;
 		const marketing = all.find((p) => p.url === 'https://example.com/marketing/about')!;
 
-		// repromote 対象は scraped=0 に戻り isExternal=0 に、scrape メタデータもクリアされる
+		// 内部ページに変更した行は、scraped=0とisExternal=0になり、取得したメタデータも消える
 		expect(blog.scraped).toBe(0);
 		expect(blog.isExternal).toBe(0);
 		expect(blog.contentType).toBeNull();
@@ -2638,7 +2633,7 @@ describe('repromoteExternalPages', () => {
 			.where('page_id', blog.id)
 			.first();
 		expect(blogRef).toBeUndefined();
-		// scope 外の同一ホスト external は影響なし
+		// 同じホストでも、スコープ外の外部ページは変わらない
 		expect(marketing.isExternal).toBe(1);
 		expect(marketing.contentType).toBe('text/html');
 	});
@@ -2663,7 +2658,7 @@ describe('repromoteExternalPages', () => {
 			filename: cleanDbPath,
 		});
 
-		// 2 ページを external として保存 (1 つは scope に該当, 1 つは外)
+		// 外部ページとして2ページを保存する（1つは新しいスコープの中、もう1つは外）
 		await db.updatePage(
 			{
 				url: parseUrl('https://example.com/blog/post-1')!,
@@ -2703,15 +2698,15 @@ describe('repromoteExternalPages', () => {
 			false,
 		);
 
-		// repromote 対象 (blog) と非対象 (marketing) の page id を取得
+		// 内部ページに変更するページ（blog）と、変更しないページ（marketing）のidを取得する
 		const allBefore = await db.getPages();
 		const blogId = allBefore.find((p) => p.url === 'https://example.com/blog/post-1')!.id;
 		const marketingId = allBefore.find(
 			(p) => p.url === 'https://example.com/marketing/about',
 		)!.id;
 
-		// 関連テーブルに直接 INSERT して repromote 対象 page と非対象 page の両方に
-		// anchor_edges / image_items / resource_ref_edges の行があることを保証する
+		// 両方のページについて、anchor_edges、image_items、resource_ref_edgesの行を
+		// 直接挿入する
 		const knex = db.getKnex();
 		await knex('anchor_edges').insert([
 			{ page_id: blogId, href_page_id: marketingId, count: 1, first_hash: null },
@@ -2764,12 +2759,12 @@ describe('repromoteExternalPages', () => {
 			{ resource_id: rid, page_id: marketingId, count: 1 },
 		]);
 
-		// scope: /blog/ 下のみ
+		// スコープは/blog/の下だけにする
 		const scope = new Map([['example.com', [parseUrl('https://example.com/blog/')!]]]);
 		const promoted = await db.repromoteExternalPages(scope);
 		expect(promoted).toEqual(['https://example.com/blog/post-1']);
 
-		// repromote 対象 (blog) の関連行は全削除
+		// 内部ページに変更したページ（blog）の行は、すべて削除される
 		const anchorsForBlog = await knex('anchor_edges').where('page_id', blogId);
 		expect(anchorsForBlog).toEqual([]);
 		const imagesForBlog = await knex('image_items').where('page_id', blogId);
@@ -2777,7 +2772,7 @@ describe('repromoteExternalPages', () => {
 		const referrersForBlog = await knex('resource_ref_edges').where('page_id', blogId);
 		expect(referrersForBlog).toEqual([]);
 
-		// 非対象 (marketing) の関連行はそのまま残る
+		// 変更していないページ（marketing）の行は残る
 		const anchorsForMarketing = await knex('anchor_edges').where('page_id', marketingId);
 		expect(anchorsForMarketing).toHaveLength(1);
 		const imagesForMarketing = await knex('image_items').where('page_id', marketingId);
@@ -3023,8 +3018,8 @@ describe('resetFailedPages', () => {
 				content_length: 100,
 				is_skipped: row.isSkipped ?? 0,
 				redirect_dest_id: row.redirectDestId ?? null,
-				// scraped=1 な行は実 writer では必ずタイムスタンプを持つ
-				// （insert-page.ts の COALESCE）— fixture も同じ形に揃える。
+				// 実際のクロールでは、scraped=1の行に必ずタイムスタンプがある（insert-page.tsの
+				// COALESCEで設定する）ので、fixtureも同じ形にする
 				first_crawled_at: scraped ? 1_700_000_000_000 : null,
 				last_crawled_at: scraped ? 1_700_000_000_000 : null,
 			})
@@ -3099,7 +3094,7 @@ describe('resetFailedPages', () => {
 			'https://example.com/unavailable',
 		]);
 		// 5 matching pages → one chunk (well under the 500 chunk size) → one
-		// progress update (issue #294).
+		// progress update.
 		expect(progressCalls).toEqual([[5, 5]]);
 
 		// Every reset row is demoted to pending and stripped of scrape metadata.
@@ -3822,7 +3817,7 @@ describe('self-redirect', () => {
 			filename: selfRedirectDbPath,
 		});
 
-		// redirectPaths の最後が最終行き先。元URLと同じURLへのリダイレクト。
+		// redirectPathsの最後の要素が、最終的な宛先である。ここでは、元のURLと同じURLにする。
 		await db.updatePage(
 			{
 				url: parseUrl('https://example.com/page')!,
@@ -3854,9 +3849,9 @@ describe('self-redirect', () => {
 			filename: selfRedirectDbPath,
 		});
 
-		// follow-redirects が返す redirectPaths: [B, A]
-		// updatePage 内で destUrl=A(pop), redirectPaths=[A(unshift), B]
-		// A===A → skip, B!==A → set
+		// リダイレクトを追跡すると、redirectPathsは[B, A]になる。最後のAが宛先、
+		// 最初にリクエストしたAと途中のBがリダイレクト元である。Aは宛先と同じなので設定せず、
+		// Bにだけ設定する。
 		await db.updatePage(
 			{
 				url: parseUrl('https://example.com/circular')!,
@@ -3924,7 +3919,7 @@ describe('self-redirect', () => {
 			filename: selfRedirectDbPath,
 		});
 
-		// /trailing → /trailing/ は異なる URL なので通常のリダイレクトとして扱う
+		// /trailingと/trailing/は異なるURLなので、通常のリダイレクトとして扱う
 		await db.updatePage(
 			{
 				url: parseUrl('https://example.com/trailing')!,
@@ -4040,11 +4035,10 @@ describe('getHtmlOfPageById', () => {
 	});
 
 	it('Deletes a page cascades to its page_html_ref row (FK ON DELETE CASCADE)', async () => {
-		// ON DELETE CASCADE on `page_html_ref.page_id` is load-bearing
-		// for issue #23's eventual GC pass: deleting a `pages` row must
-		// drop the ref without leaving an orphan. The cascade only fires
-		// when `PRAGMA foreign_keys = ON` is set on every connection
-		// (see `applyConnectionPragmas`).
+		// ON DELETE CASCADE on `page_html_ref.page_id` is load-bearing: deleting a
+		// `pages` row must drop the ref without leaving an orphan. The cascade only
+		// fires when `PRAGMA foreign_keys = ON` is set on every connection (see
+		// `applyConnectionPragmas`).
 		const cascadeDbPath = path.resolve(workingDir, 'cascade-test.sqlite');
 		const { rmSync } = await import('node:fs');
 		rmSync(cascadeDbPath, { force: true });
@@ -4227,7 +4221,7 @@ describe('DB_Page.order の再構築', () => {
 		expect(pages[0]!.order).toBeNull();
 	});
 
-	it('reports chunk progress via onProgress (issue #294)', async () => {
+	it('reports chunk progress via onProgress', async () => {
 		const db = await Database.connect({
 			filename: addOrderDbPath,
 		});
@@ -4302,7 +4296,7 @@ describe('getJSON (getConfig 経由)', () => {
 		await db.setConfig(config);
 		await db.destroy();
 
-		// DB に不正な JSON を直接書き込む
+		// データベースに、不正なJSONを直接書き込む
 		const { default: knexLib } = await import('knex');
 		const rawDb = knexLib({
 			client: LibsqlDialect,
@@ -4322,7 +4316,7 @@ describe('getJSON (getConfig 経由)', () => {
 		await db2.destroy();
 	});
 
-	it('info.maxExcludedDepth が NULL の場合フォールバック値 0 を返す（issue #261）', async () => {
+	it('info.maxExcludedDepth が NULL の場合フォールバック値 0 を返す', async () => {
 		// `maxExcludedDepth` is a plain integer column, not a JSON column
 		// like `excludes`, so it needs its own NULL-fallback coverage —
 		// getJSON's fallback path above does not exercise it.
@@ -4473,7 +4467,7 @@ describe('getResourceByUrl', () => {
 		expect(hit?.contentLength).toBe(1234);
 		expect(hit?.responseHeaders).toBe(JSON.stringify({ 'content-type': 'image/jpeg' }));
 
-		// 複数候補のうちいずれかが一致すればヒットする
+		// 候補のどれか1つが一致すれば、そのリソースを返す
 		const hitByCandidates = await db.getResourceByUrl([
 			'https://example.com/no-such.jpg',
 			'https://example.com/image.jpg',
@@ -4688,12 +4682,11 @@ describe('insertInventorySeeds', () => {
 	});
 
 	it('rows land in the strict pending set so --resume picks them up', async () => {
-		// Regression test for issue #121: pre-inserted seeds must satisfy the
-		// strict pending filter (`scraped=0 AND isExternal=0 AND (EXISTS anchors
-		// OR source != "crawled")`) so an interrupted `--inventory` scrape phase
-		// can be recovered with `crawl --resume`. Anchor coverage is *not*
-		// expected for these rows — the `OR p.source != 'crawled'` branch is
-		// the load-bearing clause.
+		// Regression test: pre-inserted seeds must satisfy the strict pending filter
+		// (`scraped=0 AND isExternal=0 AND (EXISTS anchors OR source != "crawled")`)
+		// so an interrupted `--inventory` scrape phase can be recovered with
+		// `crawl --resume`. Anchor coverage is *not* expected for these rows — the
+		// `OR p.source != 'crawled'` branch is the load-bearing clause.
 		const dbPath = path.resolve(workingDir, 'insert-seeds-pending.sqlite');
 		await removeIfExists(dbPath);
 		const db = await Database.connect({ filename: dbPath });
@@ -5197,11 +5190,10 @@ describe('source priority (crawled > inventory-seed > inventory-discovered)', ()
 	});
 
 	it('keeps an existing `crawled` page as `crawled` when an inventory-seed parent later anchors to it (no overwrite via anchor lineage)', async () => {
-		// U2: a crawled page that is already in the archive must NOT be
-		// re-labelled when a later inventory pass renders an
-		// `inventory-seed` parent that anchors to it. This is the
-		// orphan-detection contract — "reachable from the crawl graph"
-		// dominates "listed in inventory". The crawled-wins downgrade in
+		// A crawled page that is already in the archive must NOT be re-labelled when
+		// a later inventory pass renders an `inventory-seed` parent that anchors to
+		// it. This is the orphan-detection contract — "reachable from the crawl
+		// graph" dominates "listed in inventory". The crawled-wins downgrade in
 		// `resolveContentItemId` only fires when incoming source IS `'crawled'`;
 		// for incoming `'inventory-discovered'` (the anchor lineage from
 		// an inventory-seed parent), the SELECT path returns the
@@ -5258,10 +5250,9 @@ describe('source priority (crawled > inventory-seed > inventory-discovered)', ()
 	});
 
 	it('round-trips the full source-priority lattice across `setPage`, `resolveContentItemId`, and the downgrade clause', async () => {
-		// F9: the source-priority and lineage tests above exercise the
-		// `setPage` UPDATE CASE and the `resolveContentItemId` downgrade
-		// SEPARATELY. This case pins them as a coherent lattice in one
-		// flow:
+		// The source-priority and lineage tests above exercise the `setPage`
+		// UPDATE CASE and the `resolveContentItemId` downgrade SEPARATELY. This
+		// case pins them as a coherent lattice in one flow:
 		//
 		//   1. Start with /shared as `'crawled'` (UPDATE CASE: incoming
 		//      undefined, existing absent → DB DEFAULT).
@@ -5626,12 +5617,11 @@ describe('getCrawlingState: strict pending filter', () => {
 	});
 
 	it('cross-verifies orchestrator-side pending-guard with the DB-side strict filter (end-to-end)', async () => {
-		// F8: the orchestrator's pending-guard test mocks
-		// `getCrawlingState` to a hard-coded pending list, so a mutation
-		// to the DB-level strict filter (`scraped=0 AND isExternal=0 AND
-		// (EXISTS anchor OR source != 'crawled')`) goes uncaught by the
-		// orchestrator test alone. This case pins the contract end-to-end:
-		// an archive with leak placeholders + one real anchored pending
+		// The orchestrator's pending-guard test mocks `getCrawlingState` to a
+		// hard-coded pending list, so a mutation to the DB-level strict filter
+		// (`scraped=0 AND isExternal=0 AND (EXISTS anchor OR source != 'crawled')`)
+		// goes uncaught by the orchestrator test alone. This case pins the contract
+		// end-to-end: an archive with leak placeholders + one real anchored pending
 		// row produces a strict `pending` list containing ONLY the real
 		// row. Both sides — strict filter + downstream consumer — must
 		// agree, and this is the join.
@@ -5687,7 +5677,7 @@ describe('getCrawlingState: strict pending filter', () => {
 		}
 	});
 
-	describe('confirmed same-cluster trap exclusion (issue #350)', () => {
+	describe('confirmed same-cluster trap exclusion', () => {
 		// Same motivating scenario as `resetFailedPages`'s "Confirmed
 		// same-cluster trap exclusion" test (database.spec.ts, resetFailedPages
 		// describe block): `--dedupe-cap`'s in-memory enqueue gate stops a
@@ -5863,12 +5853,11 @@ describe('getCrawlingState: strict pending filter', () => {
 		});
 	});
 
-	describe('pendingMetadataOnly (#369)', () => {
+	describe('pendingMetadataOnly', () => {
 		it('includes a non-recursive internal anchor discovery', async () => {
-			// The exact #369 scenario: a `--list`/non-recursive crawl discovers
-			// an internal anchor, which `processAnchors` queues as
-			// metadata-only (`!recursive || isExternal` → `true` since
-			// `recursive` is `false`).
+			// The scenario: a `--list`/non-recursive crawl discovers an internal
+			// anchor, which `processAnchors` queues as metadata-only
+			// (`!recursive || isExternal` → `true` since `recursive` is `false`).
 			const dbPath = path.resolve(
 				workingDir,
 				'pending-metadata-only-non-recursive.sqlite',
@@ -5934,7 +5923,7 @@ describe('getCrawlingState: strict pending filter', () => {
 			}
 		});
 
-		it('defaults to excluded when a caller omits recursive (pre-#369 behaviour preserved)', async () => {
+		it('defaults to excluded when a caller omits recursive', async () => {
 			const dbPath = path.resolve(workingDir, 'pending-metadata-only-default.sqlite');
 			await removeIfExists(dbPath);
 			const db = await Database.connect({ filename: dbPath });
@@ -6188,16 +6177,15 @@ describe('redirect chain intermediate lineage propagation', () => {
 		}
 	});
 
-	it('propagates `inventory-discovered` to intermediates via `recordRedirect` when an explicit inventory source is passed (js-redirect rescue + #73 convergence)', async () => {
-		// F3: `Archive.setRedirect` → `Database.recordRedirect` is the
-		// edge-only path (e.g. #73 redirect-convergence when the dest
-		// was already rendered this session, or the js-redirect rescue
-		// after puppeteer.goto returns null). Without threading `source`
-		// through `recordRedirect`, a `resolveContentItemId(destUrl, undefined,
-		// trx)` call followed by a read-back of the destination's source
-		// would default a brand-new destination row to `'crawled'` and
-		// launder the inventory lineage of the whole chain. The `source`
-		// parameter lets the caller (Crawler emit path) pass the source
+	it('propagates `inventory-discovered` to intermediates via `recordRedirect` when an explicit inventory source is passed (js-redirect rescue + redirect convergence)', async () => {
+		// `Archive.setRedirect` → `Database.recordRedirect` is the edge-only path
+		// (e.g. redirect convergence when the dest was already rendered this session,
+		// or the js-redirect rescue after puppeteer.goto returns null). Without
+		// threading `source` through `recordRedirect`, a
+		// `resolveContentItemId(destUrl, undefined, trx)` call followed by a
+		// read-back of the destination's source would default a brand-new destination
+		// row to `'crawled'` and launder the inventory lineage of the whole chain.
+		// The `source` parameter lets the caller (Crawler emit path) pass the source
 		// it already knows.
 		const dbPath = path.resolve(
 			workingDir,
@@ -6252,12 +6240,11 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('downgrades an existing `inventory-discovered` intermediate to `crawled` when a crawled redirect chain reaches it (crawled-wins symmetry with anchor lineage)', async () => {
-		// F1: if the `chainLineageSource` derivation passed `undefined`
-		// for crawled destinations, the crawled-wins downgrade inside
-		// `resolveContentItemId` (which fires only when incoming source is
-		// `'crawled'`) would never run for redirect intermediates — the
-		// anchor branch passes `'crawled'` explicitly and must stay
-		// symmetric. This test asserts that direction: an
+		// If the `chainLineageSource` derivation passed `undefined` for crawled
+		// destinations, the crawled-wins downgrade inside `resolveContentItemId`
+		// (which fires only when incoming source is `'crawled'`) would never run for
+		// redirect intermediates — the anchor branch passes `'crawled'` explicitly
+		// and must stay symmetric. This test asserts that direction: an
 		// inventory-discovered
 		// intermediate must be DOWNGRADED to `'crawled'` once a
 		// crawled redirect chain traverses it — the URL is now
@@ -6410,11 +6397,10 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('reads originating page source from the DB to drive `recordRedirect` chain lineage when `source` arg is undefined (resume / retry-failed path)', async () => {
-		// M1: the production scenario for js-redirect rescue / #73
-		// convergence is "originating URL was already INSERTed by a
-		// prior pass (anchor lineage), then later the edge-only
-		// `recordRedirect` fires with `source = undefined` because the
-		// orchestrator is in resume mode". The DB lookup branch is
+		// The production scenario for js-redirect rescue / redirect convergence is
+		// "originating URL was already INSERTed by a prior pass (anchor lineage),
+		// then later the edge-only `recordRedirect` fires with `source = undefined`
+		// because the orchestrator is in resume mode". The DB lookup branch is
 		// load-bearing — without it, the chain lineage launders to
 		// `'crawled'`. Pin the branch directly: mutate the production
 		// code to drop the lookup and this test must fail.
@@ -6479,11 +6465,10 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('propagates `inventory-discovered` to an EXTERNAL intermediate when the originating page is `inventory-seed` (lineage applies regardless of scope)', async () => {
-		// S2: lineage propagation is scope-agnostic — the
-		// `isExternal=1` rows go through the same `resolveContentItemId` path
-		// as internal rows. Pin the contract so a future refactor that
-		// skips lineage for externals (e.g. on the assumption that
-		// external rows are not orphan-relevant) gets caught.
+		// Lineage propagation is scope-agnostic — the `isExternal=1` rows go through
+		// the same `resolveContentItemId` path as internal rows. Pin the contract so
+		// a future refactor that skips lineage for externals (e.g. on the assumption
+		// that external rows are not orphan-relevant) gets caught.
 		const dbPath = path.resolve(workingDir, 'redirect-chain-lineage-external.sqlite');
 		await removeIfExists(dbPath);
 		const db = await Database.connect({ filename: dbPath });
@@ -6520,7 +6505,7 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('does not INSERT the destination as its own redirect source when the chain self-resolves (self-redirect skip path)', async () => {
-		// S3: `#linkRedirectSources` short-circuits with
+		// `#linkRedirectSources` short-circuits with
 		// `if (redirect === destUrlNormalized) continue;` when a
 		// redirect source URL equals the destination URL (a chain that
 		// normalises to itself, e.g. `/foo` → `/foo` after trailing-
@@ -6768,7 +6753,7 @@ describe('list reconcile run audit log', () => {
 		}
 	});
 
-	it('renames a legacy inventory_runs table to list_reconcile_runs on Database.connect, preserving rows (issue #354)', async () => {
+	it('renames a legacy inventory_runs table to list_reconcile_runs on Database.connect, preserving rows', async () => {
 		// Unlike the other cases in this describe (which all go through
 		// `Database.connect` from a fresh or already-renamed DB), this pins
 		// the FULL `init()` boot sequence — rename migration BEFORE
@@ -6889,7 +6874,7 @@ describe("Database.emit('error')", () => {
 	});
 });
 
-describe('getResourceUrlList: progress does not rewind across a retry (issue #294 code review)', () => {
+describe('getResourceUrlList: progress does not rewind across a retry', () => {
 	it('clamps onProgress to a high-water mark when a retry restarts the scan from id 0', async () => {
 		// `getResourceUrlListOp`'s `lastId` is a local closure variable reset
 		// on every invocation, so a transient failure partway through the

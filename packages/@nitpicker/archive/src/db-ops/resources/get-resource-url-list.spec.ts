@@ -77,7 +77,7 @@ describe('getResourceUrlList', () => {
 		expect(result.toSorted()).toEqual(urls.toSorted());
 	});
 
-	it('reads across multiple keyset chunks (> READ_CHUNK_SIZE rows) without losing or duplicating rows (issue #294)', async () => {
+	it('reads across multiple keyset chunks (> READ_CHUNK_SIZE rows) without losing or duplicating rows', async () => {
 		// READ_CHUNK_SIZE is 2000 — insert one row past two full chunk
 		// boundaries so the `lastId` carry-over across `for(;;)` iterations is
 		// actually exercised, not just the single-chunk path. Explicit ids +
@@ -103,7 +103,7 @@ describe('getResourceUrlList', () => {
 		expect(result.toSorted()).toEqual(urlRefRows.map((row) => row.url).toSorted());
 	}, 20_000);
 
-	it('reports keyset scan progress up to the max resource_items id (issue #294)', async () => {
+	it('reports keyset scan progress up to the max resource_items id', async () => {
 		await seedResource(db, 'https://example.com/a.js');
 		await seedResource(db, 'https://example.com/b.js');
 

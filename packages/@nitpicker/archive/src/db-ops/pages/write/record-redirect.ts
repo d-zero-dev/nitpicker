@@ -19,7 +19,7 @@ import { linkRedirectSources } from './link-redirect-sources.js';
  *
  * The crawler renders a many-to-one redirect destination exactly once. For
  * every subsequent source URL that redirects to that already-rendered
- * destination, it calls this instead of {@link ./update-page.ts} (#73).
+ * destination, it calls this instead of {@link ./update-page.ts}.
  * Routing a content-less HEAD result through `updatePage` would funnel it
  * into `insertPage` and overwrite the destination's good title / meta with
  * empty values, so the dedicated edge-only path is required.
@@ -36,12 +36,12 @@ import { linkRedirectSources } from './link-redirect-sources.js';
  * @param source - Inventory provenance forwarded by the orchestrator
  *   (`Archive.setRedirect` → here) for the redirect-edge fast path. Used
  *   as the fallback when the originating URL's row does NOT yet exist in
- *   the archive (`#73` convergence on first sight, js-redirect rescue
- *   before any prior write). When the originating row already exists
- *   (e.g. anchor-lineage INSERT from a prior pass), its stored `source`
- *   takes precedence so transitive lineage is preserved across resume /
- *   retry-failed sessions. `undefined` keeps the DB DEFAULT `'crawled'`
- *   on a brand-new destination row.
+ *   the archive (redirect convergence on first sight, js-redirect rescue before
+ *   any prior write). When the originating row already exists (e.g.
+ *   anchor-lineage INSERT from a prior pass), its stored `source` takes
+ *   precedence so transitive lineage is preserved across resume / retry-failed
+ *   sessions. `undefined` keeps the DB DEFAULT `'crawled'` on a brand-new
+ *   destination row.
  */
 export async function recordRedirect(
 	knex: Knex,
@@ -80,7 +80,7 @@ export async function recordRedirect(
 			// destination row INSERTed here picks up the inventory lineage
 			// (instead of the DB DEFAULT `'crawled'`) when the caller is in the
 			// inventory chain — without the pass-through, inventory lineage
-			// would be laundered to `'crawled'` for js-redirect rescue / #73
+			// would be laundered to `'crawled'` for js-redirect rescue / redirect
 			// convergence destinations that have not yet been rendered.
 			const destId = await resolveContentItemId(
 				trx,

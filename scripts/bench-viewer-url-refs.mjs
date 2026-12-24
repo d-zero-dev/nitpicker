@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Compares inline URL sort-key storage against `viewer_url_refs`-backed
- * storage for the `viewer_anchor_facts` / `viewer_external_links` read-model
- * shape introduced by issue #139.
+ * storage for the `viewer_anchor_facts` / `viewer_external_links`
+ * read-model shape.
  *
  * USAGE
  * -----
@@ -75,7 +75,7 @@ function makeDb(label, edgeCount) {
 }
 
 /**
- * Seeds the pre-#139 inline URL storage shape.
+ * Seeds the inline URL storage shape.
  * @param edgeCount - Number of synthetic anchor facts to insert.
  * @returns Database handles and cleanup paths for the inline variant.
  */
@@ -152,7 +152,7 @@ async function seedInline(edgeCount) {
 }
 
 /**
- * Seeds the #139 URL-reference storage shape.
+ * Seeds the URL-reference storage shape.
  * @param edgeCount - Number of synthetic anchor facts to insert.
  * @returns Database handles, cleanup paths, and distinct URL count.
  */

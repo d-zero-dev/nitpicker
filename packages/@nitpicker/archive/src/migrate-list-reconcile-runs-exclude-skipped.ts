@@ -9,7 +9,7 @@ import type { Knex } from 'knex';
  * self-healing for archives whose provisioning crashed partway through.
  *
  * Pre-migration rows stay `NULL`: those runs predate ingestion-side
- * exclusion (issue #260), so their excluded URLs were imported as real
+ * exclusion, so their excluded URLs were imported as real
  * pages/resources rather than recorded as skipped — `NULL` means "not
  * measured", not `0`.
  *
@@ -18,8 +18,8 @@ import type { Knex } from 'knex';
  * runtime decision — matching `scope_skipped` / `invalid_skipped`.
  * @param instance - The Knex query builder instance connected to the database.
  * @param onLog - Called instead of `console.error` when this migration
- *   actually applies (issue #294: a bare `console.error` here can fire
- *   while a `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
+ *   actually applies (a bare `console.error` here can fire while a
+ *   `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
  *   `Archive.open`, corrupting its cursor tracking). Falls back to
  *   `console.error` when omitted (direct/test callers).
  */

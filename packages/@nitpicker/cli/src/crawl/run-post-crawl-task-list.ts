@@ -36,9 +36,9 @@ export interface RunPostCrawlTaskListOptions {
  * read-model build → `orchestrator.write()` — as a `TaskList`: one row per step, `[ ]` →
  * `[%taskSpin%]` → `done`/`error` in order. The read-model build is fully
  * expanded into one row per internal phase via
- * `appendViewerReadModelPhaseRows` (issue #294) rather than collapsed into a
- * single `ensureViewerReadModelQuietly` row — `buildViewerReadModelInWorker`
- * runs unconditionally here (bypassing the schema-version gate, same as
+ * `appendViewerReadModelPhaseRows` rather than collapsed into a single
+ * `ensureViewerReadModelQuietly` row — `buildViewerReadModelInWorker` runs
+ * unconditionally here (bypassing the schema-version gate, same as
  * `ensureViewerReadModelQuietly`'s own contract — see that function's docs
  * for why), so the phase sequence rendered is always the full, static
  * `VIEWER_READ_MODEL_FULL_BUILD_PHASES` array, never the shorter
@@ -66,10 +66,9 @@ export interface RunPostCrawlTaskListOptions {
  * `writeStep` / `writeTarProgress` / `writeFileEnd` events for the duration
  * of `orchestrator.write()` — `attach-crawl-display.ts` deliberately does
  * not relay these, since they only fire from this later call.
- * `writeFileStart`/`writeFileEnd` restore the archive path in the display
- * (issue #294): for `startCrawl`'s auto-generated filenames it's the
- * operator's only record of where the archive landed.
- * `TypedAwaitEventEmitter` has no `off()`, but that's fine here:
+ * `writeFileStart`/`writeFileEnd` restore the archive path in the display: for
+ * `startCrawl`'s auto-generated filenames it's the operator's only record of where the
+ * archive landed. `TypedAwaitEventEmitter` has no `off()`, but that's fine here:
  * `orchestrator` is disposed (`await using`) by the caller right after this
  * function returns, so the listeners have nothing left to fire on.
  * @param orchestrator - The orchestrator returned by a completed crawl.
@@ -146,12 +145,12 @@ export async function runPostCrawlTaskList(
 		'Write archive',
 		async (orch: CrawlerOrchestrator, ctx: StepContext<CrawlerOrchestrator>) => {
 			// Restores the archive path the pre-TaskList `event-assignments.ts`
-			// used to show (issue #294): for `startCrawl`'s auto-generated
-			// filenames, this line is the operator's only record of where the
-			// archive actually landed. `writeFileStart` fires immediately, so
-			// it's visible right away; `writeFileEnd`'s message becomes the
-			// row's final, permanent `done` state — the non-verbose overwrite
-			// display only ever shows the most recent message.
+			// used to show: for `startCrawl`'s auto-generated filenames, this line is
+			// the operator's only record of where the archive actually landed.
+			// `writeFileStart` fires immediately, so it's visible right away;
+			// `writeFileEnd`'s message becomes the row's final, permanent `done` state
+			// — the non-verbose overwrite display only ever shows the most recent
+			// message.
 			orch.on('writeFileStart', ({ filePath }) => {
 				ctx.progress(`Writing to: ${filePath}`);
 			});

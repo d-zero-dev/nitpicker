@@ -7,7 +7,7 @@ use regex::bytes::Regex;
 /// The span skips quoted values so a literal `>` inside one
 /// (`<body data-x="a>b">`) does not end the tag early. `<body` must be
 /// followed by a tag-name boundary (ASCII whitespace, `/` or `>`), so a
-/// custom element such as `<bodyguard>` is not taken for the body (#434).
+/// custom element such as `<bodyguard>` is not taken for the body.
 const OPENING_TAG: &str = r#"<body(?:[\t\n\x0c\r /](?:"[^"]*"|'[^']*'|[^"'>])*)?>"#;
 
 const CLOSING_TAG: &str = "</body>";

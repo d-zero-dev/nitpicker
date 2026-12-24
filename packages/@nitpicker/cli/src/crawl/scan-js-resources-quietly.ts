@@ -14,26 +14,26 @@ import { formatProgressCount } from '../format-progress-count.js';
  * signal is reflected in the same run's `viewer_technology_summary` rather
  * than requiring a second `viewer-build`.
  *
- * Wires `scanJsResourcesForTechnologySignals`'s `onProgress` into `onProgress`
- * (issue #294): re-fetching hundreds to thousands of already-discovered JS
- * resources over the network can take a while, and without this the pass
- * looked completely silent between the crawl's own progress display ending
- * and this function's one-line completion summary. The caller owns display
- * (a post-crawl task-list row's `ctx.progress`, or nothing under `--silent`)
- * — this function only formats the count, never a label or animation marker,
- * since the caller's own row already carries both.
+ * Wires `scanJsResourcesForTechnologySignals`'s `onProgress` into `onProgress`:
+ * re-fetching hundreds to thousands of already-discovered JS resources over the
+ * network can take a while, and without this the pass looked completely silent
+ * between the crawl's own progress display ending and this function's one-line
+ * completion summary. The caller owns display (a post-crawl task-list row's
+ * `ctx.progress`, or nothing under `--silent`) — this function only formats the
+ * count, never a label or animation marker, since the caller's own row already
+ * carries both.
  *
  * Never throws: a flaky JS CDN or DNS hiccup during this best-effort pass
  * must not prevent the archive itself from being written, mirroring
  * `ensureViewerReadModelQuietly`'s own contract. Both the completion summary
  * (match/resource/page counts) and a failure are reported through
  * `onProgress` when it's provided — never *also* through `console.error`
- * (issue #294 code review: this function runs while the caller's own
- * `'Scan JS resources'` `TaskList` row is still active, and a bare
- * `console.error` there corrupts dealer's cursor tracking the same way the
- * self-healing migration notices did). `onProgress` is only omitted under
- * `--silent`, which has no display to corrupt — `console.error` is the
- * fallback for that path only, so the operator still sees the outcome.
+ * (this function runs while the caller's own `'Scan JS resources'` `TaskList`
+ * row is still active, and a bare `console.error` there corrupts dealer's
+ * cursor tracking the same way the self-healing migration notices did).
+ * `onProgress` is only omitted under `--silent`, which has no display to
+ * corrupt — `console.error` is the fallback for that path only, so the operator
+ * still sees the outcome.
  * @param archive - The writable `Archive` instance about to be written to disk.
  * @param onProgress - Called with the rendered count fragment (e.g.
  *   `"3/10 resources (30%)"`) whenever it changes. Omit for no reporting.

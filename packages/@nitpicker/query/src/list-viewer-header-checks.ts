@@ -149,7 +149,7 @@ function toHeaderCheckEntry(row: {
 /**
  * Lists security-header checks from `viewer_header_checks` — the
  * read-model-backed, cursor-paginated counterpart of `checkHeaders` that
- * powers `/api/headers`'s fast path (issue #119).
+ * powers `/api/headers`'s fast path.
  *
  * Filter/sort resolution runs entirely against the narrow, indexed
  * `viewer_header_checks` table; the `pages.responseHeaders` JSON blob is

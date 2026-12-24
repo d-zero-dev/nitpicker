@@ -264,13 +264,13 @@ export function PagesView() {
 			},
 			{
 				accessorKey: 'mainContentWordCount',
-				header: '# main content words',
+				header: '# main content characters',
 				size: 90,
 				cell: textCell,
 			},
 			{
 				accessorKey: 'mainContentBodyWordCount',
-				header: '# body words',
+				header: '# body characters',
 				size: 90,
 				cell: textCell,
 			},

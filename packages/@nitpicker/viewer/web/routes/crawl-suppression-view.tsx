@@ -49,7 +49,7 @@ function formatBodyHash(bodyHash: string | null): {
 
 /**
  * Crawl Suppression view: surfaces `dedupe_cap_events` (the opt-in
- * `--dedupe-cap` crawl flag's audit log, issue #208) as the human-facing
+ * `--dedupe-cap` crawl flag's audit log) as the human-facing
  * report of "where did the crawler stop, and why."
  *
  * The body_hash-cluster analysis (`listDuplicateBodyClusters`) is

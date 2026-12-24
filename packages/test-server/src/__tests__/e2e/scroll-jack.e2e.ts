@@ -37,7 +37,7 @@ describe('Scroll-jack page (viewport-dependent redirect)', () => {
 			.where('url_refs.url', page!.url.href)
 			.select('image_items.*');
 
-		// クロールが正常完了し、少なくともデスクトップ分の画像が取得される。
+		// クロールが正常に完了し、少なくともデスクトップの表示幅での画像が記録される
 		expect(images.length).toBeGreaterThanOrEqual(1);
 
 		const desktopImages = images.filter(

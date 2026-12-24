@@ -95,7 +95,7 @@ export const DEFAULT_EXCLUDED_EXTERNAL_URLS = [
  * Extends the archive {@link Config} with additional runtime settings
  * such as working directory, browser executable path, and output options.
  */
-interface CrawlConfig extends Config {
+interface CrawlConfig extends Omit<Config, 'maxExcludedDepth'> {
 	/** The working directory for output files. Defaults to `process.cwd()`. */
 	cwd: string;
 
@@ -108,9 +108,6 @@ interface CrawlConfig extends Config {
 	/** Whether to capture image resources during crawling. */
 	image: boolean;
 
-	/** File-size threshold (in bytes) above which images are excluded. */
-	imageFileSizeThreshold: number;
-
 	/** Delay in milliseconds between each page request. */
 	interval: number;
 
@@ -121,10 +118,9 @@ interface CrawlConfig extends Config {
 	retry: number;
 
 	/**
-	 * Maximum number of whole-session auto-retry attempts (issue #350) when
-	 * a crawl session ends with pages still pending — each attempt re-queues
-	 * the current pending set and re-runs the crawl loop, with an
-	 * exponential backoff between attempts (see
+	 * Maximum number of whole-session auto-retry attempts when a crawl session ends
+	 * with pages still pending — each attempt re-queues the current pending set and
+	 * re-runs the crawl loop, with an exponential backoff between attempts (see
 	 * `computeAutoRetryBackoffDelayMs`). `0` disables auto-retry entirely:
 	 * any pending pages after the session's first (and only) crawl pass
 	 * abort the session immediately. See
@@ -266,13 +262,13 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * Set when the archive's own `'error'` event fires (a DB/storage-level
 	 * failure — see the constructor's listener), so
 	 * `#crawlUntilPendingClears` can tell "the session ended because pages
-	 * are still pending" apart from "the underlying storage broke" (issue
-	 * #350). Retrying scrape work cannot fix the latter, so the auto-retry
-	 * loop re-throws it immediately instead of burning retry attempts
-	 * against it — `crawling()`'s own promise resolves normally either way
-	 * (the constructor's listener only aborts the crawler; it does not
-	 * reject anything), so this flag is the only way to distinguish the
-	 * two after the fact.
+	 * are still pending" apart from "the underlying storage broke". Retrying
+	 * scrape work cannot fix the latter, so the auto-retry loop re-throws it
+	 * immediately instead of burning retry attempts against it —
+	 * `crawling()`'s own promise resolves normally either way (the
+	 * constructor's listener only aborts the crawler; it does not reject
+	 * anything), so this flag is the only way to distinguish the two after
+	 * the fact.
 	 */
 	#archiveFailure: Error | null = null;
 	/** The crawler engine that discovers and scrapes pages. */
@@ -406,7 +402,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				...DEFAULT_EXCLUDED_EXTERNAL_URLS,
 				...normalizeToArray(options?.excludeUrls),
 			],
-			maxExcludedDepth: options?.maxExcludedDepth || 10,
 			retry: options?.retry ?? 3,
 			disableQueries: options?.disableQueries,
 			verbose: options?.verbose ?? false,
@@ -475,7 +470,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * the same two-step teardown every CLI crawl command previously
 	 * repeated by hand in a `finally` block.
 	 *
-	 * Relays `Archive.close()`'s recovery-write progress (issue #294) as
+	 * Relays `Archive.close()`'s recovery-write progress as
 	 * `recoveringArchiveWrite`/`writeStep`/`writeTarProgress` — the same
 	 * events `write()` emits — for the rare case where the file doesn't
 	 * exist on disk yet at dispose time (e.g. an explicit `write()` call
@@ -518,14 +513,13 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * and resources are forwarded to the archive for storage.
 	 *
 	 * Safe to call more than once on the same instance —
-	 * `#crawlUntilPendingClears` (issue #350) re-invokes this for each
-	 * auto-retry attempt against the same long-lived `#crawler`. `Crawler`
-	 * (`TypedAwaitEventEmitter`) has no listener-removal API, so a second
-	 * call cannot replace the first call's listeners — it can only stack
-	 * another set alongside them. Every listener this method attaches is
-	 * instead guarded by a monotonic generation counter (`isCurrent()`,
-	 * defined below): once a later call bumps it, every earlier call's
-	 * listeners permanently fail the check and become inert no-ops, leaving
+	 * `#crawlUntilPendingClears` re-invokes this for each auto-retry attempt
+	 * against the same long-lived `#crawler`. `Crawler` (`TypedAwaitEventEmitter`)
+	 * has no listener-removal API, so a second call cannot replace the first call's
+	 * listeners — it can only stack another set alongside them. Every listener this
+	 * method attaches is instead guarded by a monotonic generation counter
+	 * (`isCurrent()`, defined below): once a later call bumps it, every earlier
+	 * call's listeners permanently fail the check and become inert no-ops, leaving
 	 * exactly the latest call's listeners actually writing anything.
 	 * @param list - The list of parsed URLs to crawl. May be empty when a resumed
 	 *   session already has pending pages queued (for example `--retry-failed`).
@@ -533,20 +527,19 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * @param opts.recursive - Whether discovered URLs are followed. Defaults to
 	 *   `!fromList` (recursive unless the archive was created from a URL list), so
 	 *   existing callers keep their behaviour; the retry flow passes it explicitly.
-	 * @param opts.suppressFlushNotice - Skip emitting `flushingPendingWrites`
-	 *   (issue #350). Set by `#crawlUntilPendingClears` for every auto-retry
-	 *   attempt after the first: that event starts the CLI's crawl-tail
-	 *   `TaskList` (`attach-crawl-display.ts`), which must stay closed until
-	 *   the whole retry loop is done — a second `deal()`/`Lanes` cycle
-	 *   starting while that `TaskList` is still open would corrupt the
-	 *   display (see ARCHITECTURE.md's `Lanes`/`Display` single-instance
-	 *   invariant). The write-queue drain itself is unaffected; only the
-	 *   CLI-facing progress event is skipped.
-	 * @param opts.isRetryContinuation - Forwarded to `Crawler#start()`
-	 *   (issue #350). Set by `#crawlUntilPendingClears` for every auto-retry
-	 *   attempt after the first, so `#runDeal` preserves cross-attempt
-	 *   learned state (known-good hosts, outage-detector window) instead of
-	 *   discarding it as if this were an unrelated fresh session.
+	 * @param opts.suppressFlushNotice - Skip emitting `flushingPendingWrites`. Set
+	 *   by `#crawlUntilPendingClears` for every auto-retry attempt after the first:
+	 *   that event starts the CLI's crawl-tail `TaskList`
+	 *   (`attach-crawl-display.ts`), which must stay closed until the whole retry
+	 *   loop is done — a second `deal()`/`Lanes` cycle starting while that
+	 *   `TaskList` is still open would corrupt the display (see ARCHITECTURE.md's
+	 *   `Lanes`/`Display` single-instance invariant). The write-queue drain itself
+	 *   is unaffected; only the CLI-facing progress event is skipped.
+	 * @param opts.isRetryContinuation - Forwarded to `Crawler#start()`. Set by
+	 *   `#crawlUntilPendingClears` for every auto-retry attempt after the first, so
+	 *   `#runDeal` preserves cross-attempt learned state (known-good hosts,
+	 *   outage-detector window) instead of discarding it as if this were an
+	 *   unrelated fresh session.
 	 * @returns A promise that resolves when crawling is complete.
 	 */
 	async crawling(
@@ -560,7 +553,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		const writeQueue = this.#writeQueue;
 		// Same value passed to `Crawler#start()` below (line ~822) — computed
 		// once here so the `setPage`/`setExternalPage` listeners can forward
-		// it for `is_metadata_only` (#369) without recomputing the default.
+		// it for `is_metadata_only` without recomputing the default.
 		const recursive = opts?.recursive ?? !this.#fromList;
 		// Per-session state, like `Crawler`'s own `#successfulHosts.clear()` /
 		// `#networkGate.open()` reset at the start of `#runDeal` — a fresh
@@ -568,14 +561,13 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		this.#openNetworkOutageId = null;
 		this.#openNetworkOutageStartedAt = null;
 		// `Crawler` (`TypedAwaitEventEmitter`) has no listener-removal API, so
-		// a second call on the same instance (an auto-retry attempt, issue
-		// #350) cannot replace the first call's listeners — it can only add
-		// another set alongside them. Every listener below is instead guarded
-		// by `isCurrent()`, keyed off a monotonic generation counter bumped
-		// here: once a later call starts, every earlier call's listeners
-		// permanently fail this check and become inert no-ops (their
-		// `writeQueue`/`#archive` side effects never run), leaving exactly
-		// one "live" set — this call's — actually writing anything.
+		// a second call on the same instance (an auto-retry attempt) cannot replace
+		// the first call's listeners — it can only add another set alongside them.
+		// Every listener below is instead guarded by `isCurrent()`, keyed off a
+		// monotonic generation counter bumped here: once a later call starts, every
+		// earlier call's listeners permanently fail this check and become inert
+		// no-ops (their `writeQueue`/`#archive` side effects never run), leaving
+		// exactly one "live" set — this call's — actually writing anything.
 		const generation = ++this.#crawlGeneration;
 		const isCurrent = () => generation === this.#crawlGeneration;
 		// The ONLY way any listener below reaches `this.#crawler.on()` — a
@@ -656,11 +648,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 
 					// Rare anomaly notice, printed unconditionally even though this
 					// fires while `deal()`'s own crawl-time `Lanes` is actively
-					// rendering (issue #294: unlike the crawl-tail notices reported
-					// via the `crawlSessionNotice` event, this one has no
-					// listener-based route available mid-crawl — visibility during
-					// the outage takes priority over the display glitch this
-					// causes).
+					// rendering (unlike the crawl-tail notices reported via the
+					// `crawlSessionNotice` event, this one has no listener-based route
+					// available mid-crawl — visibility during the outage takes priority
+					// over the display glitch this causes).
 					console.error(
 						`[network] outage suspected — pausing workers (probe host: ${probeHost ?? 'none'})`,
 					);
@@ -771,9 +762,8 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 
 			registerGuarded('crawlEnd', () => {
 				// Read BEFORE enqueuing the dedupeCap-finalize closure below
-				// (issue #294) so this reflects genuine backlog from the
-				// crawl's own page/resource writes, not the finalize
-				// closure's own, always-present entry.
+				// so this reflects genuine backlog from the crawl's own page/resource
+				// writes, not the finalize closure's own, always-present entry.
 				if (writeQueue.pending > 0 && !opts?.suppressFlushNotice) {
 					void this.emit('flushingPendingWrites', { pending: writeQueue.pending });
 				}
@@ -932,7 +922,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * Emits `writeFileStart` before writing and `writeFileEnd` after the
 	 * write completes successfully. Also relays `Archive.write()`'s
 	 * per-step (`writeStep`) and tar-byte (`writeTarProgress`) progress
-	 * (issue #294) — tarring a 15 GB+ archive can take minutes, and without
+	 * — tarring a 15 GB+ archive can take minutes, and without
 	 * these events a CLI listener has no way to show it isn't hung.
 	 */
 	async write() {
@@ -950,10 +940,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	/**
 	 * Releases the archive handle (lock dropped, tmpDir left intact — see
 	 * {@link Archive.releaseHandle}) and throws a {@link PendingUrlsRemainError}
-	 * (issue #350) describing why `#crawlUntilPendingClears` gave up. Typed
-	 * to return `never` so callers can `return this.#abandonPendingRetryLoop(...)`
-	 * and satisfy control-flow analysis without an unreachable trailing
-	 * `throw`.
+	 * describing why `#crawlUntilPendingClears` gave up. Typed to return `never` so
+	 * callers can `return this.#abandonPendingRetryLoop(...)` and satisfy
+	 * control-flow analysis without an unreachable trailing `throw`.
 	 * @param params - See the matching {@link PendingUrlsRemainError} field for each property's meaning.
 	 * @param params.pendingCount - Pending URL count at the moment of giving up.
 	 * @param params.attemptsMade - Auto-retry attempts actually run before giving up.
@@ -976,10 +965,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	}
 
 	/**
-	 * Runs `crawling()` and, if the session ends with pages still pending
-	 * (issue #350), automatically re-queues them and re-runs the crawl loop
-	 * up to `#maxAutoRetry` times with an exponential backoff between
-	 * attempts ({@link computeAutoRetryBackoffDelayMs}) before giving up.
+	 * Runs `crawling()` and, if the session ends with pages still pending,
+	 * automatically re-queues them and re-runs the crawl loop up to
+	 * `#maxAutoRetry` times with an exponential backoff between attempts
+	 * ({@link computeAutoRetryBackoffDelayMs}) before giving up.
 	 *
 	 * Every one of the six session-starting static factories
 	 * (`crawling`/`append`/`inventory`/`recrawl`/`retryFailed`/`resume`)
@@ -1006,15 +995,14 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *   un-aborted, so every subsequent `crawling()` call on this same
 	 *   `#crawler` would deal zero work forever — retrying would just waste
 	 *   one full backoff wait before "no progress" gives up anyway. This
-	 *   returns immediately instead, matching this method's pre-#350
-	 *   behaviour for an explicit abort: the caller gets the orchestrator
-	 *   back with pending possibly `> 0` and decides for itself (the CLI's
-	 *   own SIGINT handler never reaches this far — see `crawl.ts` — so the
+	 *   returns immediately instead: the caller gets the orchestrator back
+	 *   with pending possibly `> 0` and decides for itself (the CLI's own
+	 *   SIGINT handler never reaches this far — see `crawl.ts` — so the
 	 *   `.nitpicker` ⟹ pending = 0 invariant still holds for that path). The
 	 *   backoff wait itself is also abort-interruptible ({@link delayOrAbort}
-	 *   rather than a bare `delay()`, issue #350 code review): a library
-	 *   consumer calling `abort()` mid-wait (unlike the CLI's SIGINT path)
-	 *   must not be stuck waiting up to 5 minutes for nothing.
+	 *   rather than a bare `delay()`): a library consumer calling `abort()`
+	 *   mid-wait (unlike the CLI's SIGINT path) must not be stuck waiting up
+	 *   to 5 minutes for nothing.
 	 * - An attempt makes no dent in the pending count (unchanged or grown):
 	 *   burning the remaining budget against a cause retrying will not fix
 	 *   (e.g. a wholesale host outage) just delays the operator finding out.
@@ -1023,7 +1011,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *   reports as `'exhausted'` — the more actionable of the two (it tells
 	 *   the operator the budget, not just that this one attempt stalled).
 	 *   `getCrawlingState()`'s "Confirmed same-cluster trap exclusion"
-	 *   filter (issue #350) keeps a `--dedupe-cap`-confirmed shape's own
+	 *   filter keeps a `--dedupe-cap`-confirmed shape's own
 	 *   never-scraped descendants out of `pending` in the first place, so
 	 *   `pending` genuinely converging to 0 is no longer blocked by that
 	 *   shape — a `'no-progress'` or `'exhausted'` result here now points
@@ -1037,8 +1025,8 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * pass `isRetryContinuation: true` through to `Crawler#start()` so
 	 * `#runDeal` preserves cross-attempt learned state (known-good hosts,
 	 * network-outage detector window) instead of discarding it as if this
-	 * were an unrelated fresh session (issue #350 code review) — the whole
-	 * point of retrying is to avoid re-paying that detection cost.
+	 * were an unrelated fresh session — the whole point of retrying is to
+	 * avoid re-paying that detection cost.
 	 * @param list - Forwarded to the first `crawling()` call.
 	 * @param opts - See the properties below.
 	 * @param opts.recursive - Forwarded to the first `crawling()` call.
@@ -1071,19 +1059,18 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		// in the first place — see `replaceAnchorEdges`'s `recursive` doc
 		// for why a root's `is_metadata_only` can be wrongly set to `1` by
 		// a same-crawl page that happens to link to it before it is
-		// scraped itself (#369).
+		// scraped itself.
 		const rootKeys = new Set([
 			...list.map((u) => u.withoutHashAndAuth),
 			...(opts?.rootKeys ?? []),
 		]);
 
-		// Fetched at most once across the whole retry loop (issue #350 code
-		// review), not per attempt: `getResourceUrlList()` is a full scan of
-		// every known resource URL, but `Crawler#resume()`'s use of it is
-		// just seeding the in-memory `#resources` Set — idempotent, and
-		// already kept current independently as the live crawl writes new
-		// resources during each attempt. Re-fetching the full list on every
-		// attempt would re-pay that scan cost for no benefit on a large
+		// Fetched at most once across the whole retry loop, not per attempt:
+		// `getResourceUrlList()` is a full scan of every known resource URL, but
+		// `Crawler#resume()`'s use of it is just seeding the in-memory `#resources`
+		// Set — idempotent, and already kept current independently as the live crawl
+		// writes new resources during each attempt. Re-fetching the full list on
+		// every attempt would re-pay that scan cost for no benefit on a large
 		// archive. `undefined` until the first retry actually needs it, so
 		// the common case (pending clears without ever retrying) never
 		// fetches it at all.
@@ -1183,12 +1170,12 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 
 	/**
 	 * Assign natural URL sort order to every internal page, relaying chunk
-	 * progress through the `sortingUrls` event (issue #294). Always runs
-	 * after `crawling()` has returned, i.e. once `initializedCallback` has
-	 * already had a chance to attach listeners — unlike the setup-phase
-	 * work in `append`/`inventory`/`retryFailed`, this has an orchestrator
-	 * instance to emit from, so it goes through the event emitter rather
-	 * than a `SetupProgressCallbacks` callback.
+	 * progress through the `sortingUrls` event. Always runs after `crawling()` has
+	 * returned, i.e. once `initializedCallback` has already had a chance to attach
+	 * listeners — unlike the setup-phase work in
+	 * `append`/`inventory`/`retryFailed`, this has an orchestrator instance to emit
+	 * from, so it goes through the event emitter rather than a
+	 * `SetupProgressCallbacks` callback.
 	 */
 	async #setUrlOrder() {
 		await this.#archive.setUrlOrder((processed, total) => {
@@ -1264,7 +1251,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				...DEFAULT_EXCLUDED_EXTERNAL_URLS,
 				...normalizeToArray(options?.excludeUrls),
 			],
-			maxExcludedDepth: options?.maxExcludedDepth || 10,
 			retry: options?.retry ?? 3,
 			fromList: !!options?.list,
 			disableQueries,
@@ -1308,10 +1294,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * re-fetches them as full internal pages. A `<archive>.bak` is created
 	 * before the crawl and removed on success; if the crawl throws, the backup
 	 * is restored to keep the original archive intact — except when the crawl
-	 * ends with {@link PendingUrlsRemainError} (issue #350), where the
-	 * un-packaged stub itself is the recovery path and the backup is instead
-	 * left untouched (deleted, not restored — see
-	 * {@link CrawlerOrchestrator.#abandonBackupOnPendingRemains}).
+	 * ends with {@link PendingUrlsRemainError}, where the un-packaged stub itself is
+	 * the recovery path and the backup is instead left untouched (deleted, not restored
+	 * — see {@link CrawlerOrchestrator.#abandonBackupOnPendingRemains}).
 	 *
 	 * List-mode archives (`info.fromList === true`) are rejected because their
 	 * pages are all metadata-only and cannot host a recursive append.
@@ -1322,7 +1307,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * @param setupProgress - Optional progress callbacks for the setup phase
 	 *   (untar, `.bak` copy, repromote, state rebuild) that runs before
 	 *   `initializedCallback` — see {@link SetupProgressCallbacks} for why
-	 *   this can't go through the orchestrator's event emitter (issue #294).
+	 *   this can't go through the orchestrator's event emitter.
 	 * @returns The orchestrator instance after the append crawl completes.
 	 * @throws {Error} When `newUrls` is empty, the archive is in list mode, or it cannot be parsed.
 	 * @throws {PendingUrlsRemainError} When the crawl session ends with pages still pending after exhausting auto-retry.
@@ -1353,13 +1338,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -1398,11 +1385,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 						...Object.keys(options?.requestHeaders ?? {}),
 					]),
 				],
-				// Stamped for `Archive.resume` (issue #350) — this session's
-				// cwd, not `options.cwd` (already spread above and dropped by
-				// `updateConfig`'s allowlist): a stub left behind by THIS
-				// append should resume back to where THIS command ran, not
-				// wherever the original crawl happened to run from.
+				// Stamped for `Archive.resume` — this session's cwd, not `options.cwd`
+				// (already spread above and dropped by `updateConfig`'s allowlist): a
+				// stub left behind by THIS append should resume back to where THIS
+				// command ran, not wherever the original crawl happened to run from.
 				...buildCreatedCwdPatch(cwd),
 			};
 
@@ -1458,12 +1444,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				// roots are added via `#crawlUntilPendingClears(newParsed)`
 				// (→ `LinkList#add()`), so `LinkList#add()`'s dedup would
 				// silently let the stale metadataOnly flag win over the
-				// root's full-scrape intent without this exclusion (issue
-				// #369 code review — same class of bug the fix itself
-				// targets). Re-parse `mergedRoots` (`ExURL#withoutHash` form)
-				// to `withoutHashAndAuth` before comparing, matching how
-				// `pendingMetadataOnly` entries are normalised (see the
-				// list-mode `resume`'s identical comment).
+				// root's full-scrape intent without this exclusion. Re-parse
+				// `mergedRoots` (`ExURL#withoutHash` form) to `withoutHashAndAuth`
+				// before comparing, matching how `pendingMetadataOnly` entries are
+				// normalised (see the list-mode `resume`'s identical comment).
 				const {
 					scraped,
 					pending,
@@ -1575,12 +1559,11 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *    `skip_reason='excluded'`, `source='inventory-seed'`) instead of
 	 *    being imported — the same end state a link-discovered excluded
 	 *    URL reaches in a normal crawl — and counted as
-	 *    `exclude_skipped` (issue #260). Running this after step 6 keeps
-	 *    previously crawled rows that newly match the exclusion config
-	 *    untouched (crawled-wins). `excludeKeywords` does not
-	 *    participate here: it matches rendered page content, which a URL
-	 *    list does not have — HTML seeds still get it at render time via
-	 *    the browser verdict.
+	 *    `exclude_skipped`. Running this after step 6 keeps previously crawled rows
+	 *    that newly match the exclusion config untouched (crawled-wins).
+	 *    `excludeKeywords` does not participate here: it matches rendered page
+	 *    content, which a URL list does not have — HTML seeds still get it at render
+	 *    time via the browser verdict.
 	 * 8. Make `<archive>.bak`. Anything thrown beyond this point restores
 	 *    from the backup.
 	 * 9. Classify each importable novel URL by URL-extension heuristic
@@ -1618,8 +1601,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * @param setupProgress - Optional progress callbacks for the setup phase
 	 *   (untar, scope classification, bulk inserts, state rebuild) that runs
 	 *   before `initializedCallback` — see {@link SetupProgressCallbacks} for
-	 *   why this can't go through the orchestrator's event emitter (issue
-	 *   #294).
+	 *   why this can't go through the orchestrator's event emitter.
 	 * @returns The orchestrator instance after a successful inventory pass.
 	 * @throws {Error} When `inventoryUrls` is empty or the archive is in list mode. Unresolved pending URLs from a previous crawl do NOT throw — see step 3.
 	 * @throws {PendingUrlsRemainError} When the crawl session ends with pages still pending after exhausting auto-retry.
@@ -1654,13 +1636,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -1672,9 +1656,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					'Cannot run inventory on a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
 				);
 			}
-			// Stamped for `Archive.resume` (issue #350) — a stub left behind
-			// by THIS inventory run should resume back to where THIS command
-			// ran, independent of `--resume`'s own invocation directory.
+			// Stamped for `Archive.resume` — a stub left behind by THIS inventory run
+			// should resume back to where THIS command ran, independent of `--resume`'s
+			// own invocation directory.
 			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
 			setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_PRE);
@@ -1692,11 +1676,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				// source priority keeps stale labels stable even if some of
 				// the strict-pending rows happen to land on inventory seeds.
 				//
-				// Routed through `setupProgress.onLog` (issue #294 code
-				// review), not a bare `console.warn`: the `'Loading crawl
-				// state'` row is active at this exact point (`onPhase` just
-				// above), and a direct stream write here corrupts the setup
-				// `TaskList`'s cursor tracking the same way self-healing
+				// Routed through `setupProgress.onLog`, not a bare `console.warn`:
+				// the `'Loading crawl state'` row is active at this exact point
+				// (`onPhase` just above), and a direct stream write here corrupts
+				// the setup `TaskList`'s cursor tracking the same way self-healing
 				// migration notices did. `onLog` sets this row's message,
 				// which then freezes as its permanent `done` text once the
 				// next `onPhase` call moves past it — still visible in the
@@ -1921,12 +1904,11 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			} catch (error) {
 				if (ingestionComplete) {
 					// Scrape phase failed — either the auto-retry loop
-					// (`#crawlUntilPendingClears`, issue #350) gave up with
-					// pages still pending, or some other exception. Either
-					// way the pre-inserted seeds + audit row are durable
-					// inside `tmpDir/db.sqlite` but must NOT be packaged: a
-					// `.nitpicker` on disk must imply `pending === 0` (see
-					// that method's JSDoc). The outer catch below runs
+					// (`#crawlUntilPendingClears`) gave up with pages still pending,
+					// or some other exception. Either way the pre-inserted seeds +
+					// audit row are durable inside `tmpDir/db.sqlite` but must NOT be
+					// packaged: a `.nitpicker` on disk must imply `pending === 0`
+					// (see that method's JSDoc). The outer catch below runs
 					// `archive.close()`, which sees the original
 					// (pre-inventory) `.nitpicker` already on disk and
 					// would just `remove(tmpDir)` — silently wiping every
@@ -2032,7 +2014,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *   (untar, `.bak` copy, URL classification, reset, seed ingestion, state
 	 *   rebuild) that runs before `initializedCallback` — see
 	 *   {@link SetupProgressCallbacks} for why this can't go through the
-	 *   orchestrator's event emitter (issue #294).
+	 *   orchestrator's event emitter.
 	 * @returns The orchestrator instance after the recrawl completes.
 	 * @throws {Error} When `recrawlUrls` is empty or the archive is in list mode.
 	 * @throws {PendingUrlsRemainError} When the crawl session ends with pages still pending after exhausting auto-retry.
@@ -2068,13 +2050,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -2086,7 +2070,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					'Cannot recrawl a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
 				);
 			}
-			// Stamped for `Archive.resume` (issue #350) — same rationale as
+			// Stamped for `Archive.resume` — same rationale as
 			// `inventory`'s identical call.
 			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
@@ -2295,7 +2279,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				if (ingestionComplete) {
 					// Same rationale as `inventory`'s identical catch — see
 					// that method's comment. Scrape failure here can equally
-					// be the auto-retry loop (issue #350) giving up.
+					// be the auto-retry loop giving up.
 					try {
 						setupProgress?.onPhase?.(RECOVERY_LEAVE_STATE_FOR_RESUME);
 						await archive.releaseHandle();
@@ -2401,7 +2385,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * Shared second-stage classification for `inventory` and `recrawl`:
 	 * splits novel URLs on the exclusion config BEFORE the HTML/non-HTML
 	 * classification, so an exclude-matched URL is recorded as a terminal
-	 * skipped page instead of being imported (issue #260).
+	 * skipped page instead of being imported.
 	 *
 	 * The inputs mirror the scrape phase's fetch-time gate (`shouldSkipUrl`
 	 * in `crawler.ts` fed by the constructor's merge): archived config
@@ -2574,9 +2558,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 *
 	 * A `<archive>.bak` is created before any DB mutation and removed on success;
 	 * if the crawl throws, the backup is restored to keep the original archive
-	 * intact — except when the crawl ends with {@link PendingUrlsRemainError}
-	 * (issue #350), where the un-packaged stub itself is the recovery path and
-	 * the backup is instead left untouched (deleted, not restored — see
+	 * intact — except when the crawl ends with {@link PendingUrlsRemainError}, where
+	 * the un-packaged stub itself is the recovery path and the backup is instead left
+	 * untouched (deleted, not restored — see
 	 * {@link CrawlerOrchestrator.#abandonBackupOnPendingRemains}).
 	 *
 	 * List-mode archives (`info.fromList === true`) are retried too, but always
@@ -2595,7 +2579,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * @param setupProgress - Optional progress callbacks for the setup phase
 	 *   (untar, `.bak` copy, reset, state rebuild) that runs before
 	 *   `initializedCallback` — see {@link SetupProgressCallbacks} for why
-	 *   this can't go through the orchestrator's event emitter (issue #294).
+	 *   this can't go through the orchestrator's event emitter.
 	 * @returns The orchestrator instance after the retry crawl completes.
 	 * @throws {Error} When the archive has no parseable roots.
 	 * @throws {PendingUrlsRemainError} When the crawl session ends with pages still pending after exhausting auto-retry.
@@ -2622,13 +2606,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -2638,7 +2624,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		try {
 			setupProgress?.onPhase?.(PHASE_LOADING_CONFIG);
 			const archived = await archive.getConfig();
-			// Stamped for `Archive.resume` (issue #350) — same rationale as
+			// Stamped for `Archive.resume` — same rationale as
 			// `inventory`'s identical call.
 			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
@@ -2791,7 +2777,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * @param setupProgress - Optional progress callbacks for the setup phase
 	 *   (self-healing migrations, state rebuild) that runs before
 	 *   `initializedCallback` — see {@link SetupProgressCallbacks} for why
-	 *   this can't go through the orchestrator's event emitter (issue #294).
+	 *   this can't go through the orchestrator's event emitter.
 	 *   No `onExtractProgress`/`onCopyProgress`: unlike `append`/`inventory`/
 	 *   `retryFailed`, `resume` reconnects to an existing tmpDir (no untar)
 	 *   and takes no `.bak` (nothing to restore — the interrupted crawl's
@@ -2868,8 +2854,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		// see `insert-page.ts`/`resolve-content-item-id.ts`) — re-parse
 		// each root through the same normalization before comparing, or a
 		// root URL carrying credentials would never match `rootKeys` and
-		// would wrongly stay in `metadataOnlyUrls` below (issue #369 code
-		// review).
+		// would wrongly stay in `metadataOnlyUrls` below.
 		const rootKeys = CrawlerOrchestrator.#rootKeysOf(config.roots, config);
 		const metadataOnlyUrls = pendingMetadataOnly.filter((u) => !rootKeys.has(u));
 		setupProgress?.onPhase?.(PHASE_LOADING_RESOURCES);
@@ -2920,11 +2905,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 
 	/**
 	 * Shared `PendingUrlsRemainError` recovery step for `append` and
-	 * `retryFailed`'s catch blocks (issue #350 code review — `inventory` /
-	 * `recrawl` reach the same outcome through their own `ingestionComplete`
-	 * branch instead, which has no `.bak` left to clean up by the time it
-	 * runs, so this helper is specific to the two `.bak`-restore-by-default
-	 * catch shapes).
+	 * `retryFailed`'s catch blocks (`inventory` / `recrawl` reach the same
+	 * outcome through their own `ingestionComplete` branch instead, which has
+	 * no `.bak` left to clean up by the time it runs, so this helper is
+	 * specific to the two `.bak`-restore-by-default catch shapes).
 	 *
 	 * `#crawlUntilPendingClears` has already released the archive handle
 	 * and left the stub intact for `--resume`/`--retry-failed` by the time
@@ -3064,10 +3048,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * crawl-session boundary (`crawling` / `append` / `inventory` /
 	 * `retryFailed` / `resume`), in the same crawl-tail window as
 	 * `flushingPendingWrites`/`sortingUrls` — reports through the
-	 * `crawlSessionNotice` event rather than a bare `console.error` (issue
-	 * #294 code review) for the same reason those two do: this runs while a
-	 * caller's `Lanes`/`TaskList` display can already be active, and a
-	 * direct stream write there corrupts its cursor tracking.
+	 * `crawlSessionNotice` event rather than a bare `console.error` for the
+	 * same reason those two do: this runs while a caller's `Lanes`/`TaskList`
+	 * display can already be active, and a direct stream write there corrupts
+	 * its cursor tracking.
 	 * @param orchestrator - The session's orchestrator instance, to emit
 	 *   `crawlSessionNotice` from.
 	 */
@@ -3099,14 +3083,13 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 
 /**
  * Resolves a `CrawlConfig.cwd` value to an absolute path before it is
- * stamped as `Config.createdCwd` (issue #350). `cwd` is trusted as an
- * absolute base everywhere else in this file (`path.resolve(cwd, ...)` for
- * `absFilePath`/tmpDir), so a caller-supplied relative `cwd` already
- * resolves against `process.cwd()` implicitly for archive placement — this
- * makes that same resolution explicit for the value `Archive.resume` will
- * later read back, so a relative `createdCwd` can never silently
- * reintroduce the cwd-dependent resume path this column exists to fix.
- * `path.resolve` is a no-op when `cwd` is already absolute.
+ * stamped as `Config.createdCwd`. `cwd` is trusted as an absolute base everywhere
+ * else in this file (`path.resolve(cwd, ...)` for `absFilePath`/tmpDir), so a
+ * caller-supplied relative `cwd` already resolves against `process.cwd()`
+ * implicitly for archive placement — this makes that same resolution explicit for
+ * the value `Archive.resume` will later read back, so a relative `createdCwd` can
+ * never silently reintroduce the cwd-dependent resume path this column exists to
+ * fix. `path.resolve` is a no-op when `cwd` is already absolute.
  * @param cwd - The `CrawlConfig.cwd` value (defaults to `process.cwd()` at each call site).
  * @returns An absolute path.
  */
@@ -3115,7 +3098,7 @@ function resolveAbsoluteCwd(cwd: string): string {
 }
 
 /**
- * Builds the `Config` patch that stamps `createdCwd` (issue #350) — the one
+ * Builds the `Config` patch that stamps `createdCwd` — the one
  * field every stub-creating static factory (`crawling`/`append`/`inventory`/
  * `recrawl`/`retryFailed`; `resume` deliberately excluded, it only reads
  * this value) must set. Centralised so a future stub-creating mode spreads

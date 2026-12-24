@@ -25,7 +25,7 @@ export type SetupPhaseLabel =
 
 /**
  * Progress callbacks for the setup phase of `CrawlerOrchestrator.append` /
- * `inventory` / `retryFailed` / `resume` (issue #294) — everything from
+ * `inventory` / `retryFailed` / `resume` — everything from
  * `Archive.open`'s untar through `Crawler#resume`'s in-memory state rebuild,
  * which all runs **before** `initializedCallback` fires (before the CLI's
  * event-based progress display — `attachCrawlDisplay` — has anything to
@@ -74,11 +74,10 @@ export interface SetupProgressCallbacks {
 	/**
 	 * Called instead of `console.error` for self-healing schema migration
 	 * notices that can fire during `Archive.open`/`Archive.resume` while
-	 * this setup phase's own `Lanes`/`TaskList` display is active (issue
-	 * #294) — a bare `console.error` there corrupts the display's cursor
-	 * tracking. Forwarded to the `onLog` option of `Archive.open` /
-	 * `Archive.resume` (`@nitpicker/archive/archive`).
-	 * Omit to fall back to `console.error`.
+	 * this setup phase's own `Lanes`/`TaskList` display is active — a bare
+	 * `console.error` there corrupts the display's cursor tracking. Forwarded to
+	 * the `onLog` option of `Archive.open` / `Archive.resume`
+	 * (`@nitpicker/archive/archive`). Omit to fall back to `console.error`.
 	 */
 	onLog?: (message: string) => void;
 }
@@ -146,8 +145,7 @@ export interface ListReconcileRunAggregates {
 }
 
 /**
- * Why an auto-retry loop stopped without reaching `pending === 0` (issue
- * #350):
+ * Why an auto-retry loop stopped without reaching `pending === 0`:
  *
  * - `'exhausted'` — every configured `--max-auto-retry` attempt ran and
  *   pending URLs still remain.
@@ -183,10 +181,10 @@ export interface CrawlEvent {
 
 	/**
 	 * Emitted once at the start of each of `Archive.write()`'s internal
-	 * steps (issue #294) — `checkpoint`/`remove` have no countable progress
-	 * of their own (a single synchronous PRAGMA and a directory removal),
-	 * so without this a large archive's write looks frozen between
-	 * `writeFileStart` and the `writeTarProgress` byte updates.
+	 * steps — `checkpoint`/`remove` have no countable progress of their own (a
+	 * single synchronous PRAGMA and a directory removal), so without this a large
+	 * archive's write looks frozen between `writeFileStart` and the
+	 * `writeTarProgress` byte updates.
 	 */
 	writeStep: {
 		/** Which step of `Archive.write()` is starting. */
@@ -195,9 +193,8 @@ export interface CrawlEvent {
 
 	/**
 	 * Emitted as archive bytes are written during `Archive.write()`'s tar
-	 * step (issue #294) — tarring a large (15 GB+) archive can take minutes,
-	 * and without this the CLI shows nothing between `writeStep: 'tar'` and
-	 * `writeFileEnd`.
+	 * step — tarring a large (15 GB+) archive can take minutes, and without this
+	 * the CLI shows nothing between `writeStep: 'tar'` and `writeFileEnd`.
 	 */
 	writeTarProgress: {
 		/** Bytes written so far. */
@@ -207,10 +204,10 @@ export interface CrawlEvent {
 	};
 
 	/**
-	 * Emitted as pages are re-ordered after crawling completes (issue #294)
-	 * — `setUrlOrder()` loads every internal page, sorts it in JS, then
-	 * writes the result back in chunks, which can take seconds to minutes
-	 * on a large archive with no other signal it hasn't hung.
+	 * Emitted as pages are re-ordered after crawling completes — `setUrlOrder()`
+	 * loads every internal page, sorts it in JS, then writes the result back in
+	 * chunks, which can take seconds to minutes on a large archive with no other
+	 * signal it hasn't hung.
 	 */
 	sortingUrls: {
 		/** Pages assigned an order so far. */
@@ -222,24 +219,23 @@ export interface CrawlEvent {
 	/**
 	 * Emitted once, only when `[Symbol.asyncDispose]`'s call to
 	 * `Archive.close()` discovers the archive file doesn't exist on disk
-	 * yet and falls back to writing it there (issue #294) — e.g. the
-	 * caller's own explicit `CrawlerOrchestrator.write()` threw partway
-	 * through (network/disk error during tar) before finishing. Emitted
-	 * before the `writeStep`/`writeTarProgress` events this recovery write
-	 * reuses, so a listener knows why a fresh write is starting after one
-	 * already appeared to fail.
+	 * yet and falls back to writing it there — e.g. the caller's own explicit
+	 * `CrawlerOrchestrator.write()` threw partway through (network/disk error
+	 * during tar) before finishing. Emitted before the
+	 * `writeStep`/`writeTarProgress` events this recovery write reuses, so a
+	 * listener knows why a fresh write is starting after one already appeared to
+	 * fail.
 	 */
 	recoveringArchiveWrite: Record<string, never>;
 
 	/**
 	 * Emitted once, right before `crawlEnd`'s final `WriteQueue.drain()`,
-	 * when that queue still has enqueued-but-not-yet-executed writes (issue
-	 * #294) — the deal's own per-page progress display has already stopped
-	 * updating by this point (the crawler itself is done), so a queue still
-	 * draining page/resource INSERTs would otherwise look like the process
-	 * hung between the last progress line and the archive write starting.
-	 * Not emitted when the queue is already empty — nothing to wait on, so
-	 * nothing to explain.
+	 * when that queue still has enqueued-but-not-yet-executed writes — the deal's
+	 * own per-page progress display has already stopped updating by this point (the
+	 * crawler itself is done), so a queue still draining page/resource INSERTs
+	 * would otherwise look like the process hung between the last progress line and
+	 * the archive write starting. Not emitted when the queue is already empty —
+	 * nothing to wait on, so nothing to explain.
 	 */
 	flushingPendingWrites: {
 		/** Enqueued operations still waiting or executing at emission time. */
@@ -249,12 +245,11 @@ export interface CrawlEvent {
 	/**
 	 * Emitted once per session-summary notice `#finalizeCrawlSession` has to
 	 * report — the DNS-burned-host short-circuit count and/or the
-	 * network-outage summary, each only when its count is nonzero (issue
-	 * #294 code review). Fires in the same crawl-tail window as
-	 * `flushingPendingWrites`/`sortingUrls` (after crawling finishes, before
-	 * the static factory method returns), so a listener can route it the
-	 * same way instead of a bare `console.error` corrupting whatever
-	 * `Lanes`/`TaskList` display happens to be active at that point.
+	 * network-outage summary, each only when its count is nonzero. Fires in the
+	 * same crawl-tail window as `flushingPendingWrites`/`sortingUrls` (after
+	 * crawling finishes, before the static factory method returns), so a listener
+	 * can route it the same way instead of a bare `console.error` corrupting
+	 * whatever `Lanes`/`TaskList` display happens to be active at that point.
 	 */
 	crawlSessionNotice: {
 		/** The formatted, ready-to-display notice text. */
@@ -263,12 +258,11 @@ export interface CrawlEvent {
 
 	/**
 	 * Emitted once before each auto-retry attempt's backoff wait begins
-	 * (issue #350's `#crawlUntilPendingClears`) — see that method's JSDoc for
-	 * the loop it belongs to. Purely observational: the CLI does not
-	 * subscribe to this for display (the orchestrator prints its own
-	 * `console.error` line for the same reason `networkOutageConfirmed`
-	 * does), but tests and other programmatic consumers can use it to
-	 * observe retry progress without capturing stdout.
+	 * (`#crawlUntilPendingClears`) — see that method's JSDoc for the loop it
+	 * belongs to. Purely observational: the CLI does not subscribe to this for
+	 * display (the orchestrator prints its own `console.error` line for the same
+	 * reason `networkOutageConfirmed` does), but tests and other programmatic
+	 * consumers can use it to observe retry progress without capturing stdout.
 	 */
 	autoRetryWaiting: {
 		/** The 1-indexed attempt about to run after this wait. */
@@ -289,7 +283,7 @@ export interface CrawlEvent {
 	/**
 	 * Emitted when a URL redirects to a destination already rendered during this
 	 * crawl, so only the redirect edge is recorded and the destination is not
-	 * re-rendered (#73). Mirrors the crawler's `redirect` event; useful for
+	 * re-rendered. Mirrors the crawler's `redirect` event; useful for
 	 * observing how much redirect-convergence work was skipped.
 	 */
 	redirect: {

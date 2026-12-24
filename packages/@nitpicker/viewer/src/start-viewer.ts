@@ -42,14 +42,15 @@ export async function startViewer(options: ViewerOptions): Promise<void> {
 	const port = await findFreePort(options.port ?? DEFAULT_PORT, host);
 	const context = await createArchiveContext(filePath, onExtractProgress);
 
-	// Stub mode can never have a current read model (it's built at
-	// crawl-end/`viewer-build`, neither of which has run yet for an
-	// in-progress crawl) — warning there would be permanent, unactionable
-	// noise, so this only fires for a finished `.nitpicker` archive. Routes
-	// (`shouldRefuseStaleReadModel`) refuse individual stale-read-model
-	// requests regardless of whether this banner was seen; this is purely a
-	// heads-up printed once at startup so the fix (`viewer-build`) is visible
-	// before the user has to hit a "read model required" response first.
+	// A crawl in progress has no current read model (it is built at
+	// crawl-end, a re-crawl invalidates the one it started from, and
+	// `viewer-build` refuses a stub) — warning there would be permanent,
+	// unactionable noise, so this only fires for a finished `.nitpicker`
+	// archive. Routes (`shouldRefuseStaleReadModel`) refuse individual
+	// stale-read-model requests regardless of whether this banner was seen;
+	// this is purely a heads-up printed once at startup so the fix
+	// (`viewer-build`) is visible before the user has to hit a "read model
+	// required" response first.
 	if (context.mode !== 'stub') {
 		const accessor = context.manager.get(context.archiveId);
 		if (!(await isViewerReadModelCurrent(accessor))) {

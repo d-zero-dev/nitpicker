@@ -74,7 +74,7 @@ describe('Archive pipeline (.nitpicker write → reopen)', () => {
 
 		const archive = await Archive.open({ filePath, cwd: reopenCwd });
 
-		// Archive extends ArchiveAccessor なので直接 getPages() が使える
+		// ArchiveはArchiveAccessorを継承しているので、getPages()を直接呼び出せる
 		const pages = await archive.getPages('page');
 		const targetPages = pages.filter((p) => p.isTarget);
 		expect(targetPages.length).toBeGreaterThanOrEqual(1);

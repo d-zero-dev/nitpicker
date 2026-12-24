@@ -28,7 +28,7 @@ const READ_CHUNK_SIZE = 800;
 const INSERT_CHUNK_SIZE = 500;
 
 /**
- * Populates `resource_items` from `resources` (issue #193).
+ * Populates `resource_items` from `resources`.
  *
  * Structurally analogous to {@link ./populate-content-items.ts}: for each
  * `resources` chunk, batch-resolve `url_refs.id`, `content_type_refs.id`,

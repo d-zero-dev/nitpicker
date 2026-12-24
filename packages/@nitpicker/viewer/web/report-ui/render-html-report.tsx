@@ -26,7 +26,7 @@ const THEME_SCRIPT = `(()=>{let theme;try{theme=localStorage.getItem('nitpicker-
 export function renderHtmlReport(data: HtmlReportData): string {
 	const locale = data.locale ?? 'ja';
 	const title =
-		data.title ?? (locale === 'ja' ? 'Nitpicker HTML レポート' : 'Nitpicker HTML Report');
+		data.title ?? (locale === 'ja' ? 'Nitpicker HTMLレポート' : 'Nitpicker HTML Report');
 	const titleMarkup = renderToStaticMarkup(<title>{title}</title>);
 	const bodyMarkup = renderToStaticMarkup(
 		<I18nProvider initialLocale={locale}>

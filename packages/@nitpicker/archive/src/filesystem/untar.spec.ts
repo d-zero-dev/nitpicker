@@ -32,7 +32,7 @@ describe('untar', () => {
 		expect(readFileSync(path.join(extractDir, 'source', 'a.txt'), 'utf8')).toBe('aaa');
 	});
 
-	it('reports byte progress against the archive total when onProgress is given (issue #294)', async () => {
+	it('reports byte progress against the archive total when onProgress is given', async () => {
 		writeFileSync(path.join(srcDir, 'a.txt'), 'a'.repeat(100_000));
 		const tarPath = path.join(testDir, 'archive.tar');
 		await tar(srcDir, tarPath);
@@ -63,7 +63,7 @@ describe('untar', () => {
 		expect(existsSync(path.join(extractDir, 'source', 'a.txt'))).toBe(true);
 	});
 
-	it('rejects (without hanging) when the source stream errors mid-read (issue #294 code review)', async () => {
+	it('rejects (without hanging) when the source stream errors mid-read', async () => {
 		// `createReadStream` on a directory opens successfully but fails with
 		// EISDIR on the first read, giving a real, deterministic source-side
 		// stream error without corrupting a real tar file — exercises the

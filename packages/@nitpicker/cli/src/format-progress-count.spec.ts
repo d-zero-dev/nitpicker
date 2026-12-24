@@ -23,7 +23,7 @@ describe('formatProgressCount', () => {
 		expect(formatProgressCount(0, 0)).toBe('0/0 pages (100%)');
 	});
 
-	it('uses a custom unit noun when given (issue #294)', () => {
+	it('uses a custom unit noun when given', () => {
 		expect(formatProgressCount(23, 57, 'indexes')).toBe('23/57 indexes (40%)');
 	});
 });

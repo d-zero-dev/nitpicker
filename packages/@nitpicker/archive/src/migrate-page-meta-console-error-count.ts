@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 
 /**
  * Adds the `page_meta.console_error_count` column to archives created
- * before this feature (issue #228).
+ * before this feature.
  *
  * `page_meta` is provisioned via a bare `CREATE TABLE IF NOT EXISTS` in
  * {@link import('./create-entity-tables.js').createEntityTables}, which
@@ -20,8 +20,8 @@ import type { Knex } from 'knex';
  * Idempotent: adding the column is a no-op once it exists.
  * @param instance - The Knex query builder instance connected to the database.
  * @param onLog - Called instead of `console.error` when this migration
- *   actually applies (issue #294: a bare `console.error` here can fire
- *   while a `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
+ *   actually applies (a bare `console.error` here can fire while a
+ *   `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
  *   `Archive.open`, corrupting its cursor tracking). Falls back to
  *   `console.error` when omitted (direct/test callers).
  */

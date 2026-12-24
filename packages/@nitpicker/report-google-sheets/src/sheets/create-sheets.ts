@@ -25,13 +25,13 @@ const NULL_STREAM: NodeJS.WritableStream = {
  * Parameters for {@link createSheets}.
  */
 export interface CreateSheetsParams {
-	/** Google Sheets API ラッパー */
+	/** Google Sheets APIのラッパー */
 	readonly sheets: Sheets;
-	/** アーカイブへの read-only アクセサ */
+	/** アーカイブの読み取り専用アクセサ */
 	readonly accessor: ArchiveAccessor;
 	/**
-	 * シート設定のファクトリ関数配列。**配列の順序がそのままセル予算の優先順位になる**
-	 * — 呼び出し元（`report.ts`）がユーザー選択をこの優先順位で並べ替えてから渡す。
+	 * シートの定義を作成する関数の配列。**セル数は、先頭のシートから順に割り当てる**。
+	 * 呼び出し元（`report.ts`）は、利用者が選んだシートを、優先順位の順に並べ替えてから渡す。
 	 */
 	readonly createSheetList: CreateSheet[];
 	readonly options?: {
@@ -51,77 +51,74 @@ export interface CreateSheetsParams {
 }
 
 /**
- * Google Sheets にシートを作成し、データを投入してフォーマットする。
+ * 選択されたシートを作成し、データを書き込んで、書式を設定する。
  *
- * ## タスクリスト構成
+ * ## 処理の順序
  *
- * `@d-zero/dealer` の `TaskList`（逐次パイプライン）で、選択されたシートの数だけ
- * 動的にステップを積む — 固定行数ではなくユーザー選択に応じて可変:
+ * 次の処理を`@d-zero/dealer`の`TaskList`に登録し、上から1つずつ実行する。
  *
  * ```
- * Create sheet: <name>  ×N（ヘッダ設定まで）
- * Estimate cell budget   ×1（`estimateCellBudget` の事前警告 + 予算初期値の算出）
- * Insert rows: <name>   ×N（行生成 + 実送信。両者は同じステップの中で起きる）
- * Format sheet: <name>  ×M（`updateSheet` を持つシートのみ）
+ * Create sheet: <name>   選択されたシートごとに1回。シートを作成し、見出しの行を書き込む
+ * Estimate cell budget   全体で1回。行数を見積もり、上限を超えそうなら警告する
+ * Insert rows: <name>    選択されたシートごとに1回。行を生成し、送信する
+ * Format sheet: <name>   `updateSheet`を実装したシートごとに1回。書式を設定する
  * ```
  *
- * 全ステップが厳密に逐次実行されるため、Google Sheets API へのリクエストが並列に
- * 飛ばない（レート制限への配慮）のと同時に、シート作成順・書式適用順も予測可能になる。
+ * 並列に実行しないのは、リクエストを同時に送信すると、
+ * Google Sheets APIの回数の制限（レート制限）に達しやすくなるためである。
  *
- * `Insert rows: <name>` の中で Google Sheets へ実際に届くリクエストは、2500 行の
- * チャンクごとに「グリッド拡張 + `updateCells`」（`@d-zero/google-sheets` の
- * `Sheet#addRowData`）だけ——`sheet.appendRow()` はバッファが 2500 行に達した
- * 時点でその場で送るため、行生成（メモリ内処理）とその送信（ネットワーク往復）は
- * 別ステップに分けられない。`run()` 自身が呼ぶ `sheet.flush()` もそのまま生きた
- * 実装で動く。ステップ末尾で TRUNCATED マーカー行（truncation 時のみ）を追記した
- * 後に改めて呼ぶ `flush()` は、バッファが空なら no-op になる契約
- * （`@d-zero/google-sheets` 側）なので無条件に呼んでよい。セル予算のデクリメント
- * （`sheet.sentCount` 実測）はこのステップ自身の戻り値で次のシートへ渡す。
+ * 行の生成と送信は、1つの処理（`Insert rows`）にまとめている。
+ * `sheet.appendRow()`は、バッファの行数が2500行に達した時点で送信するので、別の処理には分けられない。
  *
- * ## セル予算配分（report OOM 修正・Google Sheets 10M セル上限対策）
+ * ## セル数の割り当て
  *
- * `Estimate cell budget` ステップで全シートの見積もり行数から超過見込みを警告表示する
- * （`options.onWarn`）。実際の予算執行は `Insert rows: <name>` ステップ間でパイプラインの
- * 搬送値（残セル数）を実測（`sheet.sentCount`）でデクリメントしながら受け渡す —
- * `maxRows = floor(残セル数 / 列数)` を各シート開始時に確定し、優先順位の高い
- * シートの未使用分が後続シートに回る。`run()` が `maxRows` に達すると自身の
- * ループを打ち切り、打ち切られたシートには TRUNCATED マーカー行を追記する。
+ * 1つのスプレッドシートに書き込めるのは、1,000万セルまでである。
+ * そこで、余裕を持たせた上限（`CELL_BUDGET_LIMIT`）を、`createSheetList`の先頭のシートから順に割り当てる。
  *
- * ## 進捗表示（行数ベース、% 付き）
+ * - `Estimate cell budget`では、見積もった行数で割り当てを計算する。
+ *   途中までしか書き込めないシートがあれば警告する（`options.onWarn`）。
+ * - `Insert rows`では、残りのセル数を列数で割った値を、そのシートの上限（`maxRows`）にする。
+ *   残りのセル数は、見積もりではなく、実際に送信した行数（`sheet.sentCount`）から計算する。
+ *   前のシートの行数が見積もりより少なければ、その分は後のシートに割り当てられる。
+ * - `run()`は、`maxRows`に達すると終了する。
+ *   書き込めなかった行があるシートには、途中までであることを示す行（`TRUNCATED: ...`）を追加し、警告する。
+ * - 残りのセル数が足りず、1行も書き込めないシートは、`run()`を呼び出さずに警告する。
+ *   見出しの行は、最初の処理ですでに書き込んでいる。
  *
- * `run()` は `ctx.onProgress(sent, total)` を都度呼び、`total` は
- * `ctx.estimatedTotal`（`estimateRowCount()` の結果）が正——`maxRows`（セル予算の
- * 打ち切り上限）ではない。`formatProgressCount` で `"1,234/5,000 rows (25%)"`
- * 形式に整形し、`dedupeProgressMessage` で同一文字列の連続再描画を間引く
- * （百万行規模のシートで毎行再描画するとターミナルが埋まる）。`sheet.onProgress`
- * （`@d-zero/google-sheets` 側、チャンク単位のコールバック）も同時に配線しており、
- * `appendRow()` の自動 flush が完了するたびに表示を更新する。
+ * ## 進捗の表示
  *
- * ただし `onProgress` はチャンクの `batchUpdate` 完了**後**にしか発火しない
- * ため、そのネットワーク往復自体（数秒〜数十秒かかりうる）は無音区間になる。
- * 総行数が `SEND_CHUNK_SIZE`（2500）の倍数でない限り、`run()` 自身の
- * `onProgress` は最終行をバッファへ積んだ時点で `100%` を表示してしまい、
- * 直後のステップ末尾の明示 `flush()` 呼び出し（残りバッファの実送信）が
- * ちょうどこの無音区間に当たる——`100%` のまま応答が止まって見える原因。
- * そのため `flush()` 呼び出し直前に `sheet.pendingCount`（未送信バッファ行数）
- * を使って `"flushing N rows..."` という一時メッセージを出し、無反応に見える
- * 区間を作らない。
+ * `Insert rows`では、`1,234/5,000 rows (25%)`の形式で表示する（`formatProgressCount`）。
  *
- * Google Sheets API のレート制限（429/403/5xx/ECONNRESET）による待機は
- * `sheets.onLog` 経由で検知し、その時点で実行中のステップの行に一時的に上書き表示
- * する（`active`）— 待機中は該当行が数十秒止まって見えるため、原因を明示する。
+ * - 全体の行数には、見積もった行数（`ctx.estimatedTotal`）を使用する。
+ *   `maxRows`は、セル数から計算した上限であり、実際の行数とは関係がないので使用しない。
+ * - 前回と同じ内容なら、再描画しない（`dedupeProgressMessage`）。
+ *   `run()`は1行ごとに進捗を通知するので、行数の多いシートでは、描画の回数が多くなりすぎるためである。
+ * - 2500行ごとの送信が完了したときにも、表示を更新する（`sheet.onProgress`）。
+ * - `run()`が終了した後に、送信していない行が残っていれば、`flushing N rows...`と表示してから送信する
+ *   （`sheet.pendingCount`）。`run()`の中で送信すると、この表示が出ず、
+ *   完了するまで100%のまま停止しているように見えるので、`run()`の中では`flush()`を呼び出さない。
+ * - Google Sheets APIのエラー（429/403/5xx/ECONNRESET）で再試行を待機している間は、
+ *   理由と残りの時間を、実行中の処理の行に表示する（`sheets.onLog`）。
+ *   表示しなければ、数十秒間、停止しているように見えるためである。
  *
- * ## 行送信戦略（lazy cell 全廃）
+ * ## 値を後から計算するセルを使わない
  *
- * 各シートの `run()` はページ/リソース/違反等を自分でストリームしながら、生成した
- * 行を都度 `sheet.appendRow(...)` に渡す。`sheet.appendRow()` は
- * `@d-zero/google-sheets` 側で 2500 行ごとに自動 flush する。遅延セル
- * （`createCellData(() => ...)` の thunk）はこの契約では一切使わない — 遅延セルが
- * 1つでもバッチに混入すると、明示的な `flush()` を呼ぶまで自動 flush が停止し、
- * バッチ全体が無制限にメモリへ滞留する（`create-cell-data.ts` の docs 参照）。
- * 各列の値は現在のカーソル行 1 件だけから同期的に決定できるため、この停止条件は
- * 構造的に発生しない。
- * @param params - シート作成に必要なパラメータ
+ * `run()`は、データを順に読み込みながら行を生成し、そのたびに`sheet.appendRow()`に渡す。
+ * 関数を渡して後から値を計算するセル（`createCellData(() => ...)`）は使わない。
+ * 1つでもあると、`@d-zero/google-sheets`が2500行ごとに行う自動の送信が停止し、
+ * `flush()`を呼び出すまで、すべての行がメモリに残るためである
+ * （`@d-zero/google-sheets`の`Sheet#appendRow`のJSDocを参照）。
+ * どの列の値も、処理中の行のデータだけで決まるので、後から計算する必要はない。
+ * @param params - シートの作成に必要なパラメータ
+ * @example
+ * ```ts
+ * await createSheets({
+ *   sheets: new Sheets(sheetUrl, auth),
+ *   accessor,
+ *   createSheetList: [createPageList(), createLinks()],
+ *   options: { onWarn: (message) => warnings.push(message) },
+ * });
+ * ```
  */
 export async function createSheets(params: CreateSheetsParams) {
 	const { sheets, accessor, createSheetList, options } = params;
@@ -179,17 +176,17 @@ export async function createSheets(params: CreateSheetsParams) {
 	};
 
 	// Carries the remaining cell budget (in cells) between steps, threaded
-	// through the whole pipeline as a `number` — Phase 1's "Create sheet"
-	// steps and Phase 3's "Format" steps don't care about it and pass it
-	// through unchanged; only "Estimate cell budget" and Phase 2's "Insert rows"
-	// steps actually read/update it. A single consistent carried type avoids
-	// the `StepFn<T, R>` mismatches a per-phase type change would cause when
-	// reassigning back into one `let pipeline` across the loop below (see
-	// `cli`'s CLAUDE.md note on annotating `TaskList` step types explicitly).
+	// through the whole pipeline as a `number` — the "Create sheet" and "Format
+	// sheet" steps don't care about it and pass it through unchanged; only the
+	// "Estimate cell budget" and "Insert rows" steps actually read/update it. A
+	// single consistent carried type avoids the `StepFn<T, R>` mismatches a
+	// per-step type change would cause when reassigning back into one
+	// `let pipeline` across the loop below (see `cli`'s CLAUDE.md note on
+	// annotating `TaskList` step types explicitly).
 	let pipeline: TaskListPipeline<number> = TaskList.from(0);
 
-	// Phase 1: create every selected sheet and set its headers, unconditionally
-	// — regardless of whether the cell budget will later let it send any rows.
+	// Create every selected sheet and set its headers, unconditionally — regardless
+	// of whether the cell budget will later let it send any rows.
 	for (const setting of settings) {
 		pipeline = pipeline.pipe(
 			`Create sheet: ${setting.name}`,
@@ -237,8 +234,8 @@ export async function createSheets(params: CreateSheetsParams) {
 						`document limit. The following sheet(s) will be truncated:\n${summary}\n`,
 				);
 			}
-			// Header-row cost for every selected sheet is already spent in
-			// Phase 1, unconditionally — subtracted up front, mirroring
+			// Header-row cost for every selected sheet is already spent by the "Create
+			// sheet" steps, unconditionally — subtracted up front, mirroring
 			// estimate-cell-budget.ts's own up-front header deduction.
 			const headerCost = allocations.reduce((sum, a) => sum + a.columns, 0);
 			const remainingCells = Math.max(0, CELL_BUDGET_LIMIT - headerCost);
@@ -247,13 +244,13 @@ export async function createSheets(params: CreateSheetsParams) {
 		},
 	);
 
-	// Phase 2: run every sheet's `run()` in priority order (array order),
-	// sequentially — each sheet's actual sent-row count decrements the
-	// shared remaining-cell budget (carried as this step's input/output)
-	// before the next sheet starts, so an earlier sheet sending fewer rows
-	// than its allocation lets the remainder roll over to the next sheet.
+	// Run every sheet's `run()` in priority order (array order), sequentially
+	// — each sheet's actual sent-row count decrements the shared
+	// remaining-cell budget (carried as this step's input/output) before the
+	// next sheet starts, so an earlier sheet sending fewer rows than its
+	// allocation lets the remainder roll over to the next sheet.
 	//
-	// Every actual Sheets API access in this phase is one thing, repeated
+	// Every actual Sheets API access in these steps is one thing, repeated
 	// per 2500-row chunk: grow the grid, then `updateCells` it
 	// (`@d-zero/google-sheets`'s `Sheet#addRowData`, reached both by
 	// `appendRow()`'s own auto-flush and by the explicit `flush()` call
@@ -304,8 +301,8 @@ export async function createSheets(params: CreateSheetsParams) {
 				});
 
 				// Truncation is decided live, against this sheet's own maxRows as
-				// actually computed above — not against Phase 1.5's advisory
-				// `truncated` flag, which can go stale: an earlier sheet sending
+				// actually computed above — not against the advisory `truncated` flag of
+				// "Estimate cell budget", which can go stale: an earlier sheet sending
 				// more or fewer rows than *its own* estimate predicted shifts how
 				// much budget later sheets really get, so a sheet the advisory
 				// pass scored as "not truncated" can still be cut short for real.
@@ -320,16 +317,16 @@ export async function createSheets(params: CreateSheetsParams) {
 						),
 					]);
 				}
-				// `run()` already flushes its own tail per the
-				// `CreateSheetSetting.run()` contract — this call only drains
-				// the TRUNCATED marker row appended above, if any. `flush()`
-				// is a no-op on an empty buffer, so calling it unconditionally
-				// here is safe either way.
+				// `run()` leaves the rows below the 2500-row threshold in the
+				// buffer (see `CreateSheetSetting.run`), and the TRUNCATED
+				// marker row above joins them. `flush()` is a no-op on an empty
+				// buffer, so calling it unconditionally here is safe.
 				//
 				// `run()`'s own onProgress already reported 100% once the last
-				// row was buffered (see this function's JSDoc) — without this,
-				// the display would sit frozen at 100% for the entire network
-				// round trip below, with nothing to show it's still working.
+				// row was buffered (see this function's JSDoc) — without this
+				// message, the display would sit frozen at 100% for the entire
+				// network round trip below, with nothing to show it's still
+				// working.
 				if (sheet.pendingCount > 0) {
 					active?.(`flushing ${sheet.pendingCount.toLocaleString()} rows...`);
 				}
@@ -346,7 +343,7 @@ export async function createSheets(params: CreateSheetsParams) {
 		);
 	}
 
-	// Phase 3: formatting.
+	// Format the sheets that implement `updateSheet`.
 	for (const setting of updateSheetSettings) {
 		pipeline = pipeline.pipe(
 			`Format sheet: ${setting.name}`,

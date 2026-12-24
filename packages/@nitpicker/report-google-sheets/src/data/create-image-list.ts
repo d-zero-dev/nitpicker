@@ -85,7 +85,6 @@ export function createImageList(options?: { urls?: readonly string[] }): CreateS
 				for await (const chunk of streamAllImages(accessor, { urls })) {
 					for (const item of chunk) {
 						if (sent >= maxRows) {
-							await sheet.flush();
 							return;
 						}
 						await sheet.appendRow([
@@ -102,7 +101,6 @@ export function createImageList(options?: { urls?: readonly string[] }): CreateS
 						onProgress(sent, total);
 					}
 				}
-				await sheet.flush();
 			},
 		};
 	};

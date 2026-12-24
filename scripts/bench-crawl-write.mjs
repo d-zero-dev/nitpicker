@@ -3,14 +3,11 @@
 /**
  * Benchmarks `Archive.setPage()` write throughput for N synthetic pages.
  *
- * Measures ONLY this checkout's write path — it has no "old" writer to
- * compare against in-process, since the legacy flat-table writer (issue
- * #196) was removed from this branch. To validate the acceptance
- * criterion (write overhead <= 20% vs the pre-#196 writer), run this same
- * script unmodified against two checkouts (e.g. via `git worktree add` at
- * the pre-#196 commit and at the current HEAD) and compare the reported
- * total time — `Archive.setPage()`'s public signature is unchanged across
- * both, so the script needs no edits between runs.
+ * Measures ONLY this checkout's write path. To compare two versions of the
+ * writer, run this same script unmodified against two checkouts (e.g. via
+ * `git worktree add` at the older commit and at the current HEAD) and
+ * compare the reported total time — `Archive.setPage()`'s public signature
+ * is unchanged across both, so the script needs no edits between runs.
  * @example
  * node scripts/bench-crawl-write.mjs 10000
  */

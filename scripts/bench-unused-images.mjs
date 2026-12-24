@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Phase C+D bench: covering-index variants for `listUnusedResources` and
+ * Bench of covering-index variants for `listUnusedResources` and
  * `listImages`. Both are SQL-bound — the JS post-processing is trivial
  * mapping. Each new index is validated against the 4 regression-sentinel
  * queries (listPages, listLinks broken, listPageLinks, getLinkGraph edge
@@ -163,7 +163,7 @@ async function regression(label) {
 }
 
 try {
-	console.log('\n[1] Ensure idx_pages_listfilter (PR #96 baseline)');
+	console.log('\n[1] Ensure idx_pages_listfilter (baseline)');
 	await db.raw(
 		`CREATE INDEX IF NOT EXISTS idx_pages_listfilter
 		 ON pages(isExternal, scraped, redirectDestId, url, contentType)`,

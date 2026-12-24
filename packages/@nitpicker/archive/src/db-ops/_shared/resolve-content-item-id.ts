@@ -30,7 +30,7 @@ import { upsertUrlRef } from './upsert-url-ref.js';
  * inventory label. The cached `source` is updated in the same step so a
  * later hit does not re-issue the UPDATE.
  *
- * **`is_metadata_only` promotion** (issue #369) is evaluated in the same
+ * **`is_metadata_only` promotion** is evaluated in the same
  * pass as the crawled-wins downgrade, and both diffs are folded into a
  * single `UPDATE` statement (not two) when either column actually
  * changes — see {@link applyExistingRowUpdates}.
@@ -130,7 +130,7 @@ export async function resolveContentItemId(
 
 /**
  * Applies both the crawled-wins `source` downgrade and the `is_metadata_only`
- * promotion (issue #369) to an already-resolved row in a single `UPDATE`,
+ * promotion to an already-resolved row in a single `UPDATE`,
  * and keeps the cache entry in sync so a repeat call with the same values
  * does not re-issue any write.
  *

@@ -27,12 +27,13 @@ export interface StreamAllContentItemsOptions {
  * never-fetched alike — for the Links report sheet.
  *
  * Deliberately bypasses `viewer_pages`/`listPages`: both are built on a
- * `scraped = 1 AND NOT is_skipped` filter (the "受容済みギャップ" in
- * ARCHITECTURE.md — bulk-listing skipped/never-fetched pages is
- * structurally unsupported there), but the Links sheet's whole purpose is
- * showing skip reasons and redirect chains for pages that never got a
- * `page_meta` row. Reads `content_items` directly instead, so no read
- * model dependency and no `scraped`/`is_skipped` filtering.
+ * `scraped = 1 AND NOT is_skipped` filter (ARCHITECTURE.md's
+ * "`listPages`などの一覧は、`scraped = 1`のページだけを返す" — bulk-listing
+ * skipped/never-fetched pages is structurally unsupported there), but the
+ * Links sheet's whole purpose is showing skip reasons and redirect chains
+ * for pages that never got a `page_meta` row. Reads `content_items` directly
+ * instead, so no read model dependency and no `scraped`/`is_skipped`
+ * filtering.
  *
  * Chunking is plain `content_items.id` keyset pagination — safe because
  * this is a 1:1 projection (one output row per `content_items` row), unlike

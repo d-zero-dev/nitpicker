@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Benchmarks `/api/pages`'s `viewer_pages` read-model fast path (issue
- * #106) on a synthetic archive with hundreds of thousands of content
- * records — no real customer archive is ever read or referenced.
+ * Benchmarks `/api/pages`'s `viewer_pages` read-model fast path on a
+ * synthetic archive with hundreds of thousands of content records — no real
+ * customer archive is ever read or referenced.
  *
  * Records:
  *
@@ -13,15 +13,13 @@
  *   - `EXPLAIN QUERY PLAN` for each combination's id-resolution query
  *
  * "Cold" here means "SQLite page cache empty for this DB file", not an OS
- * page-cache flush — the same convention this repo's other perf notes use
- * (see CLAUDE.md's `getSummary` cache note). Reused across a real HTTP
- * server process, request 2+ for a given shape is what "warm" means for
- * viewer users.
+ * page-cache flush. Reused across a real HTTP server process, request 2+ for
+ * a given shape is what "warm" means for viewer users.
  *
  * Seeds through the real write path (`Archive.setPage`, same as a live
  * crawl) rather than raw `INSERT`s against a hand-picked table shape — the
  * writer moved to the 0.13 `content_items`/`page_meta` entity tables
- * (issue #196, 2026-07-16) and there is no `pages` table in a fresh archive
+ * (2026-07-16) and there is no `pages` table in a fresh archive
  * to seed directly. This is slower to seed than a raw bulk `INSERT` but
  * guarantees the synthetic archive matches what `buildViewerReadModel`
  * actually reads from in production.

@@ -22,7 +22,10 @@ export { computeIsolatedClusters } from './compute-isolated-clusters.js';
 export { computeStylesheetFileNames } from './compute-stylesheet-file-names.js';
 export { classifyContentType, CONTENT_TYPE_CATEGORIES } from './classify-content-type.js';
 export { CONTENT_TYPE_RULES } from './content-type-rules.js';
-export type { ContentTypeRule, MimeMatcher } from './content-type-rules.js';
+export type {
+	ContentTypeRule,
+	MimeMatcher,
+} from '@nitpicker/archive/populate-ref-tables/types';
 export {
 	IMAGE_SCAN_OUTCOMES,
 	imageScanCodeToOutcome,

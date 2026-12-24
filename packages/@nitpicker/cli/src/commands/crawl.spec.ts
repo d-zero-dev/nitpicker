@@ -23,7 +23,7 @@ const mockAssertPuppeteerSharedWithBeholder = vi.fn();
 
 vi.mock('@nitpicker/crawler', async () => {
 	// `PendingUrlsRemainError` is used with `instanceof` in `crawl.ts`'s
-	// catch block (issue #350) — a plain `class extends Error` with no
+	// catch block — a plain `class extends Error` with no
 	// crawler-internal dependencies, so pulling the REAL class through
 	// `importActual` (rather than re-declaring a look-alike here) keeps
 	// that check meaningful without dragging in anything heavy.
@@ -415,7 +415,7 @@ describe('startCrawl', () => {
 		expect(process.listenerCount('SIGINT')).toBe(before);
 	});
 
-	it('initializedCallback 発火後に CrawlerOrchestrator.crawling 自体が失敗しても、シグナルリスナーが蓄積せず display も fail() で解放される（issue #294 code review: crawling()/#setUrlOrder() 自体の失敗はハンドラ登録後に起こり得る）', async () => {
+	it('initializedCallback 発火後に CrawlerOrchestrator.crawling 自体が失敗しても、シグナルリスナーが蓄積せず display も fail() で解放される（crawling()/#setUrlOrder() 自体の失敗はハンドラ登録後に起こり得る）', async () => {
 		const before = process.listenerCount('SIGINT');
 		mockCrawling.mockImplementationOnce(async (_urls, _opts, cb) => {
 			await cb?.({}, { baseUrl: 'https://example.com' });
@@ -440,7 +440,7 @@ describe('startCrawl', () => {
 		);
 	});
 
-	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（issue #350、crash と区別する）', async () => {
+	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（crash と区別する）', async () => {
 		const { PendingUrlsRemainError } = await import('@nitpicker/crawler');
 		mockCrawling.mockRejectedValueOnce(
 			new PendingUrlsRemainError({
@@ -546,7 +546,7 @@ describe('startCrawl', () => {
 		expect(mockRunPostCrawlTaskList).not.toHaveBeenCalled();
 	});
 
-	it('runPostCrawlTaskList が TaskListStepError で reject すると、元の cause を含む CrawlAggregateError になる（dealer のラップ文言を露出しない、issue #294 code review）', async () => {
+	it('runPostCrawlTaskList が TaskListStepError で reject すると、元の cause を含む CrawlAggregateError になる（dealer のラップ文言を露出しない）', async () => {
 		setupFakeOrchestrator();
 		const cause = new Error('disk full');
 		mockRunPostCrawlTaskList.mockRejectedValueOnce(
@@ -586,7 +586,7 @@ describe('startCrawl', () => {
 		}
 	});
 
-	it('write() が失敗しても archive.close() と garbageCollect() が呼ばれ、CrawlAggregateError として原因を保持する（issue #294 code review: post-crawl 失敗も errStack と同じ経路で報告する）', async () => {
+	it('write() が失敗しても archive.close() と garbageCollect() が呼ばれ、CrawlAggregateError として原因を保持する（post-crawl 失敗も errStack と同じ経路で報告する）', async () => {
 		const fake = setupFakeOrchestrator();
 		(fake.write as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
 			new Error('write failed'),
@@ -611,7 +611,7 @@ describe('startCrawl', () => {
 		expect(fake.garbageCollect).toHaveBeenCalledOnce();
 	});
 
-	it('クロール中のページエラーと post-crawl 失敗が両方あっても、両方とも CrawlAggregateError に含める（issue #294 code review: 片方が他方を握り潰さない）', async () => {
+	it('クロール中のページエラーと post-crawl 失敗が両方あっても、両方とも CrawlAggregateError に含める（片方が他方を握り潰さない）', async () => {
 		const fake = setupFakeOrchestrator();
 		simulateCrawlTimeError(new Error('scrape failed'));
 		(fake.write as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
@@ -762,7 +762,7 @@ describe('crawl', () => {
 		);
 	});
 
-	it('--append: createSetupTaskList に verbose を渡し、initializedCallback 内で display 生成より先に finish() する（issue #294）', async () => {
+	it('--append: createSetupTaskList に verbose を渡し、initializedCallback 内で display 生成より先に finish() する', async () => {
 		const { crawl } = await import('./crawl.js');
 		await crawl(
 			['/tmp/existing.nitpicker'],
@@ -785,7 +785,7 @@ describe('crawl', () => {
 		);
 	});
 
-	it('--append: シグナルハンドラは setupTaskList.finish()/taskListDone より前に登録される（issue #294 code review #3 — Ctrl-C 無防備な窓を作らない）', async () => {
+	it('--append: シグナルハンドラは setupTaskList.finish()/taskListDone より前に登録される（Ctrl-C 無防備な窓を作らない）', async () => {
 		const before = process.listenerCount('SIGINT');
 		let listenerCountAtFinish = -1;
 		mockSetupTaskListFinish.mockImplementationOnce(() => {
@@ -801,7 +801,7 @@ describe('crawl', () => {
 		expect(listenerCountAtFinish).toBeGreaterThan(before);
 	});
 
-	it('--append: initializedCallback 発火後に factory 自体が失敗しても、シグナルハンドラは蓄積しない（issue #294 code review: crawling()/#setUrlOrder() 自体の失敗はハンドラ登録後に起こり得る）', async () => {
+	it('--append: initializedCallback 発火後に factory 自体が失敗しても、シグナルハンドラは蓄積しない（crawling()/#setUrlOrder() 自体の失敗はハンドラ登録後に起こり得る）', async () => {
 		const before = process.listenerCount('SIGINT');
 		mockAppend.mockImplementationOnce(async (_path, _urls, _opts, cb) => {
 			await cb?.({}, { baseUrl: 'https://example.com' });
@@ -818,7 +818,7 @@ describe('crawl', () => {
 		expect(mockAttachCrawlDisplayFail).toHaveBeenCalledOnce();
 	});
 
-	it('--append: CrawlerOrchestrator.append が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる（issue #294 code review #1）', async () => {
+	it('--append: CrawlerOrchestrator.append が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる', async () => {
 		mockAppend.mockImplementationOnce(() =>
 			Promise.reject(new Error('append setup failed before initializedCallback')),
 		);
@@ -834,7 +834,7 @@ describe('crawl', () => {
 		expect(mockSetupTaskListFail).toHaveBeenCalledOnce();
 	});
 
-	it('--append --silent: setup 用 TaskList を作らない（issue #294）', async () => {
+	it('--append --silent: setup 用 TaskList を作らない', async () => {
 		const { crawl } = await import('./crawl.js');
 		await crawl(
 			['/tmp/existing.nitpicker'],
@@ -953,7 +953,7 @@ describe('crawl', () => {
 		expect(mockRunPostCrawlTaskList).toHaveBeenCalledWith(fake, expect.any(Object));
 	});
 
-	it('--retry-failed: CrawlerOrchestrator.retryFailed が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる（issue #294 code review #1）', async () => {
+	it('--retry-failed: CrawlerOrchestrator.retryFailed が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる', async () => {
 		mockRetryFailed.mockImplementationOnce(() =>
 			Promise.reject(new Error('retry-failed setup failed before initializedCallback')),
 		);
@@ -1075,7 +1075,7 @@ describe('crawl', () => {
 		);
 	});
 
-	it('--resume: CrawlerOrchestrator.resume が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる（issue #294 code review #1）', async () => {
+	it('--resume: CrawlerOrchestrator.resume が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる', async () => {
 		mockResume.mockImplementationOnce(() =>
 			Promise.reject(new Error('resume setup failed before initializedCallback')),
 		);
@@ -1106,7 +1106,7 @@ describe('crawl', () => {
 		expect(fake.archive.close).toHaveBeenCalledOnce();
 	});
 
-	it('--resume 経由で write() が失敗しても archive.close() が呼ばれ、CrawlAggregateError として Fatal 終了する（issue #294 code review: post-crawl 失敗も errStack と同じ経路で報告する）', async () => {
+	it('--resume 経由で write() が失敗しても archive.close() が呼ばれ、CrawlAggregateError として Fatal 終了する（post-crawl 失敗も errStack と同じ経路で報告する）', async () => {
 		const fake = setupFakeOrchestrator();
 		(fake.write as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
 			new Error('write failed'),
@@ -1279,8 +1279,8 @@ describe('crawl', () => {
 				bytes: Buffer.from('https://example.com/hidden\n'),
 				invalidLineCount: 0,
 			},
-			// 6th arg: setup-phase progress callbacks (issue #294), from the
-			// mocked `createSetupTaskList`.
+			// 6th arg: setup-phase progress callbacks, from the mocked
+			// `createSetupTaskList`.
 			mockSetupProgress,
 		);
 		// And the CLI actually hashed the bytes it read — not the path,
@@ -1294,7 +1294,7 @@ describe('crawl', () => {
 		expect(mockRunPostCrawlTaskList).toHaveBeenCalledWith(fake, expect.any(Object));
 	});
 
-	it('--inventory: CrawlerOrchestrator.inventory が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる（issue #294 code review #1）', async () => {
+	it('--inventory: CrawlerOrchestrator.inventory が initializedCallback 前に throw したら setupTaskList.fail() が呼ばれる', async () => {
 		mockReadFile.mockResolvedValueOnce(Buffer.from('https://example.com/hidden\n'));
 		mockInventory.mockImplementationOnce(() =>
 			Promise.reject(new Error('inventory setup failed before initializedCallback')),
@@ -1317,7 +1317,7 @@ describe('crawl', () => {
 		).rejects.toThrow('No URLs found in inventory file: /tmp/empty.txt');
 	});
 
-	it('--inventory に無効な URL が含まれる場合、警告して除外し、有効な URL のみで続行する（issue #99）', async () => {
+	it('--inventory に無効な URL が含まれる場合、警告して除外し、有効な URL のみで続行する', async () => {
 		mockReadFile.mockResolvedValueOnce(
 			Buffer.from('https://example.com/ok\nnot-a-url\n'),
 		);
@@ -1694,7 +1694,7 @@ describe('crawl', () => {
 		);
 	});
 
-	it('assertChromeIsInstalled の前に "Checking browser" タスクリストを構築する（issue #294）', async () => {
+	it('assertChromeIsInstalled の前に "Checking browser" タスクリストを構築する', async () => {
 		const { crawl } = await import('./crawl.js');
 		await crawl(['https://example.com'], createFlags());
 
@@ -1704,7 +1704,7 @@ describe('crawl', () => {
 		);
 	});
 
-	it('--silent のときは "Checking browser" タスクリストを構築しない（issue #294）', async () => {
+	it('--silent のときは "Checking browser" タスクリストを構築しない', async () => {
 		const { crawl } = await import('./crawl.js');
 		await crawl(['https://example.com'], createFlags({ silent: true }));
 

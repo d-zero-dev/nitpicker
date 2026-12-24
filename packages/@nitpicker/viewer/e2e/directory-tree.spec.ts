@@ -30,9 +30,9 @@ function treeRow(page: Page, name: string) {
 }
 
 /**
- * Covers #156's acceptance criteria against the dedicated directory-tree
- * fixture (see `generate-directory-tree-fixture.mjs` — its `viewer_directory_*`
- * read model is built explicitly, unlike the shared `generate-fixture.mjs`
+ * Covers the directory tree against its dedicated fixture (see
+ * `generate-directory-tree-fixture.mjs` — its `viewer_directory_*` read
+ * model is built explicitly, unlike the shared `generate-fixture.mjs`
  * fixture used by `viewer.spec.ts`).
  *
  * Fixture layout (see the generator for the full rationale):

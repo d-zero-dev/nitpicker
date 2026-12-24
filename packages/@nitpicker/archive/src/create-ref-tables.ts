@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 
 /**
- * Creates the 10 dictionary tables of the 0.13 format (issue #190) and their index.
+ * Creates the 10 dictionary tables of the 0.13 format and their index.
  *
  * These are the ref / header dictionary tables that form the durable
  * write-model of the 0.13 format: `url_refs`, `content_type_refs`,
@@ -17,20 +17,19 @@ import type { Knex } from 'knex';
  * break the 0.13 population step, which relies on the exact UNIQUE
  * constraints and CHECK clauses declared here.
  *
- * Hash columns store 32-byte BLAKE3 as `BLOB`, matching `page_html_blobs.hash`.
- * `blob_refs` intentionally uses a regular integer rowid PK (unlike
- * `page_html_blobs`) because `image_items.src_blob_id` (added in 0.13)
- * needs a plain integer FK and auto-increment is incompatible with WITHOUT
- * ROWID; `UNIQUE(hash)` still enforces content-addressable dedup.
+ * Hash columns store a 32-byte SHA-256 as `BLOB`, matching
+ * `page_html_blobs.hash`. `blob_refs` intentionally uses a regular integer
+ * rowid PK (unlike `page_html_blobs`) because `image_items.src_blob_id` (added
+ * in 0.13) needs a plain integer FK and auto-increment is incompatible with
+ * WITHOUT ROWID; `UNIQUE(hash)` still enforces content-addressable dedup.
  *
  * `header_set_entries` is WITHOUT ROWID because the composite PK
  * `(header_set_id, name_id, occurrence)` is the natural clustering key and
  * every column is small — the same reasoning as `page_html_blobs`.
  *
- * `header_sets.raw_json_hash` is a temporary column used only by the
- * legacy-to-0.13 population step for lookups against the legacy
- * `responseHeaders` JSON; a follow-up cleanup migration is expected to
- * drop it.
+ * `header_sets.raw_json_hash` identifies a raw `responseHeaders` JSON string.
+ * The legacy-to-0.13 population step looks rows up by it, and the write path
+ * uses it to reuse the row of a JSON string that is already stored.
  * @param instance - The Knex query builder instance connected to the database.
  */
 export async function createRefTables(instance: Knex): Promise<void> {
@@ -38,8 +37,8 @@ export async function createRefTables(instance: Knex): Promise<void> {
 	// host / port / path / query_hash / fragment are pre-decomposed columns
 	// filled by the 0.13 population step so filters like
 	// "same-host resources" avoid re-parsing the URL string per row.
-	// `query_hash` is BLAKE3 of the raw query string — storing query strings
-	// inline would defeat dedup on tracker URLs.
+	// `query_hash` is the SHA-256 of the raw query string — storing query
+	// strings inline would defeat dedup on tracker URLs.
 	await instance.raw(`
 		CREATE TABLE url_refs (
 			id         INTEGER PRIMARY KEY,
@@ -79,7 +78,7 @@ export async function createRefTables(instance: Knex): Promise<void> {
 	`);
 
 	// Large JSON payload dictionary. Covers `pages.meta_extras`. `hash` is
-	// BLAKE3 of the pre-compression JSON bytes; `codec` records whether
+	// SHA-256 of the pre-compression JSON bytes; `codec` records whether
 	// `json_text` is zstd-compressed. Sizes are stored so consumers can
 	// estimate savings without decompressing.
 	await instance.raw(`
@@ -133,19 +132,15 @@ export async function createRefTables(instance: Knex): Promise<void> {
 		)
 	`);
 
-	// `raw_json_hash` is BLAKE3 of the raw `responseHeaders` JSON string
-	// exactly as stored in the old tables — kept only so the 0.13
-	// migration can look up an existing `header_sets.id` without calling
-	// any SQL function (SQLite has no built-in BLAKE3). Scheduled for drop
-	// in a follow-up cleanup migration.
-	// `raw_hash` is BLAKE3 of the sorted `name=value` pairs of every
-	// header (stable + volatile); `stable_hash` is BLAKE3 of the sorted
-	// `name=value` pairs of stable headers only.
-	// Both `raw_json_hash` and `raw_hash` are UNIQUE so a JS-side upsert
-	// can guarantee dedup — duplicate raw JSON strings map to the same
-	// row and same PK.
-	// `idx_header_sets_stable` accelerates the "how many pages share this
-	// stable header profile" lookup that 0.13 readers use.
+	// `raw_json_hash` is the SHA-256 of the raw `responseHeaders` JSON string,
+	// computed in JS because SQLite has no built-in SHA-256. The 0.13 migration and
+	// the write path look up an existing `header_sets.id` by it. `raw_hash` is the
+	// SHA-256 of the sorted `name=value` pairs of every header (stable + volatile);
+	// `stable_hash` is the SHA-256 of the sorted `name=value` pairs of stable
+	// headers only. Both `raw_json_hash` and `raw_hash` are UNIQUE so a JS-side
+	// upsert can guarantee dedup — duplicate raw JSON strings map to the same row
+	// and same PK. `idx_header_sets_stable` accelerates the "how many pages share
+	// this stable header profile" lookup that 0.13 readers use.
 	await instance.raw(`
 		CREATE TABLE header_sets (
 			id                 INTEGER PRIMARY KEY,

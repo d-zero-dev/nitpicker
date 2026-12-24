@@ -13,7 +13,7 @@ const LOOKUP_CHUNK_SIZE = 500;
 
 /**
  * Batch-resolves `json_refs.id` for a set of raw `meta_extras` JSON
- * strings (issue #193).
+ * strings.
  *
  * The lookup goes through `json_refs.hash`, the SHA-256 hash of the raw
  * JSON string stored by `populateJsonRefs` (see

@@ -43,7 +43,7 @@ import { redactRequestHeaders } from './utils/object/redact-request-headers.js';
  * archive files (`.nitpicker`).
  *
  * An Archive wraps a SQLite database into a tar archive. HTML bodies live
- * inside the same DB as zstd-compressed BLOBs (see #75), so `db.sqlite` is
+ * inside the same DB as zstd-compressed BLOBs, so `db.sqlite` is
  * normally the tar's only entry — but it is not the only entry the format
  * allows: {@link Archive.saveInventorySourceList} (a saved `--inventory`
  * source list) adds plain files alongside it. It extends
@@ -552,10 +552,9 @@ export default class Archive extends ArchiveAccessor {
 	 * path under tmpDir.
 	 *
 	 * No entry is ever removed here — same accepted gap as `page_html_blobs`
-	 * (a future #23 GC pass will sweep unreachable hashes across both). A
-	 * source list that differs byte-for-byte on every run (e.g. a
-	 * regenerated doc-root export with fresh timestamps) adds one entry per
-	 * run with no pruning of superseded ones.
+	 * (nothing removes unreachable hashes from either). A source list that differs
+	 * byte-for-byte on every run (e.g. a regenerated doc-root export with fresh
+	 * timestamps) adds one entry per run with no pruning of superseded ones.
 	 * @param sha256 - Lower-case hex SHA-256 digest of `bytes` (used as the file name).
 	 * @param bytes - The exact bytes of the source list file, written verbatim.
 	 */
@@ -594,7 +593,7 @@ export default class Archive extends ArchiveAccessor {
 	 * @param source - Provenance label for new rows. `undefined` leaves the DB DEFAULT (`'crawled'`).
 	 * @param recursive - The crawl session's `recursive` option, forwarded so
 	 *   `is_metadata_only` on any newly-discovered anchor is computed
-	 *   correctly (#369). Defaults to `true` (never persist an anchor as
+	 *   correctly. Defaults to `true` (never persist an anchor as
 	 *   metadata-only) since an external page's `anchorList` is always
 	 *   empty — this only matters for callers that pass one anyway.
 	 * @example
@@ -616,7 +615,7 @@ export default class Archive extends ArchiveAccessor {
 	 *   computing it from the HTML instead.
 	 * @param recursive - The crawl session's `recursive` option, forwarded so
 	 *   any anchor discovered on this page gets the correct
-	 *   `is_metadata_only` value (#369). Defaults to `true` (never persist
+	 *   `is_metadata_only` value. Defaults to `true` (never persist
 	 *   an anchor as metadata-only) for callers that do not track the
 	 *   option.
 	 * @returns The database ID of the stored page.
@@ -643,7 +642,7 @@ export default class Archive extends ArchiveAccessor {
 	 * Records a redirect edge without re-storing the destination's content.
 	 *
 	 * The crawler calls this (instead of {@link setPage}) when a URL redirects to
-	 * a destination that has already been rendered (#73): only the source →
+	 * a destination that has already been rendered: only the source →
 	 * destination edge is written, leaving the destination's stored title / meta /
 	 * anchors / images untouched.
 	 * @param pageInfo - The HEAD-resolved page data carrying the redirect chain.
@@ -724,11 +723,11 @@ export default class Archive extends ArchiveAccessor {
 	 * @param options - Optional write settings.
 	 * @param options.onTarProgress - Called as archive bytes are written
 	 *   during the tar step, with the bytes written so far and the estimated
-	 *   total (issue #294: tarring a large archive takes minutes, and
+	 *   total (tarring a large archive takes minutes, and
 	 *   without this the CLI shows nothing until `write` returns). Omit for
 	 *   a silent write (the default).
 	 * @param options.onStep - Called once at the start of each of this
-	 *   method's four steps (issue #294): `checkpoint` (WAL fold-back —
+	 *   method's four steps: `checkpoint` (WAL fold-back —
 	 *   single synchronous PRAGMA, no countable progress) and `remove`
 	 *   (deleting the tarred-away tmpDir) have no progress signal of their
 	 *   own, so without this a large archive's write looks frozen between
@@ -836,21 +835,20 @@ export default class Archive extends ArchiveAccessor {
 	 * second, writable connection to a `tmpDir` the caller's own process
 	 * already owns and extracted itself. The one production caller is the
 	 * viewer-read-model worker thread (`@nitpicker/query`'s
-	 * `viewer-read-model-worker-entry.ts`, issue #294): the parent thread
-	 * holds the archive via `Archive.open` (lock included — worker threads
-	 * share the parent's PID, so the PID-based `acquireArchiveLock` guard
-	 * stays valid), sits idle awaiting the worker, and re-tars the tmpDir
-	 * afterward. What this hatch must NEVER target is a live/interrupted
-	 * crawl tmpDir owned by a *different* process (the stub-mode
-	 * `ArchiveManager.open` path attaches to exactly such directories, and
-	 * must stay read-only): writable connects run the self-healing
-	 * migrations, and mutating a directory out from under its owner is how
-	 * archives corrupt. A read-only open (`Archive.openCached`/
+	 * `viewer-read-model-worker-entry.ts`): the parent thread holds the archive
+	 * via `Archive.open` (lock included — worker threads share the parent's PID,
+	 * so the PID-based `acquireArchiveLock` guard stays valid), sits idle awaiting
+	 * the worker, and re-tars the tmpDir afterward. What this hatch must NEVER
+	 * target is a live/interrupted crawl tmpDir owned by a *different* process
+	 * (the stub-mode `ArchiveManager.open` path attaches to exactly such
+	 * directories, and must stay read-only): writable connects run the
+	 * self-healing migrations, and mutating a directory out from under its owner
+	 * is how archives corrupt. A read-only open (`Archive.openCached`/
 	 * `ArchiveManager.open`) must never take this path itself — blocking or
-	 * writing during what must be a read-only open is forbidden (issue
-	 * #177). Any new caller is responsible for its own coordination with
-	 * the tmpDir's owner (see `acquireArchiveLock` for the cross-process
-	 * case) — this method does not acquire any lock itself.
+	 * writing during what must be a read-only open is forbidden. Any new caller is
+	 * responsible for its own coordination with the tmpDir's owner (see
+	 * `acquireArchiveLock` for the cross-process case) — this method does not
+	 * acquire any lock itself.
 	 * @param tmpDir - The path to the temporary directory containing the database.
 	 * @param options - Connection options.
 	 * @param options.readOnly - Defaults to `true`. Pass `false` to obtain a
@@ -905,13 +903,12 @@ export default class Archive extends ArchiveAccessor {
 	 * @param filePath - Absolute path to the `.nitpicker` file.
 	 * @param onExtractProgress - Forwarded to {@link extractArchiveToCache} —
 	 *   see that function's docs for the cache-hit/miss contract.
-	 * @param onLog - Forwarded to the cache-miss migration pass (issue #294)
-	 *   — a legacy archive's self-healing schema migrations otherwise fall
-	 *   back to a bare `console.error`, which can print mid-redraw of a
-	 *   caller's `Lanes`/`TaskList` display. Omit for that fallback
-	 *   (existing callers — the viewer, MCP, query CLI — do not pass this;
-	 *   only callers driving a `TaskList` row for the extraction, like
-	 *   `concat`/`split`, need to).
+	 * @param onLog - Forwarded to the cache-miss migration pass — a legacy
+	 *   archive's self-healing schema migrations otherwise fall back to a bare
+	 *   `console.error`, which can print mid-redraw of a caller's
+	 *   `Lanes`/`TaskList` display. Omit for that fallback (existing callers —
+	 *   the viewer, MCP, query CLI — do not pass this; only callers driving a
+	 *   `TaskList` row for the extraction, like `concat`/`split`, need to).
 	 * @returns A read-only {@link ArchiveAccessor} backed by the cache directory.
 	 * @example
 	 * ```ts
@@ -973,16 +970,24 @@ export default class Archive extends ArchiveAccessor {
 	/**
 	 * Opens an existing archive file (`.nitpicker`) by extracting it to a temporary directory.
 	 * @param options - Options including the file path, optional working directory,
-	 *                  and whether to extract non-db tar entries.
+	 *                  whether to extract non-db tar entries, and whether to
+	 *                  invalidate the viewer read model.
 	 * @returns An Archive instance with the extracted data loaded.
 	 */
 	static async open(options: ArchiveOptions & ArchiveOpenOptions) {
-		const { filePath, openPluginData, onExtractProgress, onLog } = options;
+		const {
+			filePath,
+			openPluginData,
+			invalidateViewerReadModel,
+			onExtractProgress,
+			onLog,
+		} = options;
 		const cwd = options.cwd ?? process.cwd();
 		log('Open: %O', {
 			filePath,
 			cwd,
 			openPluginData,
+			invalidateViewerReadModel,
 		});
 		// Read the tar's actual top-level directory name instead of deriving
 		// it from the outer file's basename. `.nitpicker` files are plain
@@ -1011,7 +1016,11 @@ export default class Archive extends ArchiveAccessor {
 			const extractedDir = path.resolve(cwd, innerDirName);
 			log('Move directory: %s to %s', extractedDir, tmpDir);
 			await rename(extractedDir, tmpDir, true);
-			return await Archive.#init(filePath, tmpDir, releaseLock, onLog);
+			const archive = await Archive.#init(filePath, tmpDir, releaseLock, onLog);
+			if (invalidateViewerReadModel) {
+				await archive.#db.invalidateViewerReadModel();
+			}
+			return archive;
 		} catch (error) {
 			await releaseLock();
 			throw error;
@@ -1020,6 +1029,10 @@ export default class Archive extends ArchiveAccessor {
 	/**
 	 * Resumes an archive from an existing temporary directory
 	 * (e.g., after an interrupted crawl session).
+	 *
+	 * Always invalidates the viewer read model, as
+	 * {@link ArchiveOpenOptions.invalidateViewerReadModel} does: resuming means
+	 * that the session goes on to change the crawl data.
 	 * @param targetPath - The path to the temporary directory to resume from.
 	 * @param onLog - Forwarded to {@link Database.connect} — see
 	 *   {@link ArchiveOpenOptions.onLog}'s docs (this writable reconnect
@@ -1034,6 +1047,7 @@ export default class Archive extends ArchiveAccessor {
 			const releaseLock = await acquireArchiveLock(tmpDir);
 			try {
 				const db = await Archive.#connectDB(tmpDir, { onLog });
+				await db.invalidateViewerReadModel();
 				const name =
 					(await db.getName()) ||
 					path.basename(targetPath).replace(Archive.TMP_DIR_PREFIX, '');
@@ -1143,7 +1157,7 @@ export default class Archive extends ArchiveAccessor {
 	 * @param options - Optional close settings. `timeoutMs` is accepted for
 	 *   compatibility with {@link ArchiveAccessor.close}'s signature (forwarded
 	 *   to the base `super.close()` call below); the rest are progress
-	 *   callbacks (issue #294) forwarded to {@link write} when this call ends
+	 *   callbacks forwarded to {@link write} when this call ends
 	 *   up taking the recovery-write branch (the archive file doesn't exist
 	 *   yet).
 	 * @param options.timeoutMs - See {@link ArchiveAccessor.close}.
@@ -1206,22 +1220,36 @@ type ArchiveOpenOptions = {
 	 */
 	openPluginData?: boolean;
 	/**
+	 * When `true`, the viewer read model is marked as not built before this
+	 * call returns. Only the opened copy changes; the `.nitpicker` file keeps
+	 * its read model until {@link Archive.write} replaces it.
+	 *
+	 * Every caller that goes on to change the crawl data (`append`,
+	 * `inventory`, `recrawl`, `retryFailed`) MUST pass `true`. The read model
+	 * holds aggregates of the data as it was before, and its readers check only
+	 * the schema version, so a viewer opened on the working directory would
+	 * keep showing the previous crawl.
+	 *
+	 * The default is `false`, because the other callers need the read model:
+	 * `viewer-build` compares its schema version to decide what to rebuild, and
+	 * callers that only read want its speed.
+	 */
+	invalidateViewerReadModel?: boolean;
+	/**
 	 * Called as archive bytes are consumed during the initial tar
 	 * extraction, with the bytes read so far and the archive's total size
-	 * (issue #294: a large archive takes minutes to extract, and without
-	 * this the CLI shows nothing at all until `open` returns). Byte
-	 * granularity is the read-stream chunk size — throttle in the callback
-	 * for coarser display updates. Omit for a silent extraction (the
-	 * default).
+	 * (a large archive takes minutes to extract, and without this the CLI shows
+	 * nothing at all until `open` returns). Byte granularity is the read-stream
+	 * chunk size — throttle in the callback for coarser display updates. Omit for a
+	 * silent extraction (the default).
 	 */
 	onExtractProgress?: (readBytes: number, totalBytes: number) => void;
 	/**
 	 * Called instead of `console.error` for self-healing schema migration
-	 * notices that fire while opening a legacy archive (issue #294) —
-	 * forwarded to {@link Database.connect}'s `onLog`. Without this, a
-	 * migration notice can print mid-redraw of a caller's `Lanes`/`TaskList`
-	 * display, corrupting its cursor tracking. Omit to fall back to
-	 * `console.error` (the pre-#294 behavior).
+	 * notices that fire while opening a legacy archive — forwarded to
+	 * {@link Database.connect}'s `onLog`. Without this, a migration notice can
+	 * print mid-redraw of a caller's `Lanes`/`TaskList` display, corrupting its
+	 * cursor tracking. Omit to fall back to `console.error`.
 	 */
 	onLog?: (message: string) => void;
 };

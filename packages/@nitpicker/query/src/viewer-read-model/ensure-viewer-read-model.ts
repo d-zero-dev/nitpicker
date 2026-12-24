@@ -8,7 +8,7 @@ import { VIEWER_READ_MODEL_SCHEMA_VERSION } from './viewer-read-model-schema-ver
 /**
  * Builds the viewer read model if it is missing or stale (schema version
  * mismatch), otherwise does nothing. The idempotent entry point used by the
- * crawl-completion build hook (issue #112) and any other on-demand caller
+ * crawl-completion build hook and any other on-demand caller
  * that just wants "make sure this is current."
  *
  * When the read model is already current, this function returns without

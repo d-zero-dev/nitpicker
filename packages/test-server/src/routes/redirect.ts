@@ -29,8 +29,9 @@ export function redirectRoutes(app: Hono, portRef: PortRef) {
 	);
 
 	// Many-to-one redirect convergence: three distinct legacy URLs all 301 to a
-	// single canonical destination. Used to verify #73 — the destination is
-	// rendered only once and the remaining sources record a redirect edge only.
+	// single canonical destination. Used to verify redirect convergence — the
+	// destination is rendered only once and the remaining sources record a redirect
+	// edge only.
 	app.get('/converge/', (c) =>
 		c.html(
 			'<!doctype html><html lang="en"><head><title>Converge Top</title></head><body>' +
@@ -54,7 +55,7 @@ export function redirectRoutes(app: Hono, portRef: PortRef) {
 	);
 
 	// Query-distinguished pages that do NOT redirect: two URLs share a path but
-	// differ only by query string. The redirect-convergence dedup (#73) must keep
+	// differ only by query string. The redirect-convergence dedup must keep
 	// them distinct (the dedup key must not collapse them), so both are rendered.
 	// Non-numeric query values are used so the predicted-pagination heuristic does
 	// not speculatively fetch extra pages and muddy the assertion.
@@ -78,9 +79,9 @@ export function redirectRoutes(app: Hono, portRef: PortRef) {
 
 	// HEAD and GET resolve to DIFFERENT destinations: the HEAD pre-flight lands on
 	// /diverge/head-dest, but the browser (GET) follows to /diverge/browser-dest.
-	// The redirect-dedup must claim the destination the browser actually rendered
-	// (#73), not the HEAD guess — otherwise a sibling source is short-circuited to
-	// an edge pointing at the never-rendered /diverge/head-dest phantom row.
+	// The redirect-dedup must claim the destination the browser actually rendered,
+	// not the HEAD guess — otherwise a sibling source is short-circuited to an edge
+	// pointing at the never-rendered /diverge/head-dest phantom row.
 	app.get('/diverge/', (c) =>
 		c.html(
 			'<!doctype html><html lang="en"><head><title>Diverge Top</title></head><body>' +
@@ -112,7 +113,7 @@ export function redirectRoutes(app: Hono, portRef: PortRef) {
 	);
 
 	// A metadata-only (external) redirect source must NOT overwrite an
-	// already-rendered internal destination with its thin title-GET result (#73).
+	// already-rendered internal destination with its thin title-GET result.
 	// The external link is placed ON the canonical page itself, so the canonical is
 	// always rendered (and claimed) before the external source is discovered — the
 	// destination is never re-rendered afterwards, so a clobber would be permanent.

@@ -44,7 +44,7 @@ const DEFAULT_LIMIT = 100;
  *   large archive (see ARCHITECTURE.md's fast-path invariant) and would
  *   give no signal that re-running `viewer-build` would fix it.
  * - `listPages` (the live, offset-only, write-model path) in stub mode
- *   only (a live crawl, where the read model cannot exist yet). Its
+ *   only (a crawl in progress, which has no current read model). Its
  *   `directory` is `applyUrlDirectoryFilter`'s, which also keeps the
  *   directory's own page (`/blog`) and accepts a full URL — a superset of
  *   the fast path's `path_sort_key` range, kept rather than aligned because
@@ -139,10 +139,9 @@ export function registerPagesRoute(app: Hono, context: ArchiveContext): void {
 			sortOrder: toPageSortOrder(q.sortOrder),
 			limit,
 			offset,
-			// Issue #294: a cold connection's first `sortBy: 'url'` (the
-			// default) request lazily builds the URL natural-sort TEMP
-			// table, which can take a while on a large archive with no
-			// other signal it isn't hung.
+			// A cold connection's first `sortBy: 'url'` (the default) request lazily
+			// builds the URL natural-sort TEMP table, which can take a while on a large
+			// archive with no other signal it isn't hung.
 			// oxlint-disable-next-line no-console
 			onSortProgress: (message) => console.error(message),
 		};

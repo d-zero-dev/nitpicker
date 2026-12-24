@@ -5,8 +5,7 @@ import type { ViewerReadModelBuildPhase } from '@nitpicker/query';
  * announce via `onPhase`, unconditionally and always in this order (see
  * `build-viewer-read-model.ts`'s source — no branches gate which phases
  * fire). Single source of truth for the row order
- * `appendViewerReadModelPhaseRows` pre-builds when a full rebuild runs
- * (issue #294).
+ * `appendViewerReadModelPhaseRows` pre-builds when a full rebuild runs.
  */
 export const VIEWER_READ_MODEL_FULL_BUILD_PHASES: readonly ViewerReadModelBuildPhase[] = [
 	'backfillingBodyHash',

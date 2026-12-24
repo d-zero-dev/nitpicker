@@ -48,7 +48,7 @@ interface ActiveRow<T> {
 /**
  * Appends one `@d-zero/dealer` `TaskList` row per entry in `phases` to
  * `pipeline`, each row settling in step with a single underlying
- * `runBuild(...)` call's `onPhase` progression (issue #294) — a full
+ * `runBuild(...)` call's `onPhase` progression — a full
  * expansion of `buildViewerReadModel`'s internal phases into individual
  * rows, rather than one row whose message is swapped via `ctx.progress()`
  * on each phase change.

@@ -51,7 +51,7 @@ const SECTION_END = /^(?:## |🤖)/;
 const BULLET = /^(?:[-*+]|\d+\.) /;
 const CONTINUATION = /^\s+\S/;
 const FENCE = /^\s*(?:```|~~~)/;
-// 行末の空白を除いてから照合する（空白を正規表現で読み飛ばすと、手前の .+ と取り合って遅くなる）
+// 行末の空白を除いてから照合する（空白も正規表現で読み飛ばすと、直前の`.+`とのバックトラックで遅くなる）
 const MARKED_LAST_LINE = /(?:Filed as #\d+\.?|Not filed: .+)$/;
 const MARKER = /^(?:Filed as #\d+|Not filed: \S.*)$/;
 const NONE = /^(?:None\.?|なし。?)$/;
@@ -102,7 +102,8 @@ function prNumberOf(prArg) {
 	if (!match) {
 		throw new Error(`"${prArg}" is not a PR number or a PR URL`);
 	}
-	// URL の PR が別のリポジトリなら止める。以降の gh は今のリポジトリに対して動き、同じ番号の別の PR を扱ってしまう
+	// 別のリポジトリのPRのURLなら、エラーにする。この後のghは現在のリポジトリを対象にするので、
+	// 同じ番号の、別のPRを処理してしまう。
 	if (match[1] !== undefined) {
 		const current = JSON.parse(
 			gh(['repo', 'view', '--json', 'nameWithOwner']),

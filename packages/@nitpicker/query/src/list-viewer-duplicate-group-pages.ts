@@ -88,7 +88,7 @@ async function readDuplicateGroupPagesWindow(
  * Lists one duplicate group's COMPLETE member-page URL set from
  * `viewer_duplicate_group_pages` — the read-model-backed, cursor-paginated
  * counterpart `listViewerDuplicateGroups`'s inline `pages` sample defers to
- * once `count > pages.length` (issue #115).
+ * once `count > pages.length`.
  *
  * The initial read (no `cursor`), the forward keyset read, the backward
  * keyset read, and the direct-`offset` read are four separate code paths,

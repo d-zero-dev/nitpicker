@@ -119,11 +119,11 @@ function applyErrorKindsOptions(
  * never written during the viewer session, so a cached snapshot stays
  * valid until the archive itself changes (a new `archiveId`).
  *
- * **Stub-mode bypass**: same rationale as `getCachedSummary` — a stub's
- * `tmpDir` can be the same directory a prior, already-completed crawl built
- * a `viewer_error_kind_*` read model into (`crawl --resume` / `--append` /
- * `--retry-failed` reopen that tmpDir as a stub while adding pages), and
- * `isViewerReadModelCurrent` only checks the schema version, not recency.
+ * **Stub-mode bypass**: same rationale as `getCachedSummary` — the result
+ * must not be cached while a crawl keeps adding rows, and a stub that an
+ * older version of the crawler left behind can still hold the previous
+ * crawl's `viewer_error_kind_*` tables, which `isViewerReadModelCurrent`
+ * (a schema version check) would take for current.
  * Recomputing every request via `getErrorKinds` directly (never
  * `getErrorKindsFastPath`, and with the caller's real `options` — no cached
  * snapshot to slice) keeps the Connection Failures view live during an

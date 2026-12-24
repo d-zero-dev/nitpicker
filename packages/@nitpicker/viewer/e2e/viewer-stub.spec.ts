@@ -59,7 +59,7 @@ test.describe('Nitpicker Viewer (stub mode)', () => {
 		// refuses read-only accessors, and `viewer-build` refuses stub
 		// directories) — `/api/pages/inbound-links` must respond with the
 		// `{ available: false }` marker rather than the route throwing, so
-		// Page Detail itself never 500s here (issue #235).
+		// Page Detail itself never 500s here.
 		await expect(page.getByText('Available once the crawl finishes.')).toBeVisible();
 	});
 
@@ -80,6 +80,22 @@ test.describe('Nitpicker Viewer (stub mode)', () => {
 			page.getByText(
 				'No directory data available. Run `npx @nitpicker/cli viewer-build` to generate it.',
 			),
+		).toBeVisible();
+	});
+
+	test('クロールの完了前は、ディレクトリツリーとテンプレートクラスタが完了時に作成されることを案内する', async ({
+		page,
+	}) => {
+		await page.goto('/directory-tree');
+		await expect(
+			page.getByText(
+				'For a crawl that has not finished, it is generated when the crawl finishes.',
+			),
+		).toBeVisible();
+
+		await page.goto('/template-clusters');
+		await expect(
+			page.getByText('A crawl that has not finished is classified when it finishes.'),
 		).toBeVisible();
 	});
 

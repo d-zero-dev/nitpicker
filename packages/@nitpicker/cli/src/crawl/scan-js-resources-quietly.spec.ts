@@ -16,7 +16,7 @@ describe('scanJsResourcesQuietly', () => {
 		vi.restoreAllMocks();
 	});
 
-	it('delegates to scanJsResourcesForTechnologySignals, wiring onProgress (issue #294)', async () => {
+	it('delegates to scanJsResourcesForTechnologySignals, wiring onProgress', async () => {
 		mockScanJsResourcesForTechnologySignals.mockResolvedValue({
 			candidateCount: 0,
 			scannedCount: 0,
@@ -32,7 +32,7 @@ describe('scanJsResourcesQuietly', () => {
 		});
 	});
 
-	it('reports onProgress updates through the injected callback (issue #294)', async () => {
+	it('reports onProgress updates through the injected callback', async () => {
 		mockScanJsResourcesForTechnologySignals.mockImplementation(
 			(
 				_archive: Archive,
@@ -77,7 +77,7 @@ describe('scanJsResourcesQuietly', () => {
 		await expect(scanJsResourcesQuietly(fakeArchive)).resolves.toBeUndefined();
 	});
 
-	it('reports the completion summary through onProgress, not console.error, when a row is active (issue #294 code review: a bare console.error here corrupted the active TaskList row the same way self-healing migration notices did)', async () => {
+	it('reports the completion summary through onProgress, not console.error, when a row is active (a bare console.error here corrupted the active TaskList row the same way self-healing migration notices did)', async () => {
 		mockScanJsResourcesForTechnologySignals.mockResolvedValue({
 			candidateCount: 3,
 			scannedCount: 3,

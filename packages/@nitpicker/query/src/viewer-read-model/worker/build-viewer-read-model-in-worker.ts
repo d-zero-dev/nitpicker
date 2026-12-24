@@ -5,7 +5,7 @@ import { runViewerReadModelWorkerTask } from './run-viewer-read-model-worker-tas
 
 /**
  * Runs {@link buildViewerReadModel} inside a one-shot worker thread instead
- * of the calling thread (issue #294).
+ * of the calling thread.
  *
  * The knex/libsql driver executes every SQL statement synchronously on the
  * calling thread, so an in-thread build blocks the event loop for the

@@ -37,7 +37,7 @@ const URL_SOURCES: readonly {
 /**
  * Populates `blob_refs` from every `images.src` / `images.currentSrc` /
  * `resources.url` value that is a data URI longer than
- * {@link DATA_URI_URL_REFS_LIMIT} bytes (issue #191).
+ * {@link DATA_URI_URL_REFS_LIMIT} bytes.
  *
  * For each such value:
  *

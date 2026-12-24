@@ -182,7 +182,7 @@ describe('ArchiveManager cache-mode (archive opens go through Archive.openCached
 	});
 });
 
-describe('ArchiveManager cache-mode: a read-only open never builds a viewer read model (issue #177)', () => {
+describe('ArchiveManager cache-mode: a read-only open never builds a viewer read model', () => {
 	// A separate archive (not the shared `archiveFilePath` above) so these
 	// assertions aren't racing an earlier test in this file that already
 	// opened the shared fixture's cache directory.
@@ -262,7 +262,7 @@ describe('ArchiveManager cache-mode: a read-only open never builds a viewer read
 	});
 });
 
-describe('ArchiveManager cache-mode: onExtractProgress (issue #294)', () => {
+describe('ArchiveManager cache-mode: onExtractProgress', () => {
 	// A separate archive so this describe block's cold-miss assertions
 	// aren't racing another describe block's already-cached fixture.
 	const archiveFilePath = path.resolve(workingDir, 'extract-progress.nitpicker');

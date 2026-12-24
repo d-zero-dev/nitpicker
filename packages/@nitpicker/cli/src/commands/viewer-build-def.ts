@@ -3,7 +3,7 @@ import type { CommandDef } from '@d-zero/roar';
 /**
  * Command definition for the `viewer-build` sub-command.
  *
- * Split from `viewer-build.ts` (issue #294) so `cli.ts` can import this
+ * Split from `viewer-build.ts` so `cli.ts` can import this
  * lightweight flag/usage metadata eagerly for every command's `--help`
  * output, while the actual implementation — and everything it pulls in
  * (`@nitpicker/query`'s worker-backed read-model builder) — loads lazily,
@@ -29,7 +29,7 @@ export const commandDef = {
 		},
 		verbose: {
 			type: 'boolean',
-			desc: 'Append each progress/phase line with an ISO 8601 timestamp instead of overwriting a single line — for timing which step of a slow build is the bottleneck (issue #294)',
+			desc: 'Append each progress/phase line with an ISO 8601 timestamp instead of overwriting a single line — for timing which step of a slow build is the bottleneck',
 		},
 	},
 } as const satisfies CommandDef;

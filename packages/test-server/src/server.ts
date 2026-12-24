@@ -79,7 +79,7 @@ export function createApp(portRef: PortRef) {
  * Starts the E2E test server.
  * @param port - The port number to listen on. Defaults to `0`, letting the
  *   OS assign a free port — a fixed port made concurrent worktrees/sessions
- *   running this server collide with `EADDRINUSE` (#162).
+ *   running this server collide with `EADDRINUSE`.
  * @returns A promise that resolves with the HTTP server instance once it is
  *   listening; the resolved server's `.address()` reports the actual port.
  */

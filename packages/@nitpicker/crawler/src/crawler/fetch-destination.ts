@@ -233,9 +233,9 @@ async function _fetchHead(params: FetchHeadParams) {
 		// `trackRedirects` makes follow-redirects populate `res.redirects` with the
 		// chain of followed URLs. Without it that array stays empty and the
 		// pre-flight cannot tell where a URL lands — required for the redirect
-		// chain in `redirectPaths` and for the #73 convergence dedup, which decides
-		// whether a redirect destination was already rendered *before* launching
-		// the browser.
+		// chain in `redirectPaths` and for the redirect convergence dedup, which
+		// decides whether a redirect destination was already rendered *before*
+		// launching the browser.
 		const request: RequestOptions &
 			FollowOptions<RequestOptions> & { trackRedirects: boolean } = {
 			protocol: url.protocol,

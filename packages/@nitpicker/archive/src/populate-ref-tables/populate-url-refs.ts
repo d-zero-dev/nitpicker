@@ -75,7 +75,7 @@ function routeDataUriAwayFromUrlRefs(value: string): boolean {
 
 /**
  * Populates `url_refs` from every URL-shaped column across `pages`,
- * `resources`, and `images` (issue #191).
+ * `resources`, and `images`.
  *
  * Runs two passes per source table:
  *

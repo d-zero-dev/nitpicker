@@ -97,11 +97,11 @@ describe('Append crawl', () => {
 
 	it('appended pages keep their HTML snapshots after write()', async () => {
 		const internalPages = await accessor.getPages('internal-page');
-		// 追記クロールで取得されたページのスナップショットが write() で失われていない
+		// --appendで取得したページのスナップショットが、write()の後も残っている
 		const docsPage = internalPages.find((p) => p.url.pathname === '/scope/docs/');
 		expect(docsPage).toBeDefined();
 		await expect(docsPage!.getHtml()).resolves.toBeTruthy();
-		// 既存（1回目クロール）のスナップショットも維持されている
+		// 1回目のクロールで取得したページのスナップショットも残っている
 		const blogPage = internalPages.find((p) => p.url.pathname === '/scope/blog/');
 		expect(blogPage).toBeDefined();
 		await expect(blogPage!.getHtml()).resolves.toBeTruthy();

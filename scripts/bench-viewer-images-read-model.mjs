@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * Benchmarks `/api/images`'s `viewer_images` read-model fast path (issue
- * #113) on a synthetic archive — no real customer archive is ever read or
- * referenced.
+ * Benchmarks `/api/images`'s `viewer_images` read-model fast path on a
+ * synthetic archive — no real customer archive is ever read or referenced.
  *
  * Records, mirroring `bench-viewer-resources-read-model.mjs`'s Benchmark
  * Contract:

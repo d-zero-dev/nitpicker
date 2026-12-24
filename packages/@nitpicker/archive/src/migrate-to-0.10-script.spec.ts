@@ -17,8 +17,8 @@ const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
 const migrateScript = path.resolve(repoRoot, 'scripts', 'migrate-to-0.10.mjs');
 
 /**
- * Builds a minimal pre-#75 `.nitpicker` archive on disk so the migration
- * script has a realistic input to operate on:
+ * Builds a minimal file-backed (pre-0.10) `.nitpicker` archive on disk so the
+ * migration script has a realistic input to operate on:
  *
  * - One row in `pages` whose `html` column points at `snapshot-html/<id>.html`
  * - A second row sharing the same body (used to assert content-addressable dedup)

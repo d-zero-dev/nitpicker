@@ -38,7 +38,7 @@ describe('tar', () => {
 		expect(existsSync(path.join(extractDir, 'source', 'test.txt'))).toBe(true);
 	});
 
-	it('reports written-byte progress against the estimated total when onProgress is given (issue #294)', async () => {
+	it('reports written-byte progress against the estimated total when onProgress is given', async () => {
 		writeFileSync(path.join(srcDir, 'big.txt'), 'a'.repeat(100_000));
 		const tarPath = path.join(testDir, 'archive.tar');
 
@@ -66,7 +66,7 @@ describe('tar', () => {
 		expect(existsSync(path.join(extractDir, 'source', 'big.txt'))).toBe(true);
 	});
 
-	it('rejects (without hanging) when the sink stream errors mid-write (issue #294 code review)', async () => {
+	it('rejects (without hanging) when the sink stream errors mid-write', async () => {
 		// A write target inside a non-existent parent directory fails to open
 		// (ENOENT) on the sink side — a real, deterministic sink-side stream
 		// error exercising the `sink.on('error', ...) -> source.destroy()`

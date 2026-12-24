@@ -82,7 +82,7 @@ export interface FetchRobotsTxtOptions {
 
 /**
  * Result of resolving a URL that redirects to a destination already rendered
- * during this crawl (#73). The crawler records the redirect edge only and skips
+ * during this crawl. The crawler records the redirect edge only and skips
  * launching the browser, so the destination is never re-rendered.
  */
 export interface RedirectEdgeResult {
@@ -222,9 +222,6 @@ export interface CrawlerOptions extends Required<
 
 	/** URL prefixes to exclude from crawling (merged defaults + user additions). */
 	excludeUrls: readonly string[];
-
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
 
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	retry: number;
@@ -581,10 +578,9 @@ export interface CrawlerEventTypes {
 
 	/**
 	 * Emitted once per scrape with the console messages / page errors
-	 * beholder captured for that page (issue #228). Only emitted when
-	 * `entries` is non-empty — see `Crawler#handleConsoleLogs` for why a
-	 * degraded re-scrape that captures nothing must not clear prior good
-	 * data.
+	 * beholder captured for that page. Only emitted when `entries` is non-empty —
+	 * see `Crawler#handleConsoleLogs` for why a degraded re-scrape that captures
+	 * nothing must not clear prior good data.
 	 */
 	consoleLogs: {
 		/**
@@ -647,7 +643,7 @@ export interface CrawlerEventTypes {
 	/**
 	 * Emitted when a URL redirects to a destination that has already been
 	 * rendered during this crawl, so only the redirect edge is recorded and the
-	 * destination is not re-rendered (#73). The orchestrator persists this via
+	 * destination is not re-rendered. The orchestrator persists this via
 	 * `Archive.setRedirect`, which writes the edge without overwriting the
 	 * destination's content.
 	 */

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Covers the Crawl Suppression view (issue #271) against a dedicated
- * fixture (`generate-crawl-suppression-fixture.mjs`) — see
+ * Covers the Crawl Suppression view against a dedicated fixture
+ * (`generate-crawl-suppression-fixture.mjs`) — see
  * `playwright.crawl-suppression.config.ts` for why a dedicated fixture is
  * needed here.
  */
