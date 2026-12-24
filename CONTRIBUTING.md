@@ -1,85 +1,87 @@
-# Contributing to Nitpicker
+# Nitpickerへのコントリビューション
 
-Nitpicker へのコントリビューションを歓迎します。
+Nitpickerへのコントリビューションを歓迎します。
 
-## 開発環境セットアップ
+## 開発環境の準備
 
 ```sh
-# リポジトリをクローン
+# リポジトリをクローンする
 git clone https://github.com/d-zero-dev/nitpicker.git
 cd nitpicker
 
-# 依存関係をインストール（Yarn のみ使用、npm 厳禁）
-# Node 26 以降は corepack が同梱されないため、未導入の場合は先に入れる
+# 依存パッケージをインストールする（yarnだけを使う。npmを使うのは、corepackを入れるときだけ）
+# Node 26以降にはcorepackが付属していないので、入っていなければ先に入れる
 npm install -g corepack
 corepack enable
 yarn install --immutable
 
-# 全パッケージをビルド
+# 全パッケージをビルドする
 yarn build
 
-# テスト実行
+# テストを実行する
 yarn test
 ```
 
 ### 必要な環境
 
-- **Node.js** 24 以上（Volta でバージョン管理推奨）
-- **Yarn** 4.x（`corepack enable`で自動有効化）
-- **npm は使用しない**: すべてのコマンドは`yarn`経由で実行
-- **Rust ツールチェーン**（[rustup](https://rustup.rs/)）: `yarn build`が`@nitpicker/core`のネイティブアドオンを`cargo`でビルドするため必須。バージョンはリポジトリルートの`rust-toolchain.toml`で固定しており、rustup が初回の`cargo`実行時に自動で取得する（rustfmt/clippy を含む）
-- **開発できるホスト**: macOS（Apple silicon）と Linux x64（glibc、WSL2 を含む）。それ以外ではネイティブアドオンをビルド・読み込みできない
+- Node.js 24.11以上。Voltaでのバージョン管理をおすすめします。
+- Yarn 4。`corepack enable`を実行すると、`package.json`で指定しているバージョンが使えるようになります。コマンドはすべて`yarn`で実行し、`npm`は使わないでください。
+- Rustのツールチェーン（[rustup](https://rustup.rs/)）。`yarn build`が、`@nitpicker/core`のネイティブアドオンを`cargo`でビルドするので、必ず入れてください。バージョンは、リポジトリのルートの`rust-toolchain.toml`で固定しています。初めて`cargo`を実行したときに、rustupが自動で取得します（rustfmtとclippyも含みます）。
+- macOS（Apple silicon）か、Linux x64（glibc。WSL2を含む）。ほかの環境では、ネイティブアドオンをビルドすることも読み込むこともできません。
 
 ```sh
-# rustup が未導入の場合のみ
+# rustupが入っていないときだけ実行する
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 ```
 
-## 開発ワークフロー
+## 開発の進め方
 
-### ブランチ戦略
+### ブランチ
 
-- `main`ブランチから feature ブランチを作成
-- ブランチ名: `feat/機能名`, `fix/バグ名`, `docs/ドキュメント名`
+- 作業用のブランチは、`dev`ブランチから作ってください。PRのマージ先も`dev`です。`main`は公開用のブランチで、自動で作成されるRelease PRだけを受け付けます。
+- ブランチの名前は、`feat/機能名`、`fix/バグ名`、`docs/ドキュメント名`のように付けてください。
 
-### コマンド制約
+### コマンドの実行ルール
 
-- **パッケージディレクトリに`cd`しない**: 常にリポジトリルートからコマンドを実行
-- **ビルドは`yarn build`のみ**: `npx tsc`, `yarn tsc`等は禁止
-- **対象を限定した操作**: ビルド検証は`yarn build`で全パッケージ一括実行
+- パッケージのディレクトリに`cd`せず、常にリポジトリのルートで実行してください。
+- ビルドには必ず`yarn build`を使ってください。変更したパッケージが1つだけのときも、全パッケージをビルドして確かめます。`npx tsc`や`yarn tsc`は使わないでください。
 
 ```sh
-# 全パッケージビルド
+# 全パッケージのビルド
 yarn build
 
 # ユニットテスト
 yarn test
 
-# Rust のユニットテスト（@nitpicker/core の crate）
+# Rustのユニットテスト（@nitpicker/core）
 yarn test:rust
 
-# Rust 化のベンチの動作確認（yarn build 済みであること。詳細は scripts/README.md）
+# ベンチマークの動作確認（先にyarn buildを実行する。詳細はscripts/README.md）
 yarn bench:smoke
 
-# E2E テスト
+# E2Eテスト
 yarn vitest run --config vitest.e2e.config.ts
 
-# lint（oxlint / oxfmt / rustfmt / clippy を含む。型情報ルールのため yarn build 済みであること）
+# lint（oxlint、oxfmt、rustfmt、clippyなどを実行する。型情報を使用するので、先にyarn buildを実行する）
 yarn lint:check
 ```
 
-#### lint の構成
+#### lintの構成
 
-- **oxlint**（`oxlint.config.mts`）: 型情報ルール（`--type-aware`）が各パッケージの`lib/*.d.ts`を読むため、`yarn build`の後に実行する。ビルドが無いと`@nitpicker/*`の型が`any`に崩れて誤検知する。ESLint 専用だったルール（`#private`の強制、import 順、正規表現・Storybook 系）は無く、設定ファイルのヘッダーに一覧がある
-- **viewer の`web/`の型検査**（`lint:tsc-web` = `tsc -p packages/@nitpicker/viewer/tsconfig.web.json --noEmit`）: viewer のビルドの`tsc`は`src/`だけで、`web/`（コンポーネント・routes・stories・spec）はどこでも型検査されていなかった。`yarn lint`/`yarn lint:check`の一部として走らせることで CI（build の後の lint ジョブ）が強制する。`lib/*.d.ts`を読むので`yarn build`の後に実行する。`tsc -p`をこのスクリプトの外から単発で実行しない
-- **pre-commit**（lint-staged）の oxlint は型情報なしで、型情報ルール（`no-floating-promises`等）は CI の`yarn lint:check`で初めて報告される
-- **oxfmt**（`.oxfmtrc.json`）: oxfmt は 16 進リテラルの英字を常に小文字にするため、大文字を求める`unicorn/number-literal-case`は無効にしている
-- **markuplint**（`.markuplintrc.json`）: D-ZERO のクラス名規約はクライアントサイト向けなので`@d-zero/markuplint-config/base`を使う。viewer の tsx のボタンは`onClick`ではなく Invoker Commands（`command`/`commandfor`）で書く（詳細は`ARCHITECTURE.md`の不変条件）。例外は`.markuplintrc.json`に要素単位で置く — flexbox で組む paged-table/virtual-table の明示 ARIA role など。selector は対象コンポーネントのクラス名・id（`.vt-table`・`tr[role=row]`・`button.tree-toggle`・`#tree-collapse-depth-input`・`.hp-frame`など）と対応するので、これらを変えるときは設定も直す（JSON はコメントを書けないため、各例外の理由はコンポーネント側のコメントに書く）
-- スペルチェック（cspell）は使わない
+- **oxlint**（`oxlint.config.mts`）：型情報を使用するルール（`--type-aware`）が各パッケージの`lib/*.d.ts`を読み込むので、`yarn build`の後に実行してください。ビルドしていないと、`@nitpicker/*`の型が`any`になり、誤検知が発生します。ESLintにしかないルール（`#private`を使うこと、importの順序、正規表現とStorybookに関するもの）は検査しません。一覧は設定ファイルの先頭のコメントにあります。
+- **viewerの`web/`の型検査**（`lint:tsc-web`）：`tsc -p packages/@nitpicker/viewer/tsconfig.web.json --noEmit`を実行します。viewerのビルドで`tsc`が検査するのは`src/`だけなので、`web/`（コンポーネント、routes、stories、spec）の型はここで検査します。`yarn lint`と`yarn lint:check`に含めているので、CIでも必ず実行されます。`lib/*.d.ts`を読み込むので、`yarn build`の後に実行してください。`tsc -p`を直接実行せず、このスクリプトを使ってください。
+- **pre-commit**（lint-staged）：ここで実行するoxlintは、型情報を使用しません。型情報が必要なルール（`no-floating-promises`など）の違反は、CIの`yarn lint:check`で初めて報告されます。
+- **oxfmt**（`.oxfmtrc.json`）：16進数リテラルの英字を常に小文字にします。そのため、大文字を求める`unicorn/number-literal-case`は無効にしています。
+- **markuplint**（`.markuplintrc.json`）：D-ZEROのクラス名規約はクライアントサイト向けなので、規約を含まない`@d-zero/markuplint-config/base`を使用します。
+  - viewerのtsxでは、ボタンを`onClick`ではなく、Invoker Commands（`command`/`commandfor`）で動かします。詳細は、`ARCHITECTURE.md`の「CLIとviewerの表示」を参照してください。
+  - 例外は、`.markuplintrc.json`に要素ごとに書きます。たとえば、flexboxで組んだpaged-tableとvirtual-tableに付けた、ARIAのroleがこれにあたります。
+  - 例外の`selector`には、コンポーネントのクラス名やid（`.vt-table`、`tr[role=row]`、`button.tree-toggle`、`#tree-collapse-depth-input`、`.hp-frame`など）を使用しています。クラス名やidを変えるときは、この設定も直してください。
+  - JSONにはコメントを書けないので、例外にする理由は、コンポーネントのコメントに書いてください。
+- スペルチェック（cspell）は使っていません。
 
 ### コミットメッセージ
 
-[Conventional Commits](https://www.conventionalcommits.org/)に準拠:
+[Conventional Commits](https://www.conventionalcommits.org/)に従って書いてください。
 
 ```
 feat(crawler): add retry logic for failed requests
@@ -87,69 +89,74 @@ fix(query): prevent summary counts from being silently empty
 docs: update README with new CLI options
 ```
 
-`.commitlintrc`で設定されていますが、現在 Git フックには組み込まれていません。CI やレビュー時にコミットメッセージを確認してください。
+`.commitlintrc`に設定はありますが、GitフックでもCIでも形式は検査していません。コミットする前に、自分で確かめてください。CIの`commit-check`が検査するのは、マージ先のブランチで認めていない破壊的変更が含まれていないかだけです。
 
 ## コーディング規約
 
 ### ファイル構成
 
-- **1ファイル1エクスポート**: エクスポートする関数/クラスは1つのみ
-- **`index.ts`禁止**: モジュールの公開は`package.json`の`exports`フィールドで行う
-- **型は`types.ts`に集約**: ドメインごとに専用`types.ts`を作成
+- 1つのファイルからエクスポートする関数やクラスは、1つだけにしてください。
+- `index.ts`は作らず、`package.json`の`exports`でモジュールを公開してください。
+- 型は、機能ごとに専用の`types.ts`を作ってまとめてください。
 
 ### TypeScript
 
-- **JSDoc 必須**: すべての公開関数、クラス、interface、type に JSDoc を記述
-- **`interface`優先**: `type`はユニオン型・交差型など`type`でしか定義できない場合のみ
-- **パラメータ3つ以上**: 名前付きオブジェクトにまとめる
-- **Vitest 4**: `import { describe, it, expect } from 'vitest'`を明示的に記述
+- 公開する関数、クラス、`interface`、`type`には、必ずJSDocを書いてください。
+- 型の定義には`interface`を使ってください。`type`を使うのは、ユニオン型や交差型のように、`type`でしか定義できないときだけです。
+- 引数が3つ以上になる関数では、引数を1つのオブジェクトにまとめてください。
+- テストでは、`import { describe, it, expect } from 'vitest'`を必ず書いてください（Vitestの`globals`を有効にしていないためです）。
 
 ### テスト
 
-- **1関数1ファイルにはユニットテスト必須**
-- **テストファーストを推奨**: バグ修正や明確な仕様の機能追加では、実装より先にテスト
+- 関数は1つのファイルに1つずつ書き、必ずユニットテストを付けてください。
+- バグの修正や、仕様が明確な機能の追加では、実装より先にテストを書くことをおすすめします。
 
-### Google Sheets レポートシート
+### Google Sheetsレポートのシート
 
-`packages/@nitpicker/report-google-sheets/src/data/create-*.ts`に新規シートを追加する場合:
+シートは`packages/@nitpicker/report-google-sheets/src/data/create-*.ts`で1つずつ実装しています。新しいシートを加えるときは、次の点に注意してください。
 
-- **行送信は library 任せ**: `createSheets()`は`sheet.appendRow(...data)`で行を都度送る。チャンク化（2500 行ごとの自動 flush）と遅延セル検出は`@d-zero/google-sheets`の`Sheet`が内部で処理するため、新規シート側で意識する必要はない
-- **遅延セル (`createCellData(() => ...)`) は使ってよい**: `appendRow()`は遅延セルを含む行を検出すると自動的に buffered モードに切り替わり、明示的な`flush()`まで送信を保留する。Page List の「Internal Referrers」列がこの仕組みに乗っている
-- **テストでガード**: 各`create-*.spec.ts`には「`eachPage`／`eachResource`が返すセルが`Cell.prototype.provide`に揃っているか（=eager のみ）」を検証するアサーションがある。streaming 経路の高速性を維持するため、遅延セルを使う必要のないシートでは引き続き eager のみで実装すること。Page List 側の spec は逆向きで、少なくとも 1 つの遅延セルが含まれることをアサートしている
-- 詳細は`sheets/create-sheets.ts`/`sheets/run-finalize-resources.ts`の JSDoc と ARCHITECTURE.md の「不変条件・負の知識」を参照
+- `sheets/types.ts`の`CreateSheetSetting`に合わせて実装します。`run()`では、1行作るたびに`sheet.appendRow()`に渡してください。全行を配列にためてから渡さないでください。渡した行数が`ctx.maxRows`に達したら、そこで終了してください。
+- 値を後から計算するセル（`createCellData(() => ...)`）は使わないでください。1つでもあると、`@d-zero/google-sheets`が2,500行ごとに行う自動の送信が停止します。`flush()`を呼び出すまで全行がメモリに残るので、大きなアーカイブではメモリが不足します。
+- `test-helpers/assert-no-lazy-cells.ts`の`assertNoLazyCells`を使い、値を後から計算するセルがないことをテストで確かめてください。
 
-## 互換性ポリシー
+詳細は、`sheets/types.ts`と`sheets/create-sheets.ts`のJSDoc、`ARCHITECTURE.md`の「レポート」と「Google Sheetsのシートの追加」を参照してください。
 
-- **`0.x`系（現行）**: SemVer の仕様上、互換性保証の対象外。既存の公開 API・CLI オプション・アーカイブフォーマットは予告なく変更してよく、マイグレーションガイドも不要（実際に v0.12.0 でも`feat(viewer)!:`の破壊的変更をガイドなしでリリース済み）
-- **`1.0.0`以降**: メジャーバージョンでの破壊的変更にはマイグレーションガイドが必須。マイナー/パッチへの破壊的変更混入は不可
-- **マイグレーションガイドの要件（`1.0.0`以降のメジャーバージョンのみ）**:
-  - 影響を受ける API・設定・データ構造の一覧
-  - before → after の具体的な書き換え例
-  - 段階的な移行手順（一括移行が困難な場合の中間状態を含む）
-- **非推奨化**: 削除予定バージョンと移行先を JSDoc `@deprecated`タグに明記する
+## 互換性の方針
 
-## PR ガイドライン
+- `0.x`（現行）では、SemVerの仕様のとおり、互換性を保証しません。公開API、CLIのオプション、アーカイブの形式は、予告なく変更することがあります。マイグレーションガイドも必要ありません。
+- `1.0.0`以降は、破壊的変更をメジャーバージョンにだけ含めます。マイナーバージョンとパッチバージョンには含めません。破壊的変更には、必ずマイグレーションガイドを付けてください。
+- 非推奨にするときは、JSDocの`@deprecated`タグに、削除する予定のバージョンと移行先を書いてください。
 
-1. 変更の目的を明確に記述
-2. テストを追加・更新
-3. `yarn build && yarn test && yarn lint:check`がパスすることを確認
-4. `1.0.0`以降のメジャーバージョンでの破壊的変更にはマイグレーションガイドを同梱（`0.x`系は対象外）
+マイグレーションガイドには、次の内容を書いてください。
+
+- 影響を受けるAPI・設定・データ構造の一覧
+- 変更前と変更後の具体的な例
+- 段階的な移行の手順（一度に移行するのが難しいときは、途中の状態も書く）
+
+## PRを出すとき
+
+1. 変更の目的をはっきり書いてください。
+2. テストを加えるか、更新してください。
+3. `yarn build`、`yarn test`、`yarn lint:check`がすべて成功することを確かめてください。
+4. `1.0.0`以降のメジャーバージョンで破壊的変更をするときは、マイグレーションガイドを付けてください（`0.x`では必要ありません）。
 
 ## パッケージ構成
 
-詳細は[ARCHITECTURE.md](./ARCHITECTURE.md)を参照。
+[ARCHITECTURE.md](./ARCHITECTURE.md)を参照してください。
 
-## 外部依存パッケージ
+## D-ZEROが公開している依存パッケージ
 
-| パッケージ              | 用途                                           | 参照                         |
-| ----------------------- | ---------------------------------------------- | ---------------------------- |
-| `@d-zero/beholder`      | Puppeteer ベースのスクレイパー                 | npm: `@d-zero/beholder`      |
-| `@d-zero/dealer`        | 並列処理・スケジューリング                     | npm: `@d-zero/dealer`        |
-| `@d-zero/shared`        | 共有ユーティリティ（サブパスエクスポート形式） | npm: `@d-zero/shared`        |
-| `@d-zero/roar`          | CLI フレームワーク                             | npm: `@d-zero/roar`          |
-| `@d-zero/google-auth`   | OAuth2 認証                                    | npm: `@d-zero/google-auth`   |
-| `@d-zero/google-sheets` | Google Sheets API クライアント                 | npm: `@d-zero/google-sheets` |
+いずれもnpmで公開しています。
+
+| パッケージ              | 用途                                                                       |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `@d-zero/beholder`      | Puppeteerを使用したスクレイピング                                          |
+| `@d-zero/dealer`        | 並列処理の制御と進捗の表示                                                 |
+| `@d-zero/shared`        | 共通の関数（`@d-zero/shared/delay`のように、サブパスを指定してimportする） |
+| `@d-zero/roar`          | CLIフレームワーク                                                          |
+| `@d-zero/google-auth`   | Googleの認証                                                               |
+| `@d-zero/google-sheets` | Google Sheets APIのクライアント                                            |
 
 ## ライセンス
 
-Apache 2.0 — 詳細は[LICENSE](./LICENSE)を参照。
+Apache License 2.0です。詳細は[LICENSE](./LICENSE)を参照してください。

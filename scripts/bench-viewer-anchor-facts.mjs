@@ -12,8 +12,7 @@
  *   - `EXPLAIN QUERY PLAN` for each combination's read query
  *
  * "Cold"/"warm" follow the same convention as
- * `bench-viewer-pages-read-model.mjs` and CLAUDE.md's `getSummary` cache
- * note.
+ * `bench-viewer-pages-read-model.mjs`.
  *
  * USAGE
  * -----

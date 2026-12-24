@@ -13,10 +13,8 @@
  *   - `EXPLAIN QUERY PLAN` for each combination's id-resolution query
  *
  * "Cold" here means "SQLite page cache empty for this DB file", not an OS
- * page-cache flush — the same convention this repo's other perf notes use
- * (see CLAUDE.md's `getSummary` cache note). Reused across a real HTTP
- * server process, request 2+ for a given shape is what "warm" means for
- * viewer users.
+ * page-cache flush. Reused across a real HTTP server process, request 2+ for
+ * a given shape is what "warm" means for viewer users.
  *
  * Seeds through the real write path (`Archive.setPage`, same as a live
  * crawl) rather than raw `INSERT`s against a hand-picked table shape — the
