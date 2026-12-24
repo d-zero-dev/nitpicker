@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 - 利用者に影響する変更が未公開のまま3日経過すると、`Release PR`ワークフローが系列ごとにRelease PRを作成する。手動起動の場合は、3日の経過を待たずに作成できる
 - Release PRをマージすると、`Publish`ワークフローがパッケージを公開し、npmに公開されたバージョンとdist-tagを確認する。現行系列では、`main`を`dev`に反映する
-- このリポジトリのレビュー方式は単独メンテナー（コードオーナーが1人）。Release PRは自動ではマージされない（「4. マージ」を参照）
+- このリポジトリのレビュー方式は単独メンテナー（コードオーナーが1人）。Release PRは、Approveされても自動ではマージされない。ユーザーが内容を確認し、手動でマージする（「4. マージ」を参照）
 - 系列は、`dev`（現行系列の0.x。`main`から`latest`として公開する）だけ
 - 公開するパッケージは、`@nitpicker/*`。Lernaのfixedモードなので、バージョンは`lerna.json`の1つで管理する。ビルド済みのバイナリを含む`@nitpicker/core-darwin-arm64`と`@nitpicker/core-linux-x64-gnu`は、`lerna.json`の`forcePublish`により、変更がなくても、ほかのパッケージと同じバージョンで公開される
   - Rustのコード（`packages/@nitpicker/core/`の`crates/`、`Cargo.toml`、`Cargo.lock`）だけの変更は、`release-automation`が利用者に影響する変更と判定しない。その変更だけでは、手動起動でもRelease PRが作成されない
@@ -36,7 +36,7 @@ gh workflow run release-pr.yml --repo d-zero-dev/nitpicker -f line=<branch> -f p
 ```
 
 - `<branch>`は`dev`（現行系列）
-- 昇格（alpha→beta、beta→rc、rc→正式版）では、`promote`に`beta`、`rc`、`stable`のどれかを指定する。ユーザーが明示的に指示した場合だけ実行する
+- 昇格（alpha→beta、beta→rc、rc→正式版）では、`promote`に`beta`、`rc`、`stable`のどれかを指定する。ユーザーが明示的に指示した場合だけ実行する。途中の段階は省略できる（alpha→正式版など）。前の段階に戻すことと、同じ段階を指定することはできない
 - 次のメジャーの正式版は、`major-rotation`スキルで次メジャー系列のブランチを`dev`にマージした後に、`promote=stable`で`dev`のRelease PRを作成する
 
 # 3. Release PRの確認
@@ -66,7 +66,7 @@ gh pr checks <number> --repo d-zero-dev/nitpicker
 
 # 4. マージ
 
-- ユーザーの明示的な指示がある場合だけマージする。ユーザーが内容を確認した時点のheadのSHAを指定する
+- Approveは不要。Claudeがマージを実行するのは、ユーザーがこのRelease PRのマージを明示的に指示した場合だけである。ユーザーが内容を確認した時点のheadのSHAを指定する
 
   ```bash
   gh pr merge <number> --repo d-zero-dev/nitpicker --merge --match-head-commit <sha>
@@ -76,7 +76,7 @@ gh pr checks <number> --repo d-zero-dev/nitpicker
 
 ```bash
 gh run list --repo d-zero-dev/nitpicker --workflow publish.yml --limit 1
-gh run watch <run-id> --repo d-zero-dev/nitpicker
+gh run watch <run-id> --repo d-zero-dev/nitpicker --exit-status
 ```
 
 完了したら、各パッケージのバージョンとdist-tagを確認する。
@@ -100,3 +100,5 @@ yarn npm info <package> --fields dist-tags
 | `dev`への反映（コンフリクト、`ci-ok`の失敗）       | 原因を修正して`Publish`を再実行する。`dev`に手動でpushしない                                                                                                    |
 
 恒久的に公開できないバージョンは、ユーザーの明示的な指示があれば欠番にできる。その場合も、次のバージョンはRelease PRで公開する。
+
+誤ったバージョンを公開した場合は、削除（unpublish）せずに非推奨にし、修正したバージョンをRelease PRで公開する。非推奨にするかどうかは、必ずユーザーに確認する。`yarn`には非推奨にするコマンドがないので、ユーザーに`! npm deprecate <package>@<version> "<理由>"`の実行を依頼する。

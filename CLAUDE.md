@@ -60,6 +60,7 @@ npx @nitpicker/cli split <archive> <URL> [...] -o <out> # 指定したスコー�
 
 ```sh
 yarn test                                          # ユニットテスト（Vitest）
+yarn clean:rust                                    # Rustのビルド成果物（target/）を削除（cargo clean）
 yarn test:rust                                     # @nitpicker/coreのRustのユニットテスト（cargo test）
 yarn bench:smoke                                   # ベンチマークの動作確認（2ページのfixtureで全ケースを実行する。測定値は検証しない。詳細はscripts/README.md）
 yarn vitest run --config vitest.e2e.config.ts      # E2Eテスト（maxWorkersは1。test-serverのポートはOSが割り当てる）
@@ -71,7 +72,7 @@ yarn lint                                          # oxlint、viewerのweb/の�
 - `yarn lint`と`yarn bench:smoke`の前に、`yarn build`を実行する。oxlintは型情報として各パッケージの`lib/*.d.ts`を、ベンチマークは`lib/`を読み込むためである。
 - viewerの`web/`の型は、`yarn lint`の`lint:tsc-web`だけが検査する。`yarn build`の`tsc`は`src/`しか検査しない。スペルチェックはない。
 - `@nitpicker/core`は、Rust（napi-rs）で書いたネイティブアドオンである。`yarn build`が`cargo build`を実行するので、Rustのツールチェーンが必要になる。バージョンはルートの`rust-toolchain.toml`で固定してあり、rustupが自動で取得する。セットアップの手順は`CONTRIBUTING.md`を参照。
-- ローカルでは、cargoを直接実行せず、`yarn test:rust`か`yarn lint`を使用する。CIの`rust-test`ジョブだけは、`yarn install`を省略するために、`test:rust`と同じコマンドを直接実行している。`test:rust`を変更したら、`.github/workflows/checks.yml`も変更する。
+- ローカルでは、cargoを直接実行せず、`yarn test:rust`、`yarn lint`、`yarn clean:rust`を使用する。CIの`rust-test`ジョブだけは、`yarn install`を省略するために、`test:rust`と同じコマンドを直接実行している。`test:rust`を変更したら、`.github/workflows/checks.yml`も変更する。
 - ネイティブアドオンは、ビルド済みのバイナリだけを配布する。JavaScriptの代替実装はない。対応する環境は、darwin-arm64とlinux-x64（glibc 2.28以上）である。ローカルでビルドしたファイルは`packages/@nitpicker/core/core.<platform>.node`（`.gitignore`に登録済み）に作成され、ローダーはこれを優先して読み込む。
 - 関数は1つのファイルに1つずつ書き、必ずユニットテストを追加する。バグの修正や、仕様が明確な変更では、先にテストを作成する。
 - E2Eテストで外部リンクを再現するときは、`127.0.0.1`を使用する（`localhost`とは別のホストとして扱われる）。
@@ -150,19 +151,19 @@ yarn lint                                          # oxlint、viewerのweb/の�
 
 ## スキル
 
-| スキル          | パス                                      | 用途                                                                                                                                                                                         |
-| --------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Product Manager | `.claude/skills/product-manager/SKILL.md` | PdMの視点でのレビュー（メンテナンス性、ドキュメントと実装の一致、後方互換性）                                                                                                                |
-| QA Engineer     | `.claude/skills/qa-engineer/SKILL.md`     | QAエンジニアの視点でのレビュー（テストの品質）                                                                                                                                               |
-| Plan review     | `.claude/skills/plan-review/SKILL.md`     | planモードで作成した計画（implの計画フェーズ）を、別のコンテキストのサブエージェントがレビューする。判定が「書き直す」なら、計画の全体を書き直して再レビューする（`/plan-review`でだけ起動） |
-| Impl            | `.claude/skills/impl/SKILL.md`            | 合意した計画の実装と検証、持ち越した問題の起票、PRの作成、マージ後の確認                                                                                                                     |
-| Grill me        | `.claude/skills/grill-me/SKILL.md`        | 計画や設計の前提について質問を重ね、合意を形成する                                                                                                                                           |
-| Git             | `.claude/skills/git/SKILL.md`             | コミットの規約、コミットする前の内容の確認、破壊的変更の扱い                                                                                                                                 |
-| PR              | `.claude/skills/pr/SKILL.md`              | PRの作成手順（baseブランチの変更の取り込み、本文の構成、CIの監視。pushはユーザーが実行する）                                                                                                 |
-| Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部の作者への完了コメント、Issueへの報告）                                                                                                                                  |
-| Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因を調査してIssueを起票する（`impl`と`pr`で持ち越した問題も、このスキルで起票する）                                                                                                        |
-| npm publish     | `.claude/skills/npm-publish/SKILL.md`     | リリースの手順（Release PRの確認とマージ、昇格の指示、公開の監視と確認、失敗したときの復旧）                                                                                                 |
-| Major rotation  | `.claude/skills/major-rotation/SKILL.md`  | 系列の移行（次のメジャーバージョンの開始、正式版への移行、公開後の整理、旧系列の終了）                                                                                                       |
+| スキル          | パス                                      | 用途                                                                                                                                             |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Product Manager | `.claude/skills/product-manager/SKILL.md` | PdMの視点でのレビュー（メンテナンス性、ドキュメントと実装の一致、後方互換性）                                                                    |
+| QA Engineer     | `.claude/skills/qa-engineer/SKILL.md`     | QAエンジニアの視点でのレビュー（テストの品質）                                                                                                   |
+| Impl            | `.claude/skills/impl/SKILL.md`            | 合意した計画の実装と検証、持ち越した問題の起票、PRの作成、マージ後の確認。`/impl クロールのbugを片付けて`のように、Issueの番号か種類も指定できる |
+| Grill me        | `.claude/skills/grill-me/SKILL.md`        | 計画や設計の前提について質問を重ね、合意を形成する                                                                                               |
+| Git             | `.claude/skills/git/SKILL.md`             | コミットの規約、コミットする前の内容の確認、破壊的変更の扱い                                                                                     |
+| PR              | `.claude/skills/pr/SKILL.md`              | PRの作成手順（baseブランチの変更の取り込み、本文の構成、CIの監視、マージの検知。pushはユーザーが実行する）                                       |
+| Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部の作者への完了コメント、Issueへの報告）                                                                                      |
+| Analyze issue   | `.claude/skills/analyze-issue/SKILL.md`   | Issueの種別、重大度、領域のラベルを判定する（Issueの分類が話題になると、自動で読み込まれる）                                                     |
+| Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因を調査してIssueを起票する（`impl`と`pr`で持ち越した問題も、このスキルで起票する）                                                            |
+| npm publish     | `.claude/skills/npm-publish/SKILL.md`     | リリースの手順（Release PRの確認とマージ、昇格の指示、公開の監視と確認、失敗したときの復旧）                                                     |
+| Major rotation  | `.claude/skills/major-rotation/SKILL.md`  | 系列の移行（次のメジャーバージョンの開始、正式版への移行、公開後の整理、旧系列の終了）                                                           |
 
 ## 変更するときの注意
 
