@@ -3,18 +3,23 @@ import type { ContentTypeCategory } from './types.js';
 import { CONTENT_TYPE_RULES } from './content-type-rules.js';
 
 /**
- * Classifies a raw HTTP `Content-Type` header value into the same coarse
- * categories used by the viewer read-model. The rule table in
- * `content-type-rules.ts` is evaluated in declared order and the first
- * matching rule wins (so `application/xhtml+xml` → `html` and
- * `image/svg+xml` → `image`).
+ * Classifies a raw HTTP `Content-Type` header value into one of the canonical
+ * coarse-grained categories. The archive stores the result in
+ * `content_type_refs.category`, and `@nitpicker/query` uses the same function
+ * for the viewer summary, the read model and the resource hosts.
+ *
+ * The rule table in `content-type-rules.ts` is evaluated in declared order and
+ * the first matching rule wins, so `application/xhtml+xml` → `html` and
+ * `image/svg+xml` → `image` (not `xml`).
  *
  * `null` / empty / whitespace-only inputs map to `'unknown'`; MIMEs that
- * fail every rule map to `'other'`. Behaviour mirrors
- * `@nitpicker/query`'s `classifyContentType`; see the type header of
- * `content-type-rules.ts` for the drift-warning contract.
+ * fail every rule map to `'other'`.
  * @param contentType - The raw `Content-Type` header value, or `null`.
  * @returns The canonical category label.
+ * @example
+ * classifyContentType('text/html; charset=utf-8'); // => 'html'
+ * classifyContentType('image/svg+xml'); // => 'image'
+ * classifyContentType(null); // => 'unknown'
  */
 export function classifyContentType(contentType: string | null): ContentTypeCategory {
 	if (contentType == null) {
