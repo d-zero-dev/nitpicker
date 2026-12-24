@@ -37,7 +37,7 @@ export type { TemplateLabel } from '@nitpicker/archive/db-ops/templates/types';
 export type { TemplateClusterBlockingEvidence } from '@nitpicker/archive/db-ops/templates/types';
 
 /**
- * One row of {@link import('./list-isolated-pages.js').listIsolatedPages} output — a **完全孤立** (singleton)
+ * One row of {@link import('./list-isolated-pages.js').listIsolatedPages} output — an isolated (singleton)
  * inventory-* HTML page with no resolved-anchor inbound from any other
  * inventory-* node.
  *
@@ -110,7 +110,7 @@ export interface ListViewerIsolatedPagesOptions extends Omit<
 
 /**
  * One row of {@link import('./list-isolated-clusters.js').listIsolatedClusters} output — a connected component of
- * the inventory-* subgraph with size ≥ 2 (= **孤立集合**).
+ * the inventory-* subgraph with size ≥ 2.
  *
  * The cluster is identified by `representativeUrl` (the lexicographically
  * smallest member URL). The viewer / CLI / MCP all use this URL as the
@@ -4045,7 +4045,8 @@ export interface UrlMatchResult {
 	 * that was merely discovered (`status` may be `null`); it is left out of
 	 * the Page List, Summary and `report --urls` (unless it is a redirect
 	 * source — see `redirectDestUrl`). External and skipped rows are also
-	 * `false`; an external row is in the Page List regardless.
+	 * `false`; an external row is in the Page List only when it was fetched
+	 * (`content_items.scraped`), whatever this value is.
 	 */
 	isTarget: boolean | null;
 	/** Whether the matched row was intentionally skipped, or `null` when not found. */
@@ -4095,7 +4096,7 @@ export interface SearchHtmlOptions extends HtmlSnapshotPageFilters {
 	 * `/source/flags` is a regular expression in the syntax of Rust's `regex`
 	 * crate (no backreferences or look-around; matching time linear in the
 	 * document). The match unit is a Unicode scalar value, `\d` `\w` `\s`
-	 * `\b` follow Unicode, `.` stops only at `\n`. Flags `i` `m` `s` take
+	 * `\b` follow Unicode, `.` stops at `\r` and `\n`. Flags `i` `m` `s` take
 	 * effect, `g` and `u` are always on, `d` `v` `y` are rejected. A pattern
 	 * that matches the empty string is rejected. See `compileSearchPattern`.
 	 */

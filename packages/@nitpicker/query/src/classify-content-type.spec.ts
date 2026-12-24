@@ -140,7 +140,7 @@ describe('classifyContentType', () => {
 		expect(CONTENT_TYPE_CATEGORIES).toContain('html');
 		expect(CONTENT_TYPE_CATEGORIES).toContain('pdf');
 		expect(CONTENT_TYPE_CATEGORIES.at(-1)).toBe('unknown');
-		// すべての値が一意であること
+		// 値が重複していない
 		expect(new Set(CONTENT_TYPE_CATEGORIES).size).toBe(CONTENT_TYPE_CATEGORIES.length);
 	});
 });

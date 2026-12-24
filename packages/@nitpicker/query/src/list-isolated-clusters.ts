@@ -5,8 +5,8 @@ import { computeIsolatedClusters } from './compute-isolated-clusters.js';
 import { sortArrayItems } from './sort-array-items.js';
 
 /**
- * List **孤立集合** — connected components of the inventory-* subgraph with
- * size ≥ 2.
+ * List isolated clusters — connected components of the inventory-* subgraph
+ * with size ≥ 2.
  *
  * Each summary row identifies one cluster by its `representativeUrl` (the
  * lexicographically smallest member URL) and reports `size` plus the
@@ -15,7 +15,7 @@ import { sortArrayItems } from './sort-array-items.js';
  * with {@link import('./get-isolated-cluster.js').getIsolatedCluster} to
  * pull the full member list for a specific cluster.
  *
- * Singletons (size 1 — **完全孤立**) are reported separately by
+ * Singletons (size 1) are reported separately by
  * {@link import('./list-isolated-pages.js').listIsolatedPages}; cluster
  * listing intentionally omits them so the operator sees "interconnected
  * orphan groups" without the singleton noise that swamps a typical

@@ -16,12 +16,13 @@ import { isViewerReadModelCurrent } from './viewer-read-model/is-viewer-read-mod
  * correct to fall back to. This mirrors `requireAliasOfIdColumn`'s pattern
  * of failing closed with a `viewer-build` pointer rather than branching.
  *
- * Never call this from a route/query that must keep working during a live
- * crawl (stub mode) — the read model cannot exist there (`buildViewerReadModel`
- * refuses read-only accessors, and `viewer-build` refuses stub directories),
- * so this always throws in stub mode. Callers needing stub-mode compatibility
- * must check `context.mode` and skip the read-model-dependent query entirely
- * instead of calling this guard.
+ * Never call this from a route/query that must keep working during a crawl
+ * (stub mode): there is no current read model until the crawl ends — a
+ * re-crawl invalidates the one it started from — and none can be built
+ * (`buildViewerReadModel` refuses read-only accessors, and `viewer-build`
+ * refuses stub directories), so this would throw. Callers needing stub-mode
+ * compatibility must check `context.mode` and skip the read-model-dependent
+ * query entirely instead of calling this guard.
  * @param accessor - The archive accessor to check.
  * @throws {Error} If the viewer read model is missing or built under a
  *   stale schema version.

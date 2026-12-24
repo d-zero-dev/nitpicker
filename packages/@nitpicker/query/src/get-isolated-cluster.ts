@@ -5,7 +5,7 @@ import { computeIsolatedClusters } from './compute-isolated-clusters.js';
 import { sortArrayItems } from './sort-array-items.js';
 
 /**
- * Fetch the full member list for a single **孤立集合** identified by its
+ * Fetch the full member list for a single isolated cluster identified by its
  * representative URL.
  *
  * The cluster's `representativeUrl` (returned by

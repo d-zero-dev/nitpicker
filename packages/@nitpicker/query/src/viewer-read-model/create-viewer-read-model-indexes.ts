@@ -23,7 +23,7 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// natural_url_rank and orders by url_sort_key, so it cannot cover the
 	// default sort). One combined index rather than per-filter twins keeps
 	// the planner surface small (ARCHITECTURE.md's
-	// "perf index の一括追加をしない" invariant).
+	// "性能改善のためのインデックスをまとめて追加しない" invariant).
 	'CREATE INDEX vp_default_filters ON viewer_pages(is_external, content_category, natural_url_rank, page_id, status_sort_key, has_title, has_description, robots_noindex, source, lang, has_csp, has_x_frame_options, has_x_content_type_options, has_hsts)',
 	'CREATE INDEX vp_status ON viewer_pages(is_external, content_category, status_sort_key, url_sort_key, page_id)',
 	'CREATE INDEX vp_status_desc ON viewer_pages(is_external, content_category, status_desc_key, url_sort_key, page_id)',

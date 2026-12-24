@@ -5,7 +5,7 @@ import { computeIsolatedClusters } from './compute-isolated-clusters.js';
 import { sortArrayItems } from './sort-array-items.js';
 
 /**
- * List **完全孤立** — inventory-* HTML pages that have NO resolved-anchor
+ * List isolated pages — inventory-* HTML pages that have NO resolved-anchor
  * inbound from any other inventory-* node (singletons in the inventory
  * subgraph).
  *

@@ -304,9 +304,8 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// summary — derived in memory from `viewer_anchor_facts` rows (see
 	// `deriveExternalLinkSummaryRows`'s docs) rather than its own `anchors`
 	// scan, so building this table costs no extra JOIN over the one
-	// `computeAnchorFactRows` already does. See ARCHITECTURE.md「設計注意
-	// （viewer_anchor_facts read model、issue #114）」for the SQLite
-	// COUNT(DISTINCT)/GROUP BY performance rationale this sidesteps.
+	// `computeAnchorFactRows` already does. See `listViewerExternalLinks`'s
+	// docs for the SQLite COUNT(DISTINCT)/GROUP BY cost this sidesteps.
 	await trx.raw(`
 		CREATE TABLE viewer_external_links (
 			dest_page_id integer primary key,
@@ -332,8 +331,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// ordering stays stable across pages — a row-value
 	// keyset tuple comparison can't mix per-column directions, so the
 	// primary column is negated and walked ascending instead. See
-	// ARCHITECTURE.md「設計注意（viewer_anchor_facts read model、issue
-	// #114）」for the full read/write/storage rationale.
+	// `computeAnchorFactRows`'s docs for how the rows are built.
 	// `first_text_id` mirrors `anchor_edges.first_text_id` (first-wins anchor
 	// text for the pair, see the anchor_edges dedup invariant) — references
 	// `text_refs(id)` directly rather than `viewer_url_refs`/a dedicated
@@ -495,7 +493,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// joinViewerResourceIdsToListItems, which preserves the true NULLs.
 	// Sort-only columns carry no dedicated indexes: this narrow table's TEMP
 	// B-TREE sort is cheap, and per ARCHITECTURE.md's
-	// "perf index の一括追加をしない" invariant an index is added only once a
+	// "性能改善のためのインデックスをまとめて追加しない" invariant an index is added only once a
 	// bench proves one necessary.
 	await trx.raw(`
 		CREATE TABLE viewer_resources (

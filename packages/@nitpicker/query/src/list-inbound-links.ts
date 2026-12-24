@@ -106,7 +106,7 @@ async function readInboundLinksWindow(
  * a full `anchor_edges` scan resolved through
  * `COALESCE(redirect_dest_id, alias_of_id, id)` for every row, the exact
  * cost this function exists to avoid. Callers that must keep working during
- * a live crawl (stub mode, where the read model cannot exist) must check
+ * a crawl (stub mode, which has no current read model) must check
  * `context.mode` and skip this query entirely rather than calling it.
  *
  * The initial read (no `cursor`), the forward keyset read, the backward
