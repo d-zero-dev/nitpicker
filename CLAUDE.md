@@ -147,7 +147,7 @@ yarn lint                                          # oxlint（型情報あり。
 | Impl            | `.claude/skills/impl/SKILL.md`            | 合意済み計画の実装・検証・持ち越しの Issue 化・PR 作成・マージ後の台帳確認                                                                                                   |
 | Grill me        | `.claude/skills/grill-me/SKILL.md`        | 計画・設計の前提を掘り下げて合意形成する                                                                                                                                     |
 | Git             | `.claude/skills/git/SKILL.md`             | コミット規約・コミット前コンテンツチェック・破壊的変更の扱い                                                                                                                 |
-| PR              | `.claude/skills/pr/SKILL.md`              | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視）                                                                                                       |
+| PR              | `.claude/skills/pr/SKILL.md`              | PR 作成フロー（base 追従・本文の節構成・push はユーザー実行・CI 監視・マージの検知）                                                                                         |
 | Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部作者への完了コメント・issue への報告）                                                                                                                   |
 | Analyze issue   | `.claude/skills/analyze-issue/SKILL.md`   | Issue の種別・重大度・領域のラベルを決める（Issue の分類が話題になると、自動で読み込まれる）                                                                                 |
 | Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因まで調べて Issue を起票する（持ち越しの引き継ぎ先）                                                                                                                      |
