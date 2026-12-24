@@ -67,7 +67,7 @@
 	},
 	"resolutions": {
 		"google-auth-library": "11.3.4",
-		"nx/undici": "8.14.0"
+		"nx/undici": "8.14.1"
 	},
 	"packageManager": "yarn@4.19.0",
 	"volta": {
