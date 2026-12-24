@@ -2,7 +2,7 @@
 paths:
   - '**/*.spec.ts'
   - '**/*.spec.tsx'
-  - 'packages/@nitpicker/core/crates/**/tests/**/*.rs'
+  - 'packages/@nitpicker/core/crates/**/*.rs'
 ---
 
 # 既存テストは契約
