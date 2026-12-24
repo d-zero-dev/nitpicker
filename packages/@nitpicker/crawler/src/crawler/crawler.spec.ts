@@ -2708,7 +2708,7 @@ describe('Crawler', () => {
 			vi.mocked(deal).mockResolvedValue();
 
 			const crawler = new Crawler(defaultOptions);
-			// 前回セッションで 42 件の HTML ページが scrape 済み、という想定
+			// 前回のクロールで、42件のHTMLページを取得済みとする
 			crawler.resume(
 				['https://example.com/pending'],
 				['https://example.com/already-done'],
@@ -2721,8 +2721,8 @@ describe('Crawler', () => {
 				expect(deal).toHaveBeenCalled();
 			});
 
-			// deal の 3 番目の引数（options）から header callback を取り出して、
-			// 現セッション 0 件処理時点の表示を再現する
+			// dealの3番目の引数（options）からheaderのコールバックを取り出し、
+			// 再開した後、まだ1件も処理していないときの表示を再現する
 			const dealOptions = vi.mocked(deal).mock.calls[0]![2] as
 				| {
 						header?: (
@@ -2735,7 +2735,7 @@ describe('Crawler', () => {
 				| undefined;
 			expect(dealOptions?.header).toBeDefined();
 			const header = dealOptions!.header!(null, 0, 0, 1);
-			// resumeOffset=1 (already-done), pagesScrapedOffset=42 がそれぞれ反映される
+			// resumeOffset=1（already-done）とpagesScrapedOffset=42が、それぞれ反映される
 			expect(header).toContain('1(42) done');
 		});
 
@@ -2745,7 +2745,7 @@ describe('Crawler', () => {
 			vi.mocked(deal).mockResolvedValue();
 
 			const crawler = new Crawler(defaultOptions);
-			// 第 4 引数省略（既存テスト互換性）
+			// 4番目の引数を省略する
 			crawler.resume(['https://example.com/pending'], ['https://example.com/done'], []);
 			crawler.start([parseUrl('https://example.com/new-root')!], { recursive: true });
 

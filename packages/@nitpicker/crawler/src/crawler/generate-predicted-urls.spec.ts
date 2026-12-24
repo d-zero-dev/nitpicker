@@ -49,8 +49,8 @@ describe('generatePredictedUrls', () => {
 	it('元トークンの桁数+1を超えるトークンは生成せず打ち切る', () => {
 		const pattern = { tokenIndex: 1, step: 90, currentNumber: 9 };
 		const urls = generatePredictedUrls(pattern, '//example.com/page/9', 3);
-		// i=1: 99 (2桁, 元の1桁+1まで許容) → 生成
-		// i=2: 189 (3桁) → 桁数超過で打ち切り、以降は生成しない
+		// i=1：99は2桁で、元の桁数（1桁）+1以内なので、生成する
+		// i=2：189は3桁で、元の桁数+1を超えるので、ここで打ち切る
 		expect(urls).toEqual(['//example.com/page/99']);
 	});
 
@@ -65,9 +65,9 @@ describe('generatePredictedUrls', () => {
 	});
 
 	it('報告された 1.7715854126052197e+120 形状は生成不可能である（回帰テスト）', () => {
-		// 実際の trap は「無関係な2ページ由来のURL比較で step が毎ラウンド倍化する」
-		// ことで生じたが、この関数はその暴走の最終出力段（数値→トークン文字列化）を
-		// 担うため、ここで科学表記の出力自体を構造的に禁止することが最後の砦になる。
+		// この値は、無関係な2つのページのURLを比較したために、stepが予測のたびに2倍になって
+		// 生じた。数値をURLの文字列に変換するのはこの関数なので、stepがどれだけ大きくても、
+		// 指数表記を含むURLを生成しないことを、ここで検証する。
 		const pattern = {
 			tokenIndex: 2,
 			step: 1e100,
@@ -77,7 +77,7 @@ describe('generatePredictedUrls', () => {
 		for (const url of urls) {
 			expect(url).not.toMatch(/e[+-]\d+/i);
 		}
-		// safe integer を最初の反復で超えるため実際には全て空になる
+		// 1回目の計算で安全な整数の範囲を超えるので、1件も生成しない
 		expect(urls).toEqual([]);
 	});
 });

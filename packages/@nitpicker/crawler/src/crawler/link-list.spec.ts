@@ -227,8 +227,8 @@ describe('LinkList', () => {
 		});
 
 		it('大文字を含む text/HTML も completePages にカウントされる', () => {
-			// HTML 判定は isHtmlContentType に統一されているため、
-			// サーバーの Content-Type が大文字でもページとして数えられる
+			// HTMLかどうかはisHtmlContentTypeで判定するので、サーバーのContent-Typeに
+			// 大文字が含まれていても、ページとして数える
 			const list = new LinkList();
 			const url = createUrl('https://example.com/blog/post');
 			const scope = createScope([['example.com', ['https://example.com/']]]);

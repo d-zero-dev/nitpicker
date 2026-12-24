@@ -860,8 +860,8 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 						// bypassing this closure entirely — so the predicted-URL
 						// generation site below has its own equivalent check
 						// (`shapeIsStopped`, combined with `#predictedShapeStopped`).
-						// External anchors are out of scope for the cap (issue #208:
-						// "cap 適用は internal only"), enforced by the scope check
+						// External anchors are out of scope for the cap (it applies to
+						// internal pages only), enforced by the scope check
 						// below. Deliberately NOT also excluding `opts?.metadataOnly`
 						// (unlike the tracker's observation side, which does skip
 						// metadata-only pages — they carry no reliable signature): with
@@ -1220,16 +1220,18 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 			this.#networkGate.open();
 		}
 
-		// external URL の追跡（target は deal の total/done から導出）
+		// 外部URLの総数と完了した数を数える。
+		// 内部URLの数は、deal()のtotalとdoneから外部URLの数を引いて計算する。
 		const externalUrls = new Set<string>();
 		const externalDoneUrls = new Set<string>();
 
-		// HTML ページとしてブラウザでレンダリングし、かつアーカイブに保存されたページ数。
-		// HEAD のみ・title 取得のみ・skip・ブラウザ起動失敗・predicted-discard は含まない。
-		// 過去セッションぶんは pagesScrapedOffset として init される。
+		// ブラウザで描画し、アーカイブに保存したHTMLページの数。
+		// HEADリクエストやタイトルの取得だけで終えたページ、スキップしたページ、
+		// ブラウザを起動できなかったページ、予測したURLのうち破棄したページは数えない。
+		// 前回までのセッションの数は、pagesScrapedOffsetで受け取る。
 		let pagesScraped = pagesScrapedOffset;
 
-		// 初期 URL を分類（onPush を通らないため）
+		// initialUrlsはonPushに渡されないので、外部URLかどうかをここで判定する
 		for (const url of initialUrls) {
 			if (findScopeEntry(url, this.#scope, this.#options) === null) {
 				externalUrls.add(protocolAgnosticKey(url.withoutHashAndAuth));
@@ -1293,9 +1295,9 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 
 						const log = createTimedUpdate(update, this.#options.verbose);
 
-						// `#scrapePage` 内のブラウザ HTML レンダーが成功したかをマークするフラグ。
-						// 成功時のみ #scrapePage 側で true に設定される。
-						// discard 判定後にこのフラグを見てカウントするので、launch 失敗や predicted-discard は除外される。
+						// ブラウザでHTMLを描画できたかどうか。#scrapePageが、成功したときにtrueにする。
+						// ページの数は、破棄するかどうかを判定した後に、この値を確認して数える。
+						// そのため、起動に失敗したページと、予測したURLのうち破棄したページは含まない。
 						let renderedInBrowser = false;
 						const markBrowserScrape = () => {
 							renderedInBrowser = true;

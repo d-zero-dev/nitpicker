@@ -251,7 +251,7 @@ describe('CrawlerOrchestrator.crawling: error イベントの書き込み失敗'
 					filePath: '/tmp/orchestrator-adderror-test.nitpicker',
 				},
 				(orchestrator) => {
-					// 'error' イベント自体は通知される（リスナー未登録での throw を防ぐ）
+					// errorイベントは発生する。リスナーがないと例外になるので、登録しておく。
 					orchestrator.on('error', () => {});
 				},
 			),
@@ -263,10 +263,10 @@ describe('CrawlerOrchestrator.crawling: error イベントの書き込み失敗'
 
 describe('CrawlerOrchestrator.crawling: PreloadShortCircuitError', () => {
 	it('PreloadShortCircuitError は addError を呼ばずに skip される', async () => {
-		// crawl_errors への重複挿入を止めるためのカーブアウト。short-circuit
-		// が起きるたびに addError を呼んでしまうと、同じ host の URL ぶんだけ
-		// crawl_errors が肥大化し、次回 preload の選定が暴走する。設計の核心
-		// 部分なので、これを保証する unit assertion を残す。
+		// PreloadShortCircuitErrorは、名前解決に失敗することが分かっているホストへのリクエストを
+		// 省略したことを表す。原因になった最初の失敗は、すでにcrawl_errorsに記録されている。
+		// 省略するたびに記録すると、同じホストのURLの数だけ行が増え、次のクロールで省略する
+		// ホストの選択にも影響するので、記録しない。
 		const addError = vi.fn(() => Promise.resolve());
 		const fakeArchive = {
 			getCrawlingState: vi.fn(() => Promise.resolve({ scraped: [], pending: [] })),
