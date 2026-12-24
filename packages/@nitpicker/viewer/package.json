@@ -46,7 +46,6 @@
 		"build-storybook": "storybook build"
 	},
 	"dependencies": {
-		"@d-zero/dealer": "1.14.2",
 		"@hono/node-server": "2.1.11",
 		"@nitpicker/archive": "0.25.2",
 		"@nitpicker/query": "0.25.2",
