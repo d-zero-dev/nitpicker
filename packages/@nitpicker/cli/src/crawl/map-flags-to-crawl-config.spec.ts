@@ -48,8 +48,12 @@ describe('mapFlagsToCrawlConfig', () => {
 		expect(result.parallels).toBe(4);
 		expect(result.recursive).toBe(false);
 		expect(result.disableQueries).toBe(true);
-		expect(result.imageFileSizeThreshold).toBe(1024);
-		expect(result.maxExcludedDepth).toBe(5);
+		// Behavior change: --image-file-size-threshold was removed.
+		expect(result).not.toHaveProperty('imageFileSizeThreshold');
+		// expect(result.imageFileSizeThreshold).toBe(1024); // previous
+		// Behavior change: --max-excluded-depth was removed.
+		expect(result).not.toHaveProperty('maxExcludedDepth');
+		// expect(result.maxExcludedDepth).toBe(5); // previous
 		expect(result.retry).toBe(2);
 		expect(result.maxAutoRetry).toBe(5);
 		expect(result.userAgent).toBe('TestBot/1.0');

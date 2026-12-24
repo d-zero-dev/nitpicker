@@ -19,8 +19,6 @@ export function mapFlagsToCrawlConfig(flags: CrawlFlagInput) {
 		parallels: flags.parallels,
 		recursive: flags.recursive,
 		disableQueries: flags.disableQueries,
-		imageFileSizeThreshold: flags.imageFileSizeThreshold,
-		maxExcludedDepth: flags.maxExcludedDepth,
 		retry: flags.retry,
 		// Unlike `dedupeCap`, `0` here is a genuine, directly-usable value
 		// (issue #350) — `CrawlerOrchestrator`'s constructor only falls back

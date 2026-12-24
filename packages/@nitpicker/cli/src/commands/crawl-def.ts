@@ -112,11 +112,6 @@ export const commandDef = {
 			group: 'Scope & filtering',
 			desc: 'Strip query strings from URLs when crawling',
 		},
-		maxExcludedDepth: {
-			type: 'number',
-			group: 'Scope & filtering',
-			desc: 'Maximum directory depth for excluded paths. Defaults to 10.',
-		},
 		dedupeCap: {
 			type: 'number',
 			default: 10,
@@ -164,12 +159,6 @@ export const commandDef = {
 			default: true,
 			group: 'Fetch behavior',
 			desc: 'Fetch external links (use --no-fetch-external to disable)',
-		},
-		imageFileSizeThreshold: {
-			type: 'number',
-			valueName: 'bytes',
-			group: 'Fetch behavior',
-			desc: 'File-size threshold above which images are excluded',
 		},
 		userAgent: {
 			type: 'string',

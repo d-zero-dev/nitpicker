@@ -136,4 +136,25 @@ describe('crawl CLI flag parsing (parseCli integration)', () => {
 		expect(result.flags.authorization).toBe('Bearer t');
 		expect(result.flags.headerFile).toBe('./headers.txt');
 	});
+
+	it('does not take the value of an option it does not define as a URL', () => {
+		// Scripts that still pass these two options, which an earlier version
+		// defined, must keep crawling the same URL.
+		expect(commandDef.flags).not.toHaveProperty('maxExcludedDepth');
+		expect(commandDef.flags).not.toHaveProperty('imageFileSizeThreshold');
+
+		const result = runParse([
+			'--max-excluded-depth',
+			'5',
+			'https://example.com/',
+			'--image-file-size-threshold',
+			'1024',
+			'--interval',
+			'5000',
+		]);
+
+		expect(result.command).toBe('crawl');
+		expect(result.args).toEqual(['https://example.com/']);
+		expect(result.flags.interval).toBe(5000);
+	});
 });

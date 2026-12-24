@@ -79,21 +79,10 @@ export const commandDef = {
 			group: 'Crawl options',
 			desc: 'Strip query strings from URLs when crawling',
 		},
-		imageFileSizeThreshold: {
-			type: 'number',
-			valueName: 'bytes',
-			group: 'Crawl options',
-			desc: 'File-size threshold above which images are excluded',
-		},
 		single: {
 			type: 'boolean',
 			group: 'Crawl options',
 			desc: 'Crawl only the given URL without following links',
-		},
-		maxExcludedDepth: {
-			type: 'number',
-			group: 'Crawl options',
-			desc: 'Maximum directory depth for excluded paths. Defaults to 10.',
 		},
 		retry: {
 			type: 'number',

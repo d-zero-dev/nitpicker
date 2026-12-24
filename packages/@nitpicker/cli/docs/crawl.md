@@ -342,8 +342,6 @@ npx @nitpicker/cli crawl --diff ./before.nitpicker ./after.nitpicker
 | `--skip-technology-js-scan`              | boolean          | クロールが完了した後の、JavaScriptのスキャンを省略する。ライセンスコメントから技術スタックを検出する処理で、省略すると追加のリクエストを送信しない                                                   |
 | `--skip-templates`                       | boolean          | クロールが完了した後の、[テンプレート分類](#テンプレート分類)を省略する                                                                                                                              |
 | `--template-memory-budget`               | number           | [テンプレート分類](#テンプレート分類)の類似度の表に使用するメモリの上限（MiB）。既定は`512`                                                                                                          |
-| `--image-file-size-threshold`            | number           | 画像ファイルサイズのしきい値                                                                                                                                                                         |
-| `--max-excluded-depth`                   | number           | 除外するパスの最大の深さ                                                                                                                                                                             |
 
 ### 出力
 

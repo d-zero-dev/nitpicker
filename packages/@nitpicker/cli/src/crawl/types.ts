@@ -138,10 +138,6 @@ export interface CrawlFlagInput {
 	readonly recursive?: boolean;
 	/** Whether to disable URL query strings. */
 	readonly disableQueries?: boolean;
-	/** Image file size threshold in bytes. */
-	readonly imageFileSizeThreshold?: number;
-	/** Maximum directory depth for excluded paths. */
-	readonly maxExcludedDepth?: number;
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	readonly retry?: number;
 	/** See `crawl-def.ts`'s `maxAutoRetry` flag description (issue #350). */

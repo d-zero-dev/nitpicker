@@ -58,8 +58,6 @@ npx @nitpicker/cli pipeline --list-file ./urls.txt --sheet <Google Sheets URL> -
 | `--skip-technology-js-scan`              | boolean          | クロールが完了した後の、JavaScriptのスキャンを省略する                                                                       |
 | `--skip-templates`                       | boolean          | クロールが完了した後の、テンプレート分類を省略する                                                                           |
 | `--template-memory-budget`               | number           | テンプレート分類の類似度の表に使用するメモリの上限（MiB）。既定は`512`                                                       |
-| `--image-file-size-threshold`            | number           | 画像ファイルサイズのしきい値                                                                                                 |
-| `--max-excluded-depth`                   | number           | 除外するパスの最大の深さ                                                                                                     |
 | `--output`, `-o`                         | string           | 出力する`.nitpicker`ファイルのパス                                                                                           |
 | `--strict`                               | boolean          | 外部リンクのエラーも、致命的なエラーとして扱う（終了コードは`1`）                                                            |
 
