@@ -128,8 +128,10 @@ napiに依存するクレートは、公開関数を置く`nitpicker_napi`だけ
     - スタイルシートのホストだけは、JavaScriptの`new URL(href).host`（IDNAを含むURL標準のホスト解析）で取得して渡す。Rustでは実装しない。
     - 一致していることは、archiveのgolden（`template-classification/golden/`）で検証する。パーサー単体は、htmlparser2から記録したイベント（`nitpicker_html_parser/tests/`）と比較する。
     - coreのRustのテストは、archiveの`page-cluster/__fixtures__/`をソースツリーから直接読む。共有しているのはテストデータだけで、ビルド時の依存関係はない。fixtureを変えたら、イベントを記録し直す。
-- **Content-Typeの分類は、`query/src/content-type-rules.ts`の1つの表で定義する**
+- **Content-Typeの分類は、`archive/src/populate-ref-tables/content-type-rules.ts`の1つの表で定義する**
   - JavaScriptの判定（`classifyContentType`）とSQLの条件（queryの`applyCategoryFilter`）は、どちらもこの表を使用する。そのため、サマリーの件数と、ページの一覧の絞り込み結果は、必ず一致する。
+  - 表をarchiveに置くのは、書き込むときに`content_type_refs.category`の値を決めるためにも使用するからである（テンプレート分類が、スタイルシートの判定に使用する）。queryは、表と`classifyContentType`をre-exportする。crawlerのJSスキャンも、対象のリソースを選択するときに`classifyContentType`を使用する。
+  - 表と`classify-content-type.ts`は、`@nitpicker/query/categories`を通して、viewerのブラウザ用のバンドルにも含まれる。この2つのファイルでは、Node.jsでしか動作しないモジュールをimportしない。
 - **crawlerは複数のページを並列に処理し、report-google-sheetsはシートを1つずつ処理する**
   - crawlerは、`@d-zero/dealer`の`deal()`でページを並列に処理する。
   - report-google-sheetsは、シートの作成、データの書き込み、書式の設定のどれも、1シートずつ順に実行する。Google Sheets APIのリクエストを同時に送信すると、回数の制限（レート制限）に達しやすくなるためである。
@@ -1324,8 +1326,8 @@ Astro/Next.js/Vue/Nuxt/Svelte/SvelteKit/Remix/Gatsby/Angularなど、ページ�
 
 ### Content-Typeの分類の追加
 
-1. `query/src/types.ts`：型`ContentTypeCategory`に加える。
-2. `query/src/content-type-rules.ts`：MIMEタイプと分類の対応を加える。上に書いたものほど優先される。
+1. `archive/src/populate-ref-tables/types.ts`：型`ContentTypeCategory`に加える。
+2. `archive/src/populate-ref-tables/content-type-rules.ts`：MIMEタイプと分類の対応を加える。上に書いたものほど優先される。
 3. `viewer/web/i18n/translations.ts`：分類の表示名を加える。
 4. `viewer/web/styles.css`：グラフの色（`.bar-segment-<分類>`）を加える。
 5. `cli/src/commands/query-def.ts`の`contentTypeCategory`の説明と、`mcp-server/src/tool-definitions.ts`の`list_pages`の`enum`に加える。`list_resources`と`list_pages_by_resource`の`enum`は、`CONTENT_TYPE_CATEGORIES`から生成されるので、変えなくてよい。

@@ -9,13 +9,15 @@
  */
 export type ArchiveMode = 'archive' | 'stub';
 
-// Re-export the canonical PageSource / ErrorKind owned by the archive
-// package — keeps query consumers (CLI / MCP / viewer) from reaching across
-// packages for the same enums. They live in archive (not here) because the
-// crawler also needs them (ErrorKind for its DNS-burned host cache) and
-// cannot depend on query.
+// Re-export the canonical PageSource / ErrorKind / ContentTypeCategory owned
+// by the archive package — keeps query consumers (CLI / MCP / viewer) from
+// reaching across packages for the same enums. They live in archive (not here)
+// because the crawler also needs them (ErrorKind for its DNS-burned host
+// cache, ContentTypeCategory for its JavaScript scan) and cannot depend on
+// query.
 export type { PageSource } from '@nitpicker/archive/types';
 export type { ErrorKind } from '@nitpicker/archive/error-kind/types';
+export type { ContentTypeCategory } from '@nitpicker/archive/populate-ref-tables/types';
 import type { FindMismatchesOptions } from './find-mismatches.js';
 import type { HtmlSnapshotPageFilters } from './html-snapshot-scan/types.js';
 import type {
@@ -24,6 +26,7 @@ import type {
 	TemplateLabel,
 } from '@nitpicker/archive/db-ops/templates/types';
 import type { ErrorKind } from '@nitpicker/archive/error-kind/types';
+import type { ContentTypeCategory } from '@nitpicker/archive/populate-ref-tables/types';
 import type { PageSource } from '@nitpicker/archive/types';
 import type { Knex } from 'knex';
 
@@ -537,31 +540,6 @@ export interface OpenArchiveResult {
 	/** Total number of pages stored in the archive. */
 	totalPages: number;
 }
-
-/**
- * Coarse-grained Content-Type category used by the viewer summary and
- * page-list filter. The raw MIME string (after parameter stripping) is
- * mapped to one of these labels by `classifyContentType`.
- */
-export type ContentTypeCategory =
-	| 'html'
-	| 'pdf'
-	| 'csv'
-	| 'word'
-	| 'excel'
-	| 'powerpoint'
-	| 'image'
-	| 'css'
-	| 'javascript'
-	| 'json'
-	| 'xml'
-	| 'font'
-	| 'audio'
-	| 'video'
-	| 'archive'
-	| 'text'
-	| 'other'
-	| 'unknown';
 
 /**
  * Named outcome of a single device-preset `<img>` element scan performed by
