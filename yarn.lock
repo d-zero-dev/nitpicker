@@ -2205,7 +2205,7 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     react-router: "npm:8.5.5"
-    sigma: "npm:4.0.6"
+    sigma: "npm:4.1.2"
     storybook: "npm:10.6.11"
     vite: "npm:8.4.5"
     vitest: "npm:5.1.2"
@@ -11882,13 +11882,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sigma@npm:4.0.6":
-  version: 4.0.6
-  resolution: "sigma@npm:4.0.6"
+"sigma@npm:4.1.2":
+  version: 4.1.2
+  resolution: "sigma@npm:4.1.2"
   dependencies:
     events: "npm:^3.3.0"
     graphology-utils: "npm:^2.5.2"
-  checksum: 10c0/8ec793cac599771f66d8d49b2268a8a0b495c3036ab574bf9a5bbafddfc8c940aecd288b8a40a9750db0919775d71f8589ea37153a159e96d2e260c8c5a614e3
+  checksum: 10c0/7d757c8d7bd3f493778cb03151d30d9128029dbf7ceaa875dbd9bd4926a7ac3265185851d029d28cb6f007218763622dae842d834a07b1ec64fbac1a4aade85f
   languageName: node
   linkType: hard
 
