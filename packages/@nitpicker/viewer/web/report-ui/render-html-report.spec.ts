@@ -14,7 +14,6 @@ const data: HtmlReportData = {
 	summary: {
 		baseUrl: 'https://example.com/',
 		roots: ['https://example.com/'],
-		maxExcludedDepth: 0,
 		excludeKeywords: [],
 		excludes: [],
 		excludeUrls: [],

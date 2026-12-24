@@ -109,7 +109,6 @@ function isCompleteSummaryResult(value: SummaryResult): boolean {
 	return (
 		Array.isArray(value.excludes) &&
 		Array.isArray(value.excludeKeywords) &&
-		Array.isArray(value.excludeUrls) &&
-		typeof value.maxExcludedDepth === 'number'
+		Array.isArray(value.excludeUrls)
 	);
 }

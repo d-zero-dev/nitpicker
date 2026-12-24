@@ -201,7 +201,9 @@ describe('createApp', () => {
 		expect(body.excludes).toEqual(['/admin/*']);
 		expect(body.excludeKeywords).toEqual(['draft']);
 		expect(body.excludeUrls).toEqual(['https://example.com/temp']);
-		expect(body.maxExcludedDepth).toBe(3);
+		// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+		expect(body).not.toHaveProperty('maxExcludedDepth');
+		// expect(body.maxExcludedDepth).toBe(3); // previous
 	});
 
 	it('GET /api/pages はページ一覧を返す', async () => {

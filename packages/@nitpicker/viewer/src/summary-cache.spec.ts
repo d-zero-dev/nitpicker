@@ -208,6 +208,8 @@ describe('getCachedSummary', () => {
 				...makeSummary('stale'),
 				maxExcludedDepth: undefined,
 			} as SummaryResult),
-		).toBe(false);
+			// Behavior change: the summary no longer has maxExcludedDepth, so a cache without it is complete.
+		).toBe(true);
+		// ).toBe(false); // previous
 	});
 });
