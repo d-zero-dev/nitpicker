@@ -76,12 +76,10 @@ describe('crawler write path targets entity tables directly (issue #196)', () =>
 	});
 
 	it('viewer read model が新 writer の書いた entity テーブルから実データを再構成できる', async () => {
-		// テーブルの行数チェックだけでは「viewer が中身を読めるか」を
-		// 保証できない — read model build を実行し、具体的なページ URL が
-		// viewer_pages に現れることまで確認する（crawl → viewer の
-		// パイプライン全体が新 writer で成立している証明）。build は
-		// 書き込みを伴うため read-only の accessor ではなく writable な
-		// archive ハンドルで行う。
+		// テーブルの行数を確認するだけでは、viewerが内容を読み取れることを検証できない。
+		// そのため、read modelを作成し、実際のページのURLがviewer_pagesに含まれることまで
+		// 確認する。read modelの作成では書き込みが発生するので、読み取り専用のaccessorではなく、
+		// 書き込みできるarchiveを渡す。
 		await buildViewerReadModel(result.archive);
 		const knex = result.accessor.getKnex();
 		const viewerPages = await knex('viewer_pages').select<{ url: string }[]>('url');
@@ -92,9 +90,9 @@ describe('crawler write path targets entity tables directly (issue #196)', () =>
 	});
 
 	it('image_items の dom_path が実 DOM 由来の値を持つ（unknown/ フォールバックに落ちていない）', async () => {
-		// 実クロール中に captureImageDomPaths が puppeteer page から dom_path
-		// を採取できていれば、少なくとも 1 行は `unknown/<n>` 合成マーカー
-		// ではない実パス（`html/...` 形式）になる。
+		// クロール中に、captureImageDomPathsがページからDOMのパスを取得できていれば、
+		// 少なくとも1行は、実際のパス（`html/...`の形）になる。取得できなかった画像の値は、
+		// `unknown/<n>`になる。
 		const knex = result.accessor.getKnex();
 		const rows = await knex('image_items as ii')
 			.join('text_refs as tr', 'ii.dom_path_text_id', 'tr.id')

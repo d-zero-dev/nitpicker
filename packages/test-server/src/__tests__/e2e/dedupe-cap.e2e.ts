@@ -207,8 +207,8 @@ describe('dedupe-cap trap fixture — --dedupe-cap opt-in (issue #208)', () => {
 		const paginationPages = pages.filter((p) =>
 			p.url.pathname.startsWith('/pagination/page/'),
 		);
-		// 正当なページャなので dedupe-cap が無くても page/1〜page/10 全件が
-		// 到達可能であることを確認（cap による誤検知で欠落していないこと）。
+		// 通常のページ送りなので、クロール抑制で欠けることなく、page/1からpage/10まで
+		// すべて取得する
 		expect(paginationPages).toHaveLength(10);
 
 		const { total } = await listDedupeCapEvents(result.accessor);
@@ -464,8 +464,8 @@ describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capp
 		// from `pending`, not skipped or deleted — and post-hoc marking
 		// (`backfillDedupeCapEventId`) must still be able to mark it as
 		// capped despite never having been fetched (ARCHITECTURE.md's
-		// `content_items.dedupe_cap_event_id` entry: cap 発火までに同一
-		// shape の内部ページ全件をマーク — `scraped=0` の未取得ページも対象).
+		// `content_items.dedupe_cap_event_id` entry: every internal page of
+		// the same URL shape is marked, `scraped=0` pages included).
 		const phantomUrl = `${TEST_SERVER_ORIGIN}/trap/chain/3/`;
 		const knex = result.accessor.getKnex();
 		const phantomRow = await knex('content_items as ci')

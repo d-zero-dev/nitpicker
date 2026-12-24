@@ -23,11 +23,11 @@ describe('Redirect handling', () => {
 	});
 
 	it('リダイレクト元ページもDBに記録される', async () => {
-		// getPages() (フィルタなし) で全ページを取得し、リダイレクト元の存在を確認
+		// フィルタを指定せずに全ページを取得し、リダイレクト元が含まれることを確認する
 		const allPages = await result.accessor.getPages();
 		const startPage = allPages.find((p) => p.url.href.includes('/redirect/start'));
 		expect(startPage).toBeDefined();
-		// リダイレクト元はスクレイプ対象ではない（リダイレクトされるため）
+		// リダイレクト元は、内容を取得する対象ではない
 		expect(startPage!.isTarget).toBe(false);
 	});
 
@@ -51,10 +51,10 @@ describe('Redirect handling', () => {
 	});
 
 	it('被リンクが redirect 元経由で宛先に合算される（end-to-end, #71）', async () => {
-		// /redirect/ は /redirect/start にリンクし、start は dest へ 301→302。
-		// 被リンクを redirect 越しに解決するため、/redirect/start を指す /redirect/ は
-		// 最終宛先 /redirect/dest の被リンクとして現れる（http→https と同じ機構を
-		// http→http で end-to-end 検証）。解決しないと dest の被リンクは 0 になる。
+		// /redirect/は/redirect/startにリンクし、startは301と302を経てdestに到達する。
+		// 被リンクはリダイレクトを解決して求めるので、/redirect/は、最終的な宛先である
+		// /redirect/destのリンク元になる。解決しないと、destの被リンクは0件になる。
+		// httpからhttpsへのリダイレクトも同じ処理なので、httpどうしのリダイレクトで検証する。
 		const pages = await result.accessor.getPages('internal-page');
 		const dest = pages.find((p) => p.url.pathname === '/redirect/dest');
 		expect(dest).toBeDefined();
@@ -62,7 +62,7 @@ describe('Redirect handling', () => {
 		const referrers = await dest!.getReferrers();
 		const fromTop = referrers.find((r) => new URL(r.url).pathname === '/redirect/');
 		expect(fromTop).toBeDefined();
-		// through はアンカーが実際に指した URL（リダイレクト元 /redirect/start）。
+		// throughは、アンカーが実際に指しているURL（リダイレクト元の/redirect/start）になる
 		expect(new URL(fromTop!.through).pathname).toBe('/redirect/start');
 	});
 });
@@ -84,9 +84,10 @@ describe('Redirect convergence (#73): 多対一リダイレクト先を1回だ�
 	});
 
 	it('3 ソース中、宛先描画後の 2 ソースは描画されず redirect 辺だけ記録される', () => {
-		// legacy-1 が canonical をレンダリングして claim、legacy-2 / legacy-3 は
-		// 既知の宛先なので redirect-edge（描画スキップ）になる。#73 が無いと
-		// legacy-2 / legacy-3 も canonical を再描画し、redirect イベントは 0 になる。
+		// 3つのうち最初の1つを処理するときに、宛先のcanonicalを描画する。残りの2つは、
+		// 宛先がすでに描画済みなので、リダイレクトの関係だけを記録し、redirectイベントが
+		// 2回発生する。描画済みかどうかを確認しないと、canonicalを3回描画し、
+		// redirectイベントは発生しない。
 		expect(redirectEvents).toBe(2);
 	});
 
@@ -117,7 +118,7 @@ describe('Redirect convergence (#73): 多対一リダイレクト先を1回だ�
 		expect(dest).toBeDefined();
 
 		const anchors = await dest!.getAnchors();
-		// canonical は /converge/ への1リンクのみ。3ソース集約でも多重化しない。
+		// canonicalにあるのは、/converge/へのリンク1件だけである。3つのURLからリダイレクトしても増えない。
 		const backLinks = anchors.filter((a) => new URL(a.url).pathname === '/converge/');
 		expect(backLinks).toHaveLength(1);
 	});
@@ -140,8 +141,8 @@ describe('Redirect convergence dedup はクエリ違いの別ページを潰さ�
 			.filter((p) => p.url.pathname === '/query-distinct/item')
 			.map((p) => p.title)
 			.toSorted();
-		// #73 の dedup キーがクエリを落とすと kind=beta が kind=alpha の宛先として
-		// 弾かれ、Item beta が描画されず 1 ページに潰れる。両方の固有タイトルが残ること。
+		// 描画済みかどうかを、クエリを無視して判定すると、kind=betaがkind=alphaと同じページと
+		// みなされて描画されず、1ページしか記録されない。両方のタイトルが残ることを検証する。
 		expect(items).toEqual(['Item alpha', 'Item beta']);
 	});
 });
@@ -167,9 +168,9 @@ describe('HEAD と GET で到達先が違っても描画した宛先で claim �
 	it('HEAD だけが到達する head-dest の幽霊ページが作られない', async () => {
 		const pages = await result.accessor.getPages();
 		const headDest = pages.find((p) => p.url.pathname === '/diverge/head-dest');
-		// claim を HEAD 由来キーで行うと、2本目のソースが head-dest への辺になり
-		// recordRedirect が content-less な head-dest 行を生成してしまう。描画した
-		// browser-dest で claim していれば head-dest は一度も生成されない。
+		// HEADで到達したURLを描画済みとして扱うと、2つ目のリダイレクト元を処理するときに、
+		// recordRedirectが、内容のないhead-destの行を作成してしまう。実際に描画した
+		// browser-destを描画済みとして扱えば、head-destの行は作成されない。
 		expect(headDest).toBeUndefined();
 	});
 });
@@ -186,10 +187,10 @@ describe('metadataOnly のリダイレクト元が描画済み宛先を上書き
 	});
 
 	it('外部 metadataOnly リダイレクト元が internal 宛先を external/title-only に潰さない', async () => {
-		// canonical は自分自身に貼られた external リンク経由で ext を発見するため、
-		// 必ず先に描画・claim される。CHECK が metadataOnly ブランチより下にあると、
-		// ext の薄い title-GET 結果が updatePage 経由で canonical を isExternal=true /
-		// isTarget=false に上書きし、internal-page から消える。
+		// extは、canonicalにある外部リンクから見つかるので、canonicalが必ず先に描画される。
+		// 描画済みかどうかの確認が、メタデータだけを取得する処理より後にあると、extから取得した
+		// タイトルだけの結果で、canonicalが上書きされる（isExternal=true、isTarget=false）。
+		// その場合、canonicalはinternal-pageに含まれなくなる。
 		const pages = await result.accessor.getPages('internal-page');
 		const canonical = pages.find((p) => p.url.pathname === '/clobber/canonical');
 		expect(canonical).toBeDefined();

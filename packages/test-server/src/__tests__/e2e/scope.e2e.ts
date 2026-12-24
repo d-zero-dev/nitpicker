@@ -24,9 +24,9 @@ describe('Scope restriction', () => {
 		});
 
 		it('scope path 外のページは external page として isTarget=false で記録される', async () => {
-			// scope=['/scope/blog/'] のとき、同一ホストでも path 外の /scope/docs/ は
-			// findScopeEntry が null を返すため external 扱いになり、fetchExternal の
-			// デフォルト true で metadata-only スクレイプされる
+			// スコープが/scope/blog/のとき、/scope/docs/は、同じホストでも外部ページになる
+			// （findScopeEntryがnullを返す）。fetchExternalの既定値はtrueなので、
+			// メタデータだけを取得する。
 			const externalPages = await result.accessor.getPages('external-page');
 			const docsPage = externalPages.find((p) => p.url.pathname === '/scope/docs/');
 			expect(docsPage).toBeDefined();
