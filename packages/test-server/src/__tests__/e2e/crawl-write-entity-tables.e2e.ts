@@ -40,7 +40,7 @@ async function countRows(knex: Knex, table: string): Promise<number> {
 	return Number(row?.c ?? 0);
 }
 
-describe('crawler write path targets entity tables directly (issue #196)', () => {
+describe('crawler write path targets entity tables directly', () => {
 	let result: CrawlResult;
 
 	beforeAll(async () => {

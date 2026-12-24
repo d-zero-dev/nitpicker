@@ -60,7 +60,7 @@ async function runCli(args: string[], cwd: string): Promise<number | null> {
 	});
 }
 
-describe('viewer read model — build timing (issue #112)', () => {
+describe('viewer read model — build timing', () => {
 	// Both `it()`s below exercise the REAL CLI wiring end to end —
 	// `crawl.spec.ts`, `ensure-viewer-read-model-quietly.spec.ts`, and
 	// `viewer-build.spec.ts` all mock away `ensureViewerReadModelQuietly` /

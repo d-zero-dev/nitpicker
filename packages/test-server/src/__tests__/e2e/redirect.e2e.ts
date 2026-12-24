@@ -50,7 +50,7 @@ describe('Redirect handling', () => {
 		expect(anchorUrls.some((u) => u.includes('/redirect/start'))).toBe(true);
 	});
 
-	it('被リンクが redirect 元経由で宛先に合算される（end-to-end, #71）', async () => {
+	it('被リンクが redirect 元経由で宛先に合算される（end-to-end）', async () => {
 		// /redirect/は/redirect/startにリンクし、startは301と302を経てdestに到達する。
 		// 被リンクはリダイレクトを解決して求めるので、/redirect/は、最終的な宛先である
 		// /redirect/destのリンク元になる。解決しないと、destの被リンクは0件になる。
@@ -67,7 +67,7 @@ describe('Redirect handling', () => {
 	});
 });
 
-describe('Redirect convergence (#73): 多対一リダイレクト先を1回だけ描画する', () => {
+describe('Redirect convergence: 多対一リダイレクト先を1回だけ描画する', () => {
 	let result: CrawlResult;
 	let redirectEvents = 0;
 
@@ -124,7 +124,7 @@ describe('Redirect convergence (#73): 多対一リダイレクト先を1回だ�
 	});
 });
 
-describe('Redirect convergence dedup はクエリ違いの別ページを潰さない（#73 回帰）', () => {
+describe('Redirect convergence dedup はクエリ違いの別ページを潰さない（回帰）', () => {
 	let result: CrawlResult;
 
 	beforeAll(async () => {
@@ -147,7 +147,7 @@ describe('Redirect convergence dedup はクエリ違いの別ページを潰さ�
 	});
 });
 
-describe('HEAD と GET で到達先が違っても描画した宛先で claim する（#73 #5 回帰）', () => {
+describe('HEAD と GET で到達先が違っても描画した宛先で claim する（回帰）', () => {
 	let result: CrawlResult;
 
 	beforeAll(async () => {
@@ -175,7 +175,7 @@ describe('HEAD と GET で到達先が違っても描画した宛先で claim �
 	});
 });
 
-describe('metadataOnly のリダイレクト元が描画済み宛先を上書きしない（#73 #2 回帰）', () => {
+describe('metadataOnly のリダイレクト元が描画済み宛先を上書きしない（回帰）', () => {
 	let result: CrawlResult;
 
 	beforeAll(async () => {

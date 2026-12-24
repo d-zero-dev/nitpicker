@@ -14,7 +14,7 @@ declare module 'vitest' {
  * The E2E test server's actual listening port.
  *
  * The server binds to an OS-assigned port instead of a fixed one so that
- * concurrent worktrees/sessions never collide on `EADDRINUSE` (#162);
+ * concurrent worktrees/sessions never collide on `EADDRINUSE`;
  * `global-setup.ts` shares the resolved port with test files through this
  * value via vitest's provide/inject channel.
  */

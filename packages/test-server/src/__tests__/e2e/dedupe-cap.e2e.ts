@@ -17,7 +17,7 @@ import { type CrawlResult, cleanup, crawl } from './helpers.js';
 import { TEST_SERVER_ORIGIN, TEST_SERVER_PORT } from './test-server-port.js';
 
 /**
- * E2E coverage for issue #208: the self-generating same-cluster trap
+ * E2E coverage for `--dedupe-cap`: the self-generating same-cluster trap
  * (`/trap/date/{n}/` etc, served by `dedupe-cap-trap.ts`) and the two
  * mitigations built against it.
  *
@@ -70,7 +70,7 @@ import { TEST_SERVER_ORIGIN, TEST_SERVER_PORT } from './test-server-port.js';
  * `detectPaginationPattern` never fires for them and this nuance does not
  * apply there — its page count is not asserted for this reason.
  */
-describe('dedupe-cap trap fixture (issue #208)', () => {
+describe('dedupe-cap trap fixture', () => {
 	let result: CrawlResult;
 
 	afterAll(async () => {
@@ -93,7 +93,7 @@ describe('dedupe-cap trap fixture (issue #208)', () => {
 	}, 120_000);
 });
 
-describe('dedupe-cap trap fixture — --dedupe-cap opt-in (issue #208)', () => {
+describe('dedupe-cap trap fixture — --dedupe-cap opt-in', () => {
 	// Each test starts its own crawl, and every crawl holds an open archive and a
 	// working directory, so all of them are kept here for `afterAll` to release.
 	// The promise is kept rather than the result: a test that times out while its
@@ -423,7 +423,7 @@ describe('dedupe-cap trap fixture — resetFailedPages excludes a confirmed-capp
 	});
 });
 
-describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capped shape (auto-retry burst fix, issue #350)', () => {
+describe('dedupe-cap trap fixture — getCrawlingState excludes a confirmed-capped shape (auto-retry burst fix)', () => {
 	let result: CrawlResult;
 
 	afterAll(async () => {
