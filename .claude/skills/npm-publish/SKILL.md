@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 - 利用者に影響する変更が3日たつと、`Release PR`ワークフローが系列ごとに Release PR を作る。手動起動なら待たずに作れる
 - Release PR をマージすると`Publish`ワークフローが公開し、npm の版と dist-tag を確かめ、現行系列なら`main`を`dev`に反映する
-- このリポジトリのレビュー方式は 単独メンテナー。共同開発では Approve と Full CI の後に自動でマージされる。単独メンテナーでは本人が手動でマージする
+- このリポジトリのコードオーナーは1人なので、Release PR は承認があっても自動でマージされない。ユーザーが内容を確かめて、手動でマージする
 - 系列：`dev`（現行系列 v0。`main`から公開）
 - 公開パッケージ：`@nitpicker/*`（Lerna fixed。ネイティブバイナリの `@nitpicker/core-darwin-arm64`・`@nitpicker/core-linux-x64-gnu` は `lerna.json` の `forcePublish` で毎回同じ版になる）
 - **公開は取り消せない**。マージ・手動起動・再実行の前に、対象と内容を示してユーザーの確認を取る
@@ -60,8 +60,7 @@ gh pr checks <number> --repo d-zero-dev/nitpicker
 
 # 4. マージ
 
-- 共同開発：人間が Approve すれば、Full CI の後に自動でマージされる。エージェントは Approve もマージもしない
-- 単独メンテナー：ユーザーが内容を確認した時点の head の SHA を指定してマージする。ユーザーの明示の指示があるときだけ実行する
+承認は要らない。ユーザーが内容を確認した時点の head の SHA を指定してマージする。エージェントが実行するのは、ユーザーがこのマージを明示して頼んだときだけ。
 
 ```bash
 gh pr merge <number> --repo d-zero-dev/nitpicker --merge --match-head-commit <sha>
