@@ -207,7 +207,7 @@ describe('diff', () => {
 		expect(mockCloseB).toHaveBeenCalledTimes(1);
 	});
 
-	it('Archive.openCached にファイルパスと onExtractProgress を渡す（issue #294: 読み取り専用・キャッシュ経由に変更）', async () => {
+	it('Archive.openCached にファイルパスと onExtractProgress を渡す（読み取り専用・キャッシュ経由に変更）', async () => {
 		mockGetPagesA.mockResolvedValueOnce([]);
 		mockGetPagesB.mockResolvedValueOnce([]);
 
@@ -223,7 +223,7 @@ describe('diff', () => {
 		);
 	});
 
-	it('抽出フェーズと比較フェーズのラベルを Lanes に表示する（issue #294）', async () => {
+	it('抽出フェーズと比較フェーズのラベルを Lanes に表示する', async () => {
 		mockGetPagesA.mockResolvedValueOnce([]);
 		mockGetPagesB.mockResolvedValueOnce([]);
 
@@ -243,7 +243,7 @@ describe('diff', () => {
 		);
 	});
 
-	it('--silent のときは Lanes を作らない（issue #294）', async () => {
+	it('--silent のときは Lanes を作らない', async () => {
 		mockGetPagesA.mockResolvedValueOnce([]);
 		mockGetPagesB.mockResolvedValueOnce([]);
 

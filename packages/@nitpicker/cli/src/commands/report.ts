@@ -136,7 +136,7 @@ export async function report(args: string[], flags: ReportFlags) {
 	const all = flags.all || !isTTY;
 	const verbose = !!flags.verbose || !isTTY;
 
-	// `report-google-sheets` stays UI-agnostic (issue #294): it only exposes
+	// `report-google-sheets` stays UI-agnostic: it only exposes
 	// a raw `(readBytes, totalBytes)` callback, so this command owns turning
 	// it into a display.
 	//

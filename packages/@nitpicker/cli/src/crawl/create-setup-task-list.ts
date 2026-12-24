@@ -16,11 +16,11 @@ const RECOVERY_LABELS: ReadonlySet<string> = new Set(SETUP_RECOVERY_PHASE_LABELS
 interface ActiveStep {
 	readonly ctx: StepContext<undefined>;
 	/**
-	 * Deduplicated on the rendered message (issue #294): raw byte/count
-	 * callbacks fire once per ~64 KB chunk, far denser than a display needs —
-	 * same rationale as `createByteProgressLogger`/`createCountProgressLogger`).
-	 * Freshly created per row in `makeStep` so a new row's first message is
-	 * never suppressed by the previous row's last one.
+	 * Deduplicated on the rendered message: raw byte/count callbacks fire once per
+	 * ~64 KB chunk, far denser than a display needs — same rationale as
+	 * `createByteProgressLogger`/`createCountProgressLogger`). Freshly created per
+	 * row in `makeStep` so a new row's first message is never suppressed by the
+	 * previous row's last one.
 	 */
 	readonly reportProgress: (message: string) => void;
 	readonly resolve: (outcome: 'done' | 'skip') => void;
@@ -59,7 +59,7 @@ export interface SetupTaskListHandle {
 }
 
 /**
- * Bridges `CrawlerOrchestrator`'s `SetupProgressCallbacks` (issue #294) to a
+ * Bridges `CrawlerOrchestrator`'s `SetupProgressCallbacks` to a
  * `@d-zero/dealer` `TaskList` — one task-list row per entry in `phaseNames`
  * (the crawler's exported `*_SETUP_PHASES` constant for whichever mode is
  * running), pre-built up front so the operator sees the full row list from
@@ -185,10 +185,9 @@ export function createSetupTaskList(
 				active?.reportProgress(formatProgressCount(processed, total));
 			},
 			// A legacy archive's self-healing schema migrations run
-			// synchronously inside `Archive.open`/`Archive.resume` (issue
-			// #294) — without this, their `console.error` notices print
-			// mid-redraw of the active row, corrupting dealer's cursor
-			// tracking.
+			// synchronously inside `Archive.open`/`Archive.resume` — without this,
+			// their `console.error` notices print mid-redraw of the active row,
+			// corrupting dealer's cursor tracking.
 			onLog: (message) => {
 				active?.reportProgress(message);
 			},

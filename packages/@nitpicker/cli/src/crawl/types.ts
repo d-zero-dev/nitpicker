@@ -140,7 +140,7 @@ export interface CrawlFlagInput {
 	readonly disableQueries?: boolean;
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	readonly retry?: number;
-	/** See `crawl-def.ts`'s `maxAutoRetry` flag description (issue #350). */
+	/** See `crawl-def.ts`'s `maxAutoRetry` flag description. */
 	readonly maxAutoRetry?: number;
 	/** Custom User-Agent string for HTTP requests. */
 	readonly userAgent?: string;

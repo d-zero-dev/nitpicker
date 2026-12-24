@@ -9,7 +9,7 @@ import { buildViewerReadModelInWorker } from '@nitpicker/query';
  * builder lives in `@nitpicker/query`, and the crawler package must not depend
  * on query.
  *
- * `--silent`-only now (issue #294): the non-silent `crawl` path renders the
+ * `--silent`-only now: the non-silent `crawl` path renders the
  * build as individual `TaskList` rows via `run-post-crawl-task-list.ts`'s
  * `appendViewerReadModelPhaseRows` call instead of going through this
  * function, so this function no longer takes an `onProgress` callback — it
@@ -25,7 +25,7 @@ import { buildViewerReadModelInWorker } from '@nitpicker/query';
  * fixed-cost full-table rebuild on every completion regardless of how much
  * data actually changed.
  *
- * The build runs in a worker thread (issue #294): the knex/libsql driver
+ * The build runs in a worker thread: the knex/libsql driver
  * executes SQL synchronously on the calling thread, so an in-thread build
  * would freeze the caller's display and SIGINT handler for the duration of
  * each long statement — see `buildViewerReadModelInWorker`'s docs. Under

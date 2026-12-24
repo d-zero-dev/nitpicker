@@ -5,7 +5,7 @@ import type { CommandDef } from '@d-zero/roar';
  * Merges flags from crawl and report into a single command
  * that executes the full crawl → report workflow sequentially.
  *
- * Split from `pipeline.ts` (issue #294) so `cli.ts` can import this
+ * Split from `pipeline.ts` so `cli.ts` can import this
  * lightweight flag/usage metadata eagerly for every command's `--help`
  * output, while the actual implementation — which statically imports
  * `crawl.ts`/`report.ts` (it genuinely needs both to run

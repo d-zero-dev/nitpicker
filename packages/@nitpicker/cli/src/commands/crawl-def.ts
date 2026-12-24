@@ -4,7 +4,7 @@ import type { CommandDef } from '@d-zero/roar';
  * Command definition for the `crawl` sub-command.
  * Defines all CLI flags with their types, defaults, and descriptions.
  *
- * Split from `crawl.ts` (issue #294) so `cli.ts` can import this
+ * Split from `crawl.ts` so `cli.ts` can import this
  * lightweight flag/usage metadata eagerly for every command's `--help`
  * output, while the actual implementation — and everything it pulls in
  * (`@nitpicker/crawler`'s puppeteer-backed crawler) — loads lazily, only

@@ -121,11 +121,10 @@ export async function pipeline(args: string[], flags: PipelineFlags) {
 		});
 	} catch (error) {
 		if (error instanceof PendingUrlsRemainError) {
-			// Same rationale as `crawl.ts`'s identical branch (issue #350):
-			// an expected, recoverable outcome (`--resume`/`--retry-failed`),
-			// not a crash — must not fall through to the generic `throw
-			// error` below, which the pipeline's own top-level handler
-			// treats as `ExitCode.Fatal`.
+			// Same rationale as `crawl.ts`'s identical branch: an expected, recoverable
+			// outcome (`--resume`/`--retry-failed`), not a crash — must not fall
+			// through to the generic `throw error` below, which the pipeline's own
+			// top-level handler treats as `ExitCode.Fatal`.
 			formatCliError(error, verbose);
 			process.exit(ExitCode.Incomplete);
 		}

@@ -26,9 +26,9 @@ vi.mock('./crawl.js', () => {
 
 vi.mock('@nitpicker/crawler', async () => {
 	// `PendingUrlsRemainError` is used with `instanceof` in `pipeline.ts`'s
-	// catch block (issue #350) — pull the REAL class through `importActual`
-	// (see `crawl.spec.ts`'s identical mock for the same rationale) rather
-	// than re-declaring a look-alike.
+	// catch block — pull the REAL class through `importActual` (see
+	// `crawl.spec.ts`'s identical mock for the same rationale) rather than
+	// re-declaring a look-alike.
 	const actual = await vi.importActual<typeof NitpickerCrawler>('@nitpicker/crawler');
 	return {
 		assertChromeIsInstalled: vi.fn(),
@@ -392,7 +392,7 @@ describe('pipeline command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(ExitCode.Warning);
 	});
 
-	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（issue #350、crash と区別する）', async () => {
+	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（crash と区別する）', async () => {
 		const { PendingUrlsRemainError } = await import('@nitpicker/crawler');
 		vi.mocked(startCrawlFn).mockRejectedValue(
 			new PendingUrlsRemainError({
