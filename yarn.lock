@@ -1017,12 +1017,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@hono/node-server@npm:2.1.11":
-  version: 2.1.11
-  resolution: "@hono/node-server@npm:2.1.11"
+"@hono/node-server@npm:2.1.13":
+  version: 2.1.13
+  resolution: "@hono/node-server@npm:2.1.13"
   peerDependencies:
     hono: ^4 || ^5.0.0-0
-  checksum: 10c0/a9c1f543eb2fefe071192114f1c5ba7deb40235a80524b4c4622c00cb862eefc3453af8e6609bdd18fd715ba594b2afb21b4c357edf238db014298b89922baf1
+  checksum: 10c0/69fe8e106e42ab0094e6df8990ebc6a4c44cf2a5e17dd070abc92fc3d4859f25ceb71af82d3c7989bc7ab749169acbc0b57dbda91c6f0cc204a0ccb4c2ae90ae
   languageName: node
   linkType: hard
 
@@ -2182,7 +2182,7 @@ __metadata:
   resolution: "@nitpicker/viewer@workspace:packages/@nitpicker/viewer"
   dependencies:
     "@d-zero/shared": "npm:0.23.2"
-    "@hono/node-server": "npm:2.1.11"
+    "@hono/node-server": "npm:2.1.13"
     "@nitpicker/archive": "npm:0.25.2"
     "@nitpicker/query": "npm:0.25.2"
     "@playwright/test": "npm:1.65.2"
@@ -12552,7 +12552,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "test-server@workspace:packages/test-server"
   dependencies:
-    "@hono/node-server": "npm:2.1.11"
+    "@hono/node-server": "npm:2.1.13"
     "@nitpicker/archive": "npm:0.25.2"
     "@nitpicker/crawler": "npm:0.25.2"
     "@nitpicker/query": "npm:0.25.2"
