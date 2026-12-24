@@ -15,7 +15,10 @@ export type createCellTextFormat = sheets_v4.Schema$TextFormat;
  * Per-sheet context passed to {@link CreateSheetSetting.run}.
  */
 export interface RunSheetContext {
-	/** The Google Sheets API wrapper for this tab. `appendRow`/`flush` drive the streaming send. */
+	/**
+	 * The Google Sheets API wrapper for this tab. `appendRow` drives the
+	 * streaming send. Never call `flush` (see {@link CreateSheetSetting.run}).
+	 */
 	readonly sheet: Sheet;
 	/**
 	 * The maximum number of data rows this sheet may send, decided by the
@@ -96,6 +99,11 @@ export interface CreateSheetSetting {
 	 * Generates and sends every row for this sheet, via `ctx.sheet.appendRow(...)`.
 	 * Must stream (never build a full in-memory row array) and must stop
 	 * once it has sent `ctx.maxRows` rows.
+	 *
+	 * Must not call `ctx.sheet.flush()`. The rows still in the buffer when
+	 * `run()` returns are sent by `createSheets`, which shows
+	 * `flushing N rows...` first. A flush inside `run()` would leave the
+	 * progress line at 100% until the request completes, as if it had hung.
 	 * @param ctx - See {@link RunSheetContext}.
 	 */
 	run: (ctx: RunSheetContext) => Promise<void>;
@@ -136,7 +144,6 @@ export interface CreateSheetSetting {
  *       if (!page.nextCursor) break;
  *       cursor = page.nextCursor;
  *     }
- *     await sheet.flush();
  *   },
  * });
  * ```

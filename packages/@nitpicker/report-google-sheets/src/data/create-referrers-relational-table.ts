@@ -60,7 +60,6 @@ export const createReferrersRelationalTable: CreateSheet = (accessor) => {
 			for await (const chunk of streamAnchorFactEdges(accessor)) {
 				for (const edge of chunk) {
 					if (sent >= maxRows) {
-						await sheet.flush();
 						return;
 					}
 					const text = edge.textContent || '__NO_TEXT_CONTENT__';
@@ -92,7 +91,6 @@ export const createReferrersRelationalTable: CreateSheet = (accessor) => {
 					onProgress(sent, total);
 				}
 			}
-			await sheet.flush();
 		},
 		async updateSheet(sheet) {
 			await sheet.frozen(2, 1);

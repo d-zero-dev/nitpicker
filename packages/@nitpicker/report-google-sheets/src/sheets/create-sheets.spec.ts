@@ -544,10 +544,10 @@ describe('createSheets', () => {
 					estimateRowCount: () => Promise.resolve(1),
 					run: async ({ sheet }) => {
 						await sheet.appendRow(ROW);
-						// Mirrors the truncation early-return branch every real
-						// `run()` implementation has (see e.g. create-page-list.ts)
-						// — its own explicit flush() must reach the real Sheet,
-						// not a step-local no-op stub.
+						// No `run()` under src/data calls flush() (see
+						// `CreateSheetSetting.run`), but if one ever does, the
+						// call must reach the real Sheet, not a step-local
+						// no-op stub.
 						await sheet.flush();
 					},
 				}),

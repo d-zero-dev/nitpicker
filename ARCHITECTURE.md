@@ -724,6 +724,7 @@ napiに依存するクレートは、公開関数を置く`nitpicker_napi`だけ
   - `dotenv`/`process.loadEnvFile()`も追加しない。作業ディレクトリのファイルから、利用者が気づかないうちに認証情報のパスを読み込むのを防ぐためである（環境変数は、コマンドを実行する環境で設定する）。
 - **Google Sheetsのシートは1行ずつ生成して送信する。値を後から計算するセルは使わない**
   - 各シートの`CreateSheetSetting.run()`は、データを順に読み込みながら行を生成し、そのたびに`sheet.appendRow(...)`に渡す（`sheets/types.ts`）。
+  - `run()`の中では`sheet.flush()`を呼び出さない。最後に残った行は、`sheets/create-sheets.ts`が`flushing N rows...`と表示してから送信する。`run()`の中で送信すると、完了するまで進捗が100%のまま変わらず、停止しているように見える。
   - 関数を渡して後から値を計算するセル（`createCellData(() => ...)`）が1つでもあると、`@d-zero/google-sheets`が2500行ごとに行う自動の送信が停止する。`flush()`を呼び出すまで、すべての行がメモリに残る。13万ページを超えるアーカイブで、実際にメモリ不足が起きた。
   - 集計が必要な値（リソースの重複を統合して表示するときの、正規化したURLごとのグループ）は、`report-google-sheets`では計算しない。read modelを作成するときに`viewer_resource_groups`に集計しておく（`query/src/viewer-read-model/compute-resource-group-rows.ts`）。`data/create-resources.ts`の`run()`は、集計済みの行を順に送信するだけである。
 - **異なる値の数を集計する方法は、値の種類の数に上限があるかどうかで決める**

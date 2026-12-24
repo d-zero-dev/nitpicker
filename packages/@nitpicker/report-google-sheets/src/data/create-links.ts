@@ -108,7 +108,6 @@ export function createLinks(options?: { urls?: readonly string[] }): CreateSheet
 
 					for (const row of chunk) {
 						if (sent >= maxRows) {
-							await sheet.flush();
 							return;
 						}
 						const referrerDetails = referrerDetailsByPageId.get(row.pageId) ?? [];
@@ -158,7 +157,6 @@ export function createLinks(options?: { urls?: readonly string[] }): CreateSheet
 						onProgress(sent, total);
 					}
 				}
-				await sheet.flush();
 			},
 			async updateSheet(sheet) {
 				await sheet.frozen(2, 1);

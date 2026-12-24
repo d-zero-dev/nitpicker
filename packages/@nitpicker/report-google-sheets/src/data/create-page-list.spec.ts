@@ -487,7 +487,9 @@ describe('createPageList', () => {
 			onProgress: () => {},
 		});
 		expect(mock.rows).toHaveLength(1);
-		expect(mock.flushCount).toBe(1);
+		// Behavior change: run() no longer sends the rows left in the buffer; createSheets does.
+		expect(mock.flushCount).toBe(0);
+		// expect(mock.flushCount).toBe(1); // previous
 	});
 
 	it('calls frozen, conditionalFormat, and hideCol in updateSheet', async () => {

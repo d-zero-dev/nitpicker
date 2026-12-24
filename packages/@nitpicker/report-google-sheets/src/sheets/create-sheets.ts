@@ -95,7 +95,8 @@ export interface CreateSheetsParams {
  *   `run()`は1行ごとに進捗を通知するので、行数の多いシートでは、描画の回数が多くなりすぎるためである。
  * - 2500行ごとの送信が完了したときにも、表示を更新する（`sheet.onProgress`）。
  * - `run()`が終了した後に、送信していない行が残っていれば、`flushing N rows...`と表示してから送信する
- *   （`sheet.pendingCount`）。
+ *   （`sheet.pendingCount`）。`run()`の中で送信すると、この表示が出ず、
+ *   完了するまで100%のまま停止しているように見えるので、`run()`の中では`flush()`を呼び出さない。
  * - Google Sheets APIのエラー（429/403/5xx/ECONNRESET）で再試行を待機している間は、
  *   理由と残りの時間を、実行中の処理の行に表示する（`sheets.onLog`）。
  *   表示しなければ、数十秒間、停止しているように見えるためである。
@@ -316,16 +317,16 @@ export async function createSheets(params: CreateSheetsParams) {
 						),
 					]);
 				}
-				// `run()` already flushes its own tail per the
-				// `CreateSheetSetting.run()` contract — this call only drains
-				// the TRUNCATED marker row appended above, if any. `flush()`
-				// is a no-op on an empty buffer, so calling it unconditionally
-				// here is safe either way.
+				// `run()` leaves the rows below the 2500-row threshold in the
+				// buffer (see `CreateSheetSetting.run`), and the TRUNCATED
+				// marker row above joins them. `flush()` is a no-op on an empty
+				// buffer, so calling it unconditionally here is safe.
 				//
 				// `run()`'s own onProgress already reported 100% once the last
-				// row was buffered (see this function's JSDoc) — without this,
-				// the display would sit frozen at 100% for the entire network
-				// round trip below, with nothing to show it's still working.
+				// row was buffered (see this function's JSDoc) — without this
+				// message, the display would sit frozen at 100% for the entire
+				// network round trip below, with nothing to show it's still
+				// working.
 				if (sheet.pendingCount > 0) {
 					active?.(`flushing ${sheet.pendingCount.toLocaleString()} rows...`);
 				}
