@@ -3437,6 +3437,52 @@ describe('CrawlerOrchestrator: openPluginData regression guard (issue #99)', () 
 	});
 });
 
+describe('CrawlerOrchestrator: a re-crawl invalidates the viewer read model it starts from', () => {
+	// The read model holds aggregates of the crawl data as it was before this
+	// session. A mode that opened the archive without this option would let the
+	// viewer keep showing them while the session rewrites the pages.
+
+	const urls = ['https://example.com/'];
+	const options = { cwd: '/tmp/test-cwd' };
+
+	it.each([
+		{
+			mode: 'append',
+			run: () => CrawlerOrchestrator.append('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'inventory',
+			run: () => CrawlerOrchestrator.inventory('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'recrawl',
+			run: () => CrawlerOrchestrator.recrawl('./existing.nitpicker', urls, options),
+		},
+		{
+			mode: 'retryFailed',
+			run: () => CrawlerOrchestrator.retryFailed('./existing.nitpicker', options),
+		},
+	])(
+		'CrawlerOrchestrator.$mode opens the archive with invalidateViewerReadModel: true',
+		async ({ run }) => {
+			const fakeArchive = {
+				getConfig: vi.fn(() => Promise.reject(new Error('stop-here'))),
+				close: vi.fn(() => Promise.resolve()),
+			} as unknown as Archive;
+			const archiveModule = await import('@nitpicker/archive/archive');
+			const openSpy = vi
+				.spyOn(archiveModule.default, 'open')
+				.mockResolvedValueOnce(fakeArchive);
+
+			await expect(run()).rejects.toThrow('stop-here');
+
+			expect(openSpy).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ invalidateViewerReadModel: true }),
+			);
+		},
+	);
+});
+
 describe('CrawlerOrchestrator.inventory: source list archiving (issue #99)', () => {
 	/**
 	 * Builds a fake archive stubbed for the no-op early-return path (every

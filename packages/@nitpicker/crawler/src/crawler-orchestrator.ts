@@ -1353,13 +1353,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -1654,13 +1656,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -2068,13 +2072,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});
@@ -2622,13 +2628,15 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			? archivePath
 			: path.resolve(cwd, archivePath);
 
-		// See `ArchiveOpenOptions.openPluginData` for why this must be `true`
-		// on every writer path that calls `write()`.
+		// See `ArchiveOpenOptions` for why `openPluginData` must be `true` on
+		// every writer path that calls `write()`, and `invalidateViewerReadModel`
+		// on every path that changes the crawl data.
 		setupProgress?.onPhase?.(PHASE_EXTRACTING);
 		const archive = await Archive.open({
 			filePath: absFilePath,
 			cwd,
 			openPluginData: true,
+			invalidateViewerReadModel: true,
 			onExtractProgress: setupProgress?.onExtractProgress,
 			onLog: setupProgress?.onLog,
 		});

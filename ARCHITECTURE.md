@@ -544,6 +544,10 @@ napiに依存するクレートは、公開関数を置く`nitpicker_napi`だけ
   - 作成するのは、クロールの完了時（`CrawlerOrchestrator.write()`の直前。`cli/src/crawl/run-post-crawl-task-list.ts`と、`--silent`のときに使用する`ensure-viewer-read-model-quietly.ts`）、`viewer-build`コマンド、`concat`/`split`コマンドの3つだけである。
   - read modelがないか、スキーマが古いアーカイブでは、`viewer-build`を実行するまで、CLIの`query`とMCPはlive pathを使用する（`query/src/viewer-read-model/is-viewer-read-model-current.ts`）。viewerの一覧は、`viewer-build`の実行を促す表示になる（「read modelが古いとき、viewerの一覧はlive pathを使用せず…」の項を参照）。
   - `concat`/`split`は、`ensureViewerReadModel`（バージョンが同じなら何もしない）ではなく、`buildViewerReadModelInWorker`を必ず呼び出す。出力は常に新しいアーカイブで、`viewer_*`テーブルもコピーしないので、作成済みかを確認する必要がない。
+- **クロールのデータを変更する処理は、始める前に以前のread modelを無効にする**
+  - `isViewerReadModelCurrent`は、スキーマのバージョンだけを比較し、クロールのデータが変わったかどうかは判定しない。以前のread modelが残っていると、`--append`や`--retry-failed`のstubをviewer、CLIの`query`、MCPで開いたときに、再クロールする前の古い集計を返してしまう。
+  - `append`/`inventory`/`recrawl`/`retryFailed`は、`Archive.open`に`invalidateViewerReadModel: true`を渡す。`Archive.resume`は、指定しなくても必ず無効にする。どちらも、`viewer_read_model_meta`の行だけを削除する（理由は`archive/src/db-ops/viewer-read-model/invalidate-viewer-read-model.ts`のJSDocを参照）。read modelは、クロールの完了時に作り直す。
+  - クロールの完了前はread modelがないので、stubの一覧はlive pathを使用する。サマリーとerror-kindsは、結果をキャッシュしないように、`context.mode`を確認して、live pathの関数を直接呼び出す（`viewer/src/summary-cache.ts`、`error-kinds-cache.ts`）。
 - **live pathがない機能では、`hasViewerReadModel`ではなく`isViewerReadModelCurrent`で判定する**
   - 古いスキーマのread modelを参照すると、`no such table`のエラーで500を返してしまう（ディレクトリツリーの3つの関数。`query/src/get-directory-tree.ts`）。
   - `listInboundLinks`（`query/src/list-inbound-links.ts`）にも、live pathはない。その場で集計すると、`anchor_edges`を全件走査することになるためである。ただし、read modelが使用できないときの動作は、ディレクトリツリーと異なる。ディレクトリツリーは`[]`を返す（空のツリーが表示されても問題がないため）。被リンクは、0件であること自体に意味があるので、`requireViewerReadModel`で例外を投げる。stub modeでは、viewerのルートが`context.mode`を確認し、この関数を呼び出さない（`viewer/src/routes/register-inbound-links-route.ts`）。
