@@ -58,3 +58,54 @@ describe('isViewerReadModelCurrent', () => {
 		expect(await isViewerReadModelCurrent(archive)).toBe(true);
 	});
 });
+
+describe('isViewerReadModelCurrent on an archive opened for a re-crawl', () => {
+	const recrawlDir = path.resolve(
+		__dirname,
+		'__test_fixtures_is_viewer_read_model_current_recrawl__',
+	);
+	const filePath = path.resolve(recrawlDir, 'recrawl-test.nitpicker');
+
+	beforeAll(async () => {
+		const { mkdirSync } = await import('node:fs');
+		mkdirSync(recrawlDir, { recursive: true });
+		const finished = await Archive.create({ filePath, cwd: recrawlDir });
+		await finished.getKnex().transaction(async (trx) => {
+			await createViewerReadModelTables(trx);
+			await trx('viewer_read_model_meta').insert({
+				id: 1,
+				schema_version: VIEWER_READ_MODEL_SCHEMA_VERSION,
+				built_at: 1,
+				source_row_count: 0,
+			});
+		});
+		await finished.close();
+	});
+
+	afterAll(async () => {
+		const { rmSync } = await import('node:fs');
+		rmSync(recrawlDir, { recursive: true, force: true });
+	});
+
+	it('returns true for the finished archive', async () => {
+		const opened = await Archive.open({ filePath, cwd: recrawlDir });
+		try {
+			expect(await isViewerReadModelCurrent(opened)).toBe(true);
+		} finally {
+			await opened.close();
+		}
+	});
+
+	it('returns false once a re-crawl has opened it, although the schema version matched', async () => {
+		const opened = await Archive.open({
+			filePath,
+			cwd: recrawlDir,
+			invalidateViewerReadModel: true,
+		});
+		try {
+			expect(await isViewerReadModelCurrent(opened)).toBe(false);
+		} finally {
+			await opened.close();
+		}
+	});
+});
