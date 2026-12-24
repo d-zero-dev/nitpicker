@@ -95,7 +95,7 @@ export const DEFAULT_EXCLUDED_EXTERNAL_URLS = [
  * Extends the archive {@link Config} with additional runtime settings
  * such as working directory, browser executable path, and output options.
  */
-interface CrawlConfig extends Config {
+interface CrawlConfig extends Omit<Config, 'maxExcludedDepth'> {
 	/** The working directory for output files. Defaults to `process.cwd()`. */
 	cwd: string;
 
@@ -107,9 +107,6 @@ interface CrawlConfig extends Config {
 
 	/** Whether to capture image resources during crawling. */
 	image: boolean;
-
-	/** File-size threshold (in bytes) above which images are excluded. */
-	imageFileSizeThreshold: number;
 
 	/** Delay in milliseconds between each page request. */
 	interval: number;
@@ -406,7 +403,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				...DEFAULT_EXCLUDED_EXTERNAL_URLS,
 				...normalizeToArray(options?.excludeUrls),
 			],
-			maxExcludedDepth: options?.maxExcludedDepth || 10,
 			retry: options?.retry ?? 3,
 			disableQueries: options?.disableQueries,
 			verbose: options?.verbose ?? false,
@@ -1264,7 +1260,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 				...DEFAULT_EXCLUDED_EXTERNAL_URLS,
 				...normalizeToArray(options?.excludeUrls),
 			],
-			maxExcludedDepth: options?.maxExcludedDepth || 10,
 			retry: options?.retry ?? 3,
 			fromList: !!options?.list,
 			disableQueries,

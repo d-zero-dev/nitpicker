@@ -306,7 +306,6 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 			excludes: options?.excludes || [],
 			excludeKeywords: options?.excludeKeywords || [],
 			excludeUrls: options?.excludeUrls || [],
-			maxExcludedDepth: options?.maxExcludedDepth || 10,
 			retry: options?.retry ?? 3,
 			disableQueries: options?.disableQueries ?? false,
 			verbose: options?.verbose ?? false,

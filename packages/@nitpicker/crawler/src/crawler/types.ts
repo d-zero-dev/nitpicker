@@ -223,9 +223,6 @@ export interface CrawlerOptions extends Required<
 	/** URL prefixes to exclude from crawling (merged defaults + user additions). */
 	excludeUrls: readonly string[];
 
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
-
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	retry: number;
 
