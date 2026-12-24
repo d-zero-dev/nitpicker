@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Runs every baseline bench case (the Rust-port benchmarks of #424, listed
+ * Runs every baseline bench case (the benchmarks of the Rust port, listed
  * in `bench-lib/bench-cases.mjs`) against one archive, each in its own
  * process, then saves all records to `bench-output/suite-<timestamp>.json`
  * and prints a Markdown table on stdout.

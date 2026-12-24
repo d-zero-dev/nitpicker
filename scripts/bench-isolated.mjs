@@ -167,7 +167,7 @@ async function regression(label) {
 }
 
 try {
-	console.log('\n[1] Ensure idx_pages_listfilter (PR #96 baseline)');
+	console.log('\n[1] Ensure idx_pages_listfilter (baseline)');
 	await db.raw(
 		`CREATE INDEX IF NOT EXISTS idx_pages_listfilter
 		 ON pages(isExternal, scraped, redirectDestId, url, contentType)`,

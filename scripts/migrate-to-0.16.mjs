@@ -3,7 +3,7 @@
  * Rebuilds the viewer read model for a `.nitpicker` archive built before
  * console log / page error capture existed (read model schema version < 21,
  * bumped when `viewer_pages` gained `console_error_count` and
- * `viewer_summary` gained `console_json`, issue #228). No archive
+ * `viewer_summary` gained `console_json`). No archive
  * write-model change accompanies this bump beyond the self-healing
  * `page_meta.console_error_count` column (added on the next writer open,
  * independent of this script) — this is a plain rebuild via

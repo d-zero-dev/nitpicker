@@ -4,12 +4,12 @@
  * the current build accepts (`assertCompatibleVersion` requires
  * `info.version >= "0.10.0"`).
  *
- * 0.10 format is the cumulative result of #84 (HTML stored as
+ * 0.10 format is the result of two changes: the HTML storage (HTML stored as
  * zstd-compressed BLOBs in `page_html_blobs` + `page_html_ref`, replacing
- * `snapshot-html.zip` + `pages.html` path strings) and #85 (pages-table
- * meta columns reshaped around beholder 3.0.0's nested `Meta`, plus new
- * `page_tags` / `page_jsonld` tables, `meta_extras` JSON catch-all, and
- * denormalised aggregates).
+ * `snapshot-html.zip` + `pages.html` path strings) and the page metadata
+ * (pages-table meta columns reshaped around beholder 3.0.0's nested `Meta`,
+ * plus new `page_tags` / `page_jsonld` tables, `meta_extras` JSON catch-all,
+ * and denormalised aggregates).
  *
  * USAGE
  * -----
@@ -284,9 +284,10 @@ async function rewriteDatabase(dbPath, zipPath, looseDir) {
 
 /**
  * Decides whether Step A (html→blob) is still needed. Step A is needed
- * when the archive carries either of the legacy artifacts that #84 retired:
- * the `snapshot-html.zip` / `snapshot-html/` payload, OR the `pages.html`
- * column. If both are gone, the archive is already post-#84.
+ * when the archive carries either of the legacy artifacts that the BLOB
+ * storage replaced: the `snapshot-html.zip` / `snapshot-html/` payload, OR
+ * the `pages.html` column. If both are gone, the archive already uses the
+ * BLOB storage.
  * @param {InstanceType<typeof Database>} db
  * @param {string} zipPath
  * @param {string} looseDir
@@ -300,8 +301,8 @@ function stepANeeded(db, zipPath, looseDir) {
 
 /**
  * Decides whether Step B (meta schema upgrade) is still needed. Step B
- * is needed when `pages.meta_extras` is missing — the marker column #85
- * added.
+ * is needed when `pages.meta_extras` is missing — the marker column of the 0.10
+ * meta schema.
  * @param {InstanceType<typeof Database>} db
  */
 function stepBNeeded(db) {
@@ -386,7 +387,7 @@ async function migrateHtmlToBlob(db, zipPath, looseDir) {
 
 /**
  * Step B: reshapes the `pages` table to the 0.10 meta schema, then creates
- * the empty `page_tags` / `page_jsonld` tables that #85 introduced.
+ * the empty `page_tags` / `page_jsonld` tables of the 0.10 schema.
  *
  * Schema operations applied in order:
  *
@@ -395,8 +396,8 @@ async function migrateHtmlToBlob(db, zipPath, looseDir) {
  *    timestamps, denormalised aggregates, `meta_extras` JSON, …).
  * 2. `RENAME COLUMN` for `noindex → robots_noindex`,
  *    `nofollow → robots_nofollow`, `noarchive → robots_noarchive`.
- * 3. `DROP COLUMN alternate` (no longer in the 0.10 schema; pre-existing
- *    values are lost — #85 plan accepted this).
+ * 3. `DROP COLUMN alternate` (not in the 0.10 schema; pre-existing values are
+ *   lost).
  * 4. `CREATE TABLE page_tags` + indexes (Wappalyzer tags), empty.
  * 5. `CREATE TABLE page_jsonld` + indexes (JSON-LD / SpeculationRules), empty.
  * 6. `CREATE INDEX` on `pages(robots_noindex)` and `pages(og_type)`.
@@ -564,12 +565,11 @@ function migrateMetaSchema(db) {
 async function backfillMeta(db) {
 	// Restrict to HTML responses. The `page_html_ref` JOIN alone already
 	// excludes pages whose body was never stored (PDFs, externals,
-	// redirects), but pre-#84 archives migrated through Step A copy
-	// every non-empty `pages.html` row into a BLOB regardless of
-	// content-type. Without this filter the work-count and progress bar
-	// reflect "all BLOBs" instead of "HTML BLOBs", and jsdom/Wappalyzer
-	// waste cycles trying to parse non-HTML payloads that will all
-	// extract empty Meta.
+	// redirects), but file-backed archives migrated through Step A copy every
+	// non-empty `pages.html` row into a BLOB regardless of content-type.
+	// Without this filter the work-count and progress bar reflect "all BLOBs"
+	// instead of "HTML BLOBs", and jsdom/Wappalyzer waste cycles trying to
+	// parse non-HTML payloads that will all extract empty Meta.
 	//
 	// `contentType IS NULL` is included for legacy rows where the
 	// crawler did not record a content type — historically those were
@@ -708,8 +708,8 @@ function parseStoredHeaders(stored) {
 /**
  * Decompresses a stored HTML body BLOB back to a UTF-8 string. The migration
  * script accepts both `zstd` (current codec) and `none` (escape hatch) so a
- * pre-#84 archive that already passed Step A in a previous partial run is
- * still readable.
+ * file-backed archive that already passed Step A in a previous partial run
+ * is still readable.
  * @param {Buffer | Uint8Array} body
  * @param {string} codec
  * @returns {string}
@@ -1051,9 +1051,10 @@ function readDirRecursive(dir, base) {
 
 /**
  * Reduces a legacy `pages.html` value to the basename used as the lookup
- * key. Pre-#84 `Archive.write()` zipped the `snapshot-html/` directory's
- * contents directly, so zip entries are bare basenames (`123.html`), not
- * the prefixed paths (`snapshot-html/123.html`) the database column stored.
+ * key. `Archive.write()` of the file-backed format zipped the
+ * `snapshot-html/` directory's contents directly, so zip entries are bare
+ * basenames (`123.html`), not the prefixed paths (`snapshot-html/123.html`)
+ * the database column stored.
  * @param {string} stored
  * @returns {string}
  */

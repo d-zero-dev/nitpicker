@@ -2,9 +2,9 @@
 /**
  * Benchmarks `/api/duplicates`'s and `/api/mismatches`'s
  * `viewer_duplicate_groups`/`viewer_duplicate_group_pages`/`viewer_mismatches`
- * read-model fast path (issue #115) on a synthetic archive — no real
- * customer archive is ever read or referenced, every URL uses the
- * `example.com`/`example.net` placeholder domains.
+ * read-model fast path on a synthetic archive — no real customer archive is ever
+ * read or referenced, every URL uses the `example.com`/`example.net` placeholder
+ * domains.
  *
  * Records, mirroring `bench-viewer-resources-read-model.mjs`'s Benchmark
  * Contract:
@@ -26,14 +26,14 @@
  *
  * Seeds through the real write path (`Archive.setPage`, same as a live
  * crawl) rather than raw `INSERT`s against a hand-picked table shape — the
- * writer moved to the 0.13 `content_items`/`page_meta` entity tables (issue
- * #196, 2026-07-16) and there is no `pages` table in a fresh archive to seed
- * directly. `page.meta` is built in beholder's current NESTED shape
- * (`meta.link.canonical`, `meta.og.title`, NOT the flat `meta.canonical`/
- * `meta['og:title']` a pre-0.13 caller could get away with) — `insertPage`'s
- * `deriveFlatFromMeta` reads exactly those nested paths, so a flat literal
- * would silently seed every duplicate/mismatch column `null` and this bench
- * would spend its entire matrix measuring empty result sets.
+ * writer moved to the 0.13 `content_items`/`page_meta` entity tables (2026-07-16)
+ * and there is no `pages` table in a fresh archive to seed directly. `page.meta`
+ * is built in beholder's current NESTED shape (`meta.link.canonical`,
+ * `meta.og.title`, NOT the flat `meta.canonical`/ `meta['og:title']` a pre-0.13
+ * caller could get away with) — `insertPage`'s `deriveFlatFromMeta` reads exactly
+ * those nested paths, so a flat literal would silently seed every
+ * duplicate/mismatch column `null` and this bench would spend its entire matrix
+ * measuring empty result sets.
  *
  * USAGE
  * -----

@@ -6,14 +6,13 @@
  * middleware — fires exactly as it does in production.
  *
  * Why in-process rather than spawning the CLI viewer:
- *   - No port-allocation flake (the user previously hit IPv6 vs IPv4
- *     binding inconsistencies).
+ *   - No port-allocation flake (IPv6 vs IPv4 binding can differ).
  *   - No HTTP round-trip overhead in the measurement; the Server-Timing
  *     header still captures the per-request wall-clock the way DevTools
  *     reports it.
  *   - Each warm sample re-enters the same `ArchiveAccessor`, so
- *     in-memory caches (PR #98 tar cache, the precompute LRUs added by
- *     this PR) reflect production behaviour from sample 2 onwards.
+ *     in-memory caches (the tar cache, the precompute LRUs) reflect
+ *     production behaviour from sample 2 onwards.
  *
  * Each endpoint is hit `WARMUP + SAMPLES` times. The first run primes
  * SQLite's page cache + libsql mmap window + the viewer-side precompute
@@ -77,7 +76,7 @@ await main(archivePath);
  * @param archivePathArg - The `.nitpicker` path to bench against.
  */
 async function main(archivePathArg) {
-	console.log(`opening archive (cache mode if PR #98 + warm)...`);
+	console.log(`opening archive (cache mode if warm)...`);
 	const t0 = process.hrtime.bigint();
 	const manager = new ArchiveManager();
 	const { archiveId, mode } = await manager.open(archivePathArg);

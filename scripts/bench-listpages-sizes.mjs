@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 /**
  * Focused bench: does `listPages` at `limit=200` cost more than `limit=100`
- * on the real archive? The user observed it stays slow even after PR #96
- * shipped the 368x speedup at `limit=100`. Decomposes COUNT vs SELECT
- * across multiple offsets and runs the full `listPages` path (including
- * `mapPageRowToListItem`) so we see whether the cost is SQL, JS mapping,
- * or row-size-driven.
+ * on a real archive? Decomposes COUNT vs SELECT across multiple offsets and
+ * runs the full `listPages` path (including `mapPageRowToListItem`) so we
+ * see whether the cost is SQL, JS mapping, or row-size-driven.
  *
  * USAGE
  * -----
@@ -48,7 +46,7 @@ const db = knex({
 	useNullAsDefault: true,
 });
 
-// Ensure PR #96 + this PR's indexes are in place.
+// Ensure the indexes are in place.
 await db.raw(
 	`CREATE INDEX IF NOT EXISTS idx_pages_listfilter
 	 ON pages(isExternal, scraped, redirectDestId, url, contentType)`,
