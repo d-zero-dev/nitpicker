@@ -34,7 +34,7 @@
 		"clean": "tsc --build --clean"
 	},
 	"dependencies": {
-		"@modelcontextprotocol/sdk": "1.32.2",
+		"@modelcontextprotocol/sdk": "1.32.3",
 		"@nitpicker/archive": "0.25.2",
 		"@nitpicker/query": "0.25.2"
 	},
