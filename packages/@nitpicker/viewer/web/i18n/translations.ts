@@ -45,21 +45,14 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 			internal: 'Internal',
 			external: 'External',
 			opensInNewWindow: 'Opens in a new window',
-			ext: 'Ext',
 			yes: 'yes',
 			none: '—',
 			statusFetchError: 'Fetch error',
 			present: 'Present',
-			sort: 'Sort…',
-			order: 'Order',
-			asc: 'Ascending',
-			desc: 'Descending',
 			render: 'Render',
 			source: 'Source',
 			truncated: 'truncated',
 			back: '← Back to {page}',
-			noData: 'No data.',
-			includeExternal: 'Include external',
 			type: 'Type',
 			field: 'Field',
 			resizeColumn: 'Resize column (arrow keys)',
@@ -81,7 +74,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 		},
 		tableControls: {
 			sort: 'Sort',
-			filter: 'Filter',
 			apply: 'Apply',
 			reset: 'Reset',
 			selectAll: 'All',
@@ -117,7 +109,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				networkOutageNotice:
 					'{count} failure(s) may be caused by your own network during a detected outage, not the target site — they may clear after running `crawl --retry-failed`.',
 				technologyDistribution: 'Technology stack',
-				noTechnologies: 'No technologies detected in this archive.',
 				viewAllTechnologies: 'View all technologies',
 			},
 			report: {
@@ -214,7 +205,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colConsoleErrorCount: '# console errors',
 				filterUrlPattern: 'URL pattern (%foo%)',
 				filterMissingTitle: 'Missing title',
-				filterExternal: 'External pages',
 				filterContentType: 'Content-Type',
 				filterImageScan: 'Image scan outcome',
 				filterDedupeCapped: 'Dedupe-cap trap',
@@ -355,7 +345,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colUrl: 'URL',
 				actual: 'Actual',
 				expected: 'Expected',
-				empty: 'No mismatches found.',
 			},
 			graph: {
 				title: 'Network Graph',
@@ -394,9 +383,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: 'Isolated Pages',
 				description:
 					'Completely isolated inventory-* pages — singletons in the inventory subgraph with no resolved-anchor inbound from any other inventory node. Crawled pages never appear here by definition.',
-				total: '{total} isolated pages',
-				empty:
-					'No completely isolated pages — run `crawl --inventory` to surface unlinked URLs.',
 				url: 'URL',
 				pageTitle: 'Title',
 				status: 'Status',
@@ -406,9 +392,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: 'Isolated Clusters',
 				description:
 					'Interconnected orphan groups — connected components of the inventory-* subgraph with size ≥ 2. Each cluster row links to its members.',
-				total: '{total} isolated clusters',
-				empty:
-					'No isolated clusters — no inventory-* pages link to each other in this archive.',
 				representativeUrl: 'Representative URL',
 				size: 'Size',
 				pageTitle: 'Title',
@@ -422,8 +405,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: 'Unused Resources',
 				description:
 					'Internal sub-resources no archived page references — candidates for deletion. The source badge marks rows registered via `crawl --inventory`.',
-				total: '{total} unused resources',
-				empty: 'No unused resources — every internal resource has at least one referrer.',
 				url: 'URL',
 				status: 'Status',
 				contentType: 'Content-Type',
@@ -439,7 +420,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colPageCount: 'Pages',
 				colAvgConfidence: 'Avg. confidence',
 				empty: 'No technologies detected in this archive.',
-				viewPageDetail: 'View page detail',
 			},
 			templateClusters: {
 				title: 'Template Clusters',
@@ -536,7 +516,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				effectiveThreshold: 'Effective threshold',
 				observedCount: 'Observed count',
 				bodyHash: 'Body hash',
-				bodyHashNone: '—',
 			},
 		},
 	},
@@ -578,21 +557,14 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 			internal: '内部',
 			external: '外部',
 			opensInNewWindow: '別ウィンドウで開く',
-			ext: '外部',
 			yes: 'はい',
 			none: '—',
 			statusFetchError: '取得エラー',
 			present: 'あり',
-			sort: '並べ替え…',
-			order: '並び順',
-			asc: '昇順',
-			desc: '降順',
 			render: 'プレビュー',
 			source: 'ソース',
 			truncated: '途中まで表示',
 			back: '← {page}に戻る',
-			noData: 'データがありません。',
-			includeExternal: '外部を含める',
 			type: '種類',
 			field: '比較する項目',
 			resizeColumn: '列幅を変更（矢印キー）',
@@ -614,7 +586,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 		},
 		tableControls: {
 			sort: '並べ替え',
-			filter: '絞り込み',
 			apply: '適用',
 			reset: 'リセット',
 			selectAll: 'すべて選択',
@@ -650,7 +621,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				networkOutageNotice:
 					'{count}件の失敗は、ネットワーク断の間に発生しました。対象サイトではなく、クロールを実行した環境のネットワークが原因の可能性があります。`crawl --retry-failed`を実行すると、解消することがあります。',
 				technologyDistribution: '技術スタック',
-				noTechnologies: 'このアーカイブでは、技術は検出されませんでした。',
 				viewAllTechnologies: 'すべての技術を見る',
 			},
 			report: {
@@ -747,7 +717,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colConsoleErrorCount: 'コンソールエラー数',
 				filterUrlPattern: 'URLのパターン（%foo%）',
 				filterMissingTitle: 'タイトルなし',
-				filterExternal: '外部ページ',
 				filterContentType: 'Content-Type',
 				filterImageScan: '画像のスキャン結果',
 				filterDedupeCapped: 'クロール抑制の対象',
@@ -889,7 +858,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colUrl: 'URL',
 				actual: '実際の値',
 				expected: '期待値',
-				empty: '不一致は見つかりませんでした。',
 			},
 			graph: {
 				title: 'ネットワークグラフ',
@@ -928,9 +896,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: '孤立ページ',
 				description:
 					'`crawl --inventory`で取り込んだページのうち、取り込んだほかのページとリンクでつながっていないページの一覧です。通常のクロールで見つかったページは含みません。',
-				total: '孤立ページ：{total}件',
-				empty:
-					'孤立ページはありません。`crawl --inventory`を実行すると、リンクされていないページを見つけられます。',
 				url: 'URL',
 				pageTitle: 'タイトル',
 				status: 'ステータス',
@@ -940,9 +905,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: '孤立集合',
 				description:
 					'`crawl --inventory`で取り込んだページのうち、互いにリンクでつながっているページのまとまり（2ページ以上）の一覧です。通常のクロールで見つかったページは含みません。URLを選ぶと、まとまりに含まれるページを表示します。',
-				total: '孤立集合：{total}件',
-				empty:
-					'孤立集合はありません。`crawl --inventory`で取り込んだページの中に、互いにリンクしているページはありませんでした。',
 				representativeUrl: '代表のURL',
 				size: 'ページ数',
 				pageTitle: 'タイトル',
@@ -956,9 +918,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				title: '未使用リソース',
 				description:
 					'どのページからも参照されていない内部リソースの一覧です。削除できるファイルを探すときに使えます。`crawl --inventory`で取り込んだリソースかどうかは、「検出方法」の列で確認できます。',
-				total: '未使用リソース：{total}件',
-				empty:
-					'未使用リソースはありません。すべての内部リソースが、1つ以上のページから参照されています。',
 				url: 'URL',
 				status: 'ステータス',
 				contentType: 'Content-Type',
@@ -974,7 +933,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				colPageCount: 'ページ数',
 				colAvgConfidence: '確信度の平均',
 				empty: 'このアーカイブでは、技術は検出されませんでした。',
-				viewPageDetail: 'ページ詳細を見る',
 			},
 			templateClusters: {
 				title: 'テンプレートクラスタ',
@@ -1071,7 +1029,6 @@ export const translations: Record<Locale, Record<string, unknown>> = {
 				effectiveThreshold: '抑制を開始したときのしきい値',
 				observedCount: '同じ内容のページの数（下限）',
 				bodyHash: '本文のハッシュ',
-				bodyHashNone: '—',
 			},
 		},
 	},
