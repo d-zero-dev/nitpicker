@@ -43,13 +43,13 @@
 		"packages/test-server"
 	],
 	"devDependencies": {
-		"@d-zero/lint-staged-config": "6.0.0-alpha.3",
+		"@d-zero/lint-staged-config": "6.0.0-alpha.4",
 		"@d-zero/markuplint-config": "6.0.0-alpha.3",
 		"@d-zero/oxlint-config": "6.0.0-alpha.3",
 		"@d-zero/oxlint-plugin": "6.0.0-alpha.3",
 		"@d-zero/release-automation": "0.2.0",
-		"@d-zero/stylelint-config": "6.0.0-alpha.3",
-		"@d-zero/textlint-config": "6.0.0-alpha.3",
+		"@d-zero/stylelint-config": "6.0.0-alpha.4",
+		"@d-zero/textlint-config": "6.0.0-alpha.4",
 		"@d-zero/tsconfig": "2.0.1",
 		"@markuplint/jsx-parser": "5.6.1",
 		"@markuplint/pretenders": "5.6.1",
