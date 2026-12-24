@@ -85,7 +85,9 @@ test.describe('Nitpicker Viewer', () => {
 			page.getByRole('columnheader', { name: 'main content selector' }),
 		).toBeVisible();
 		await expect(
-			page.getByRole('columnheader', { name: '# main content words' }),
+			// Behavior change: the header says "characters", since the value is a number of characters.
+			page.getByRole('columnheader', { name: '# main content characters' }),
+			// page.getByRole('columnheader', { name: '# main content words' }), // previous
 		).toBeVisible();
 	});
 
