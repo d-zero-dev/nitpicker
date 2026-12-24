@@ -601,8 +601,6 @@ export interface SummaryResult {
 	baseUrl: string;
 	/** All user-provided root URLs. Single-root archives report `[baseUrl]`. */
 	roots: string[];
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
 	/** Keywords used to exclude pages from crawling. */
 	excludeKeywords: string[];
 	/** URL patterns to exclude from crawling. */

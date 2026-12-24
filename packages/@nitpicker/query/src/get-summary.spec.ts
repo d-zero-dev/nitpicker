@@ -1174,7 +1174,9 @@ describe('getSummary: exclude settings (issue #261)', () => {
 		expect(result.excludes).toEqual(['/admin/*']);
 		expect(result.excludeKeywords).toEqual(['draft']);
 		expect(result.excludeUrls).toEqual(['https://example.com/temp']);
-		expect(result.maxExcludedDepth).toBe(3);
+		// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+		expect(result).not.toHaveProperty('maxExcludedDepth');
+		// expect(result.maxExcludedDepth).toBe(3); // previous
 
 		await archive.close();
 		rmSync(dir, { recursive: true, force: true });
