@@ -152,8 +152,8 @@ export interface ReportParams {
  * printed via `console.error` only after `createSheets` (and its internal
  * `TaskList` display) has finished, mirroring this file's `console.log`
  * calls, which likewise only ever run outside that active display window.
- * @param params - レポート生成に必要なパラメータ
- * @returns レポートを書き込んだスプレッドシートの URL。`sheetUrl` が Drive フォルダ URL のときは新規作成したものの URL（`silent` でも呼び出し側が知れるようにするため）、それ以外は `sheetUrl` そのまま。対話選択がキャンセルされたときは `undefined`
+ * @param params - レポートの生成に必要なパラメータ
+ * @returns レポートを書き込んだスプレッドシートのURL。`sheetUrl`がDriveのフォルダのURLなら、新規に作成したスプレッドシートのURLを返す（`silent`のときも、呼び出し元が作成先を確認できるようにするため）。それ以外は、`sheetUrl`をそのまま返す。シートの選択結果を取得できなかったときは`undefined`を返す
  * @example
  * ```ts
  * await report({
@@ -257,9 +257,9 @@ export async function report(params: ReportParams) {
 				},
 			])
 			.catch(() => {
-				// enquirer v2.4.1: Ctrl+C 後に readline を二重 close して
-				// ERR_USE_AFTER_CLOSE が unhandled rejection になるため、
-				// 即座に終了して回避する
+				// enquirer v2.4.1では、Ctrl+Cを押すとreadlineが2回閉じられ、
+				// ERR_USE_AFTER_CLOSEがunhandledRejectionになる。
+				// それを避けるため、すぐにプロセスを終了する。
 				process.exit(0);
 			});
 

@@ -66,7 +66,7 @@ export interface RunSheetContext {
  * repeat. It must never accumulate the full row set in memory before
  * sending — that reintroduces the OOM class this contract exists to close.
  * Lazy (`createCellData(() => ...)`) cells are forbidden for the same
- * reason (see `create-cell-data.ts`'s docs): a single lazy cell disables
+ * reason (see `create-sheets.ts`'s docs): a single lazy cell disables
  * `@d-zero/google-sheets`' automatic 2500-row flush for the rest of the
  * sheet's rows.
  */
