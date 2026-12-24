@@ -616,7 +616,7 @@ export async function startCrawl(siteUrl: string[], flags: CrawlFlags): Promise<
 					...mapFlagsToCrawlConfig(flags),
 					filePath: flags.output,
 					list: isList,
-					// --single（単一ページモード）および --list モードでは再帰クロールを無効化
+					// --singleのときと、URLのリストを指定したときは、リンクをたどらない
 					recursive: isList || flags.single ? false : flags.recursive,
 					verbose: isLanesVerbose(logType),
 					lanes,

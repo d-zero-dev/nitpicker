@@ -13,9 +13,9 @@ import type { CommandDef } from '@d-zero/roar';
  * actually invoked. See `pipeline.ts`'s `pipeline` function for the main
  * entry point.
  */
-// TODO: フラグ定義が crawl.ts / report.ts と重複している。
-// @d-zero/roar の CommandDef 型制約により合成が困難なため手動同期が必要。
-// crawl / report にフラグを追加・変更した際はここも更新すること。
+// フラグの定義は、crawl-def.tsとreport-def.tsの定義を書き写したものである。
+// @d-zero/roarのCommandDefの型では、ほかのコマンドの定義を組み合わせることが難しい。
+// crawlかreportのフラグを追加・変更したら、ここも変更する。
 export const commandDef = {
 	desc: 'Run crawl → report sequentially',
 	usage: '<URL> [options]',
@@ -71,7 +71,7 @@ export const commandDef = {
 			isMultiple: true,
 			valueName: 'prefix',
 			group: 'Crawl options',
-			desc: 'Exclude external URLs starting with the prefix (repeatable)',
+			desc: 'Exclude URLs starting with the prefix (repeatable)',
 		},
 		disableQueries: {
 			type: 'boolean',

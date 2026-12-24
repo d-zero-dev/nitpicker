@@ -1,9 +1,9 @@
 /**
  * The commands that run native calls on the addon's thread pool: the crawl's
- * post-processing (also inside `pipeline`), the read model build behind
- * `viewer` / `viewer-build`, `query`'s snapshot scans and URL ranking, and the
- * template classification of `concat` / `split`. `report` and `cache` never
- * reach it.
+ * post-processing (also inside `pipeline`), the template classification and
+ * read model build of `viewer-build` / `concat` / `split`, `query`'s snapshot
+ * scans, and the URL ranking behind the live lists of `query` / `viewer`.
+ * `report` and `cache` never reach it.
  *
  * An allow-list rather than "everything but `cache`": a command that does not
  * use the pool should not pay for loading the addon, nor fail on a platform it

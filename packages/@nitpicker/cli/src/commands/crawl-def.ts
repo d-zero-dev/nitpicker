@@ -104,7 +104,7 @@ export const commandDef = {
 			isMultiple: true,
 			valueName: 'prefix',
 			group: 'Scope & filtering',
-			desc: 'Exclude external URLs starting with the prefix (repeatable)',
+			desc: 'Exclude URLs starting with the prefix (repeatable)',
 		},
 		disableQueries: {
 			type: 'boolean',
