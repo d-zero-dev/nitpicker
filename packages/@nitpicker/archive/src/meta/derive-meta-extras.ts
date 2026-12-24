@@ -13,8 +13,8 @@ import type { Meta } from './types.js';
  * `pages.meta_extras`. Consumers read it back via `get-page-detail` and the
  * Page wrapper's `metaExtras` getter.
  *
- * Plan note: "ファイルサイズが多少増えてもいいから取り出しパフォーマンスを優先" — this is exactly that
- * trade-off. Future Meta fields are auto-captured without code change.
+ * Read performance is preferred over archive size here. Future Meta fields
+ * are auto-captured without code change.
  * @param meta - Beholder-derived metadata for the page.
  * @returns Plain object suitable for `JSON.stringify`.
  */

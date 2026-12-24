@@ -6,8 +6,8 @@
  * into the normalised entity + edge tables (`content_items`, `page_meta`,
  * `resource_items`, `anchor_edges`, `resource_ref_edges`, `image_items`)
  * that 0.13 created. Every ref-id lookup goes through a small set of
- * shared resolvers whose interfaces live here per the repo-wide
- * `型は types.ts に集約` rule.
+ * shared resolvers whose interfaces live here per CLAUDE.md's rule that
+ * types are collected in a dedicated `types.ts`.
  */
 
 /**

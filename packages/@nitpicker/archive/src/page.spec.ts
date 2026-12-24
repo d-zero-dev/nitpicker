@@ -365,8 +365,8 @@ describe('Page', () => {
 		});
 
 		it('多値ヘッダー（set-cookie 等）の string[] 値はそのまま保持される', () => {
-			// 型が Record<string, string | string[] | undefined> であることの実体保証:
-			// 配列値が文字列化されたり欠落したりしない
+			// 型（Record<string, string | string[] | undefined>）のとおり、配列の値が、
+			// 文字列に変換されたり失われたりせずに返る
 			const page = new Page(
 				createMockArchive() as never,
 				createRawPage({
@@ -540,9 +540,9 @@ describe('Page', () => {
 		});
 
 		it('プリロード無しのフォールバックでも through/throughId を含む Referrer 形状にマップする', async () => {
-			// getReferrersOfPage は redirect 解決済みの行（through = アンカーが実際に
-			// 指した URL）を返す。フォールバック経路でも #rawReferrers 経路と同じ形状に
-			// マップされ、report の "[REDIRECTED FROM]" 判定が機能することを保証する。
+			// getReferrersOfPageは、リダイレクトを解決した行を返す（throughは、アンカーが実際に
+			// 指しているURL）。事前に読み込んだデータ（#rawReferrers）がないときも同じ形に変換され、
+			// reportの"[REDIRECTED FROM]"の判定が動作することを検証する。
 			const archive = createMockArchive({
 				getReferrersOfPage: vi.fn().mockResolvedValue([
 					{

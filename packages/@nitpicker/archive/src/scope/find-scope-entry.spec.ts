@@ -117,16 +117,16 @@ describe('findScopeEntry', () => {
 	});
 
 	it('does not match same-hostname URLs whose port differs', () => {
-		// 開発サイトでは localhost:3000 と localhost:8080 が別サービスなので、
-		// scope は port まで含めて区別する必要がある (auth 漏れ防止)
+		// 開発環境では、localhost:3000とlocalhost:8080が別のサービスになることがある。
+		// 認証情報を別のサービスに送信しないように、スコープはポートまで区別する。
 		const url = parseUrl('http://localhost:8080/api/users')!;
 		const scope = buildScope(['http://localhost:3000/']);
 		expect(findScopeEntry(url, scope, defaultOptions)).toBeNull();
 	});
 
 	it('matches when port is explicitly the protocol default on one side and omitted on the other', () => {
-		// WHATWG URL は default port を空文字に正規化するため、
-		// `https://example.com/` と `https://example.com:443/` は同一視される
+		// WHATWGのURLの仕様では、既定のポートを空文字列に正規化するので、
+		// `https://example.com/`と`https://example.com:443/`は同じURLになる
 		const url = parseUrl('https://example.com:443/blog/post')!;
 		const scope = buildScope(['https://example.com/blog/']);
 		expect(findScopeEntry(url, scope, defaultOptions)).not.toBeNull();

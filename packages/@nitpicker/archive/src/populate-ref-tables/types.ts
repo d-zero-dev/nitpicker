@@ -1,8 +1,8 @@
 /**
  * Domain types for the 0.13 population step (issue #191). Every
- * shared interface / type alias lives here per the repo-wide
- * `型は types.ts に集約` rule; implementation modules export functions
- * only.
+ * shared interface / type alias lives here per CLAUDE.md's rule that types
+ * are collected in a dedicated `types.ts`; implementation modules export
+ * functions only.
  */
 
 /**

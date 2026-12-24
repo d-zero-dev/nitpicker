@@ -6,9 +6,10 @@
  * `combine-technology-confidence.ts` → `extract-technologies-for-archive.ts`)
  * and never cross the `archive/meta/types.ts` boundary that the persisted
  * `technology_signals` / `page_technologies` row shapes (`TechnologySignalRow`
- * / `PageTechnologyRow`) live in — see the repo-wide `型は types.ts に集約`
- * rule, applied per-module rather than globally so this module's internal
- * vocabulary does not leak into the db-ops layer's public row types.
+ * / `PageTechnologyRow`) live in — see CLAUDE.md's rule that types are
+ * collected in a dedicated `types.ts`, applied per-module rather than
+ * globally so this module's internal vocabulary does not leak into the
+ * db-ops layer's public row types.
  */
 
 import type { StructuralTechnologySignalType } from '@nitpicker/core/types';

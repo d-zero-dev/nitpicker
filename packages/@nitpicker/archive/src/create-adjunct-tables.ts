@@ -155,7 +155,7 @@ export async function createAdjunctTables(instance: Knex): Promise<void> {
 
 	if (!(await instance.schema.hasTable('technology_js_scan_cache'))) {
 		await instance.schema.createTable('technology_js_scan_cache', (t) => {
-			// Resource-scoped cache preventing "JSスキャン・エンリッチメント"
+			// Resource-scoped cache preventing the "JSスキャン"
 			// (post-crawl network enrichment, see ARCHITECTURE.md) from
 			// re-fetching the same JS resource on `--append`/`--retry-failed`.
 			// `resourceId` is the PK (one scan outcome per resource, ever);

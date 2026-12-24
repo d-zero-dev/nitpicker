@@ -55,9 +55,9 @@ describe('computeShapeKey', () => {
 
 	describe('クエリキーに埋め込まれた可変値（issue #351）', () => {
 		it('二重エンコードされたkey=value&...ブロブが可変値違いでも同一shapeに畳む', () => {
-			// 元の意味: `?undefined=&r=1:42====,2:999` を1段パーセントエンコードした状態で
-			// href に埋め込まれたケース（issue #351 の実測ケース）。可変部分（42 / 43）は
-			// クエリキー名の中に埋まっているため、flatten なしでは別shapeになってしまう。
+			// 実際のサイトのhrefに見つかった、`?undefined=&r=1:42====,2:999`を1回
+			// パーセントエンコードした形のクエリである。変化する部分（42と43）がキーの中にあるので、
+			// 展開しないと、別のshapeになってしまう。
 			const a = computeShapeKey(
 				'//example.com/search/index.html?undefined%3D%26r%3D1%3A42%3D%3D%3D%3D%2C2%3A999=',
 			);
@@ -69,9 +69,9 @@ describe('computeShapeKey', () => {
 		});
 
 		it('多重（2段）エンコードされたブロブも段数分デコードしてから展開する', () => {
-			// `a=1&b=2` を2段パーセントエンコード（encodeURIComponent を2回適用）した
-			// クエリキー。1段デコードしただけでは `=`/`&` が現れず（%3D/%26 のまま）、
-			// デコードで変化がなくなるまで先に剥がしてから split する必要がある。
+			// `a=1&b=2`を2回パーセントエンコードした（encodeURIComponentを2回適用した）クエリの
+			// キーである。1回デコードしただけでは`=`と`&`が現れない（%3Dと%26になる）ので、
+			// 変化しなくなるまでデコードしてから、分割する必要がある。
 			const doubleEncoded = encodeURIComponent(encodeURIComponent('a=1&b=2'));
 			const a = computeShapeKey(`//example.com/list?${doubleEncoded}&page=1`);
 			expect(a).toBe('example.com/list?a={v}&b={v}&page={v}');
