@@ -47,8 +47,13 @@ export interface Config extends Required<Pick<ParseURLOptions, 'disableQueries'>
 	baseUrl: string;
 	/** The user-provided root URLs that seeded the crawl. Each root is both a recursive starting point and a scope entry. Always non-empty. */
 	roots: string[];
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
+	/**
+	 * Has no effect: no crawl has ever read this value. Archives of earlier
+	 * versions hold the number given to the `--max-excluded-depth` option of
+	 * that time, so the column stays readable. New crawls leave it `NULL`,
+	 * which `getConfig()` returns as `0`.
+	 */
+	maxExcludedDepth?: number;
 	/** Keywords used to exclude pages from crawling. */
 	excludeKeywords: string[];
 	/** URL patterns to exclude from crawling. */
