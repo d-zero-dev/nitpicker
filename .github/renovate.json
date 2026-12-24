@@ -54,9 +54,14 @@
 			"addLabels": ["Dependencies: Production"]
 		},
 		{
-			"description": "Rule 1: every update automerges once the required CI passes, 0.x and majors included",
-			"matchUpdateTypes": ["major", "minor", "patch", "pin", "digest"],
+			"description": "Rule 1: every update automerges once it is approved and the required CI passes, 0.x, majors and replacements included. The Approve App approves an update without the manual-review label",
+			"matchUpdateTypes": ["major", "minor", "patch", "pin", "digest", "replacement"],
 			"automerge": true
+		},
+		{
+			"description": "Rule 1: a person approves a major update and a replacement",
+			"matchUpdateTypes": ["major", "replacement"],
+			"addLabels": ["manual-review"]
 		},
 		{
 			"description": "Rule 11: pinGitHubActionDigestsToSemver raises each release as a version update; the digest update of the same commit carries no release date and never passes minimumReleaseAge",
@@ -228,24 +233,20 @@
 			"matchPackageNames": ["turndown", "@types/turndown"]
 		},
 		{
-			"description": "Rule 57: the release automation changes how this repository publishes; a person reviews every update",
-			"matchPackageNames": ["@d-zero/release-automation"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
-		},
-		{
-			"description": "Rule 57: no test that CI runs drives enquirer.prompt (the tests mock it, and the E2E run without a TTY)",
+			"description": "Rule 57: no test that CI runs drives enquirer.prompt (the tests mock it, and the E2E run without a TTY); the pull request of a major update says so",
 			"matchPackageNames": ["enquirer"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** CI のテストは `enquirer.prompt` を実際には動かしません（単体テストはモックに置き換え、E2E は TTY なしで動きます）。承認する前に、手元で動かして確かめてください。"
+			]
 		},
 		{
-			"description": "Rule 57: no test that CI runs goes through the MCP protocol layer or the stdio transport of @modelcontextprotocol/sdk",
+			"description": "Rule 57: no test that CI runs goes through the MCP protocol layer or the stdio transport of @modelcontextprotocol/sdk; the pull request of a major update says so",
 			"matchPackageNames": ["@modelcontextprotocol/sdk"],
 			"matchUpdateTypes": ["major"],
-			"automerge": false,
-			"addLabels": ["manual-review"]
+			"prBodyNotes": [
+				"**CI が確かめていない更新です。** CI のテストは、`@modelcontextprotocol/sdk` の MCP のプロトコル層と stdio の通信を通りません。承認する前に、手元で動かして確かめてください。"
+			]
 		}
 	]
 }
