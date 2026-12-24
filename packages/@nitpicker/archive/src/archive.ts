@@ -973,16 +973,24 @@ export default class Archive extends ArchiveAccessor {
 	/**
 	 * Opens an existing archive file (`.nitpicker`) by extracting it to a temporary directory.
 	 * @param options - Options including the file path, optional working directory,
-	 *                  and whether to extract non-db tar entries.
+	 *                  whether to extract non-db tar entries, and whether to
+	 *                  invalidate the viewer read model.
 	 * @returns An Archive instance with the extracted data loaded.
 	 */
 	static async open(options: ArchiveOptions & ArchiveOpenOptions) {
-		const { filePath, openPluginData, onExtractProgress, onLog } = options;
+		const {
+			filePath,
+			openPluginData,
+			invalidateViewerReadModel,
+			onExtractProgress,
+			onLog,
+		} = options;
 		const cwd = options.cwd ?? process.cwd();
 		log('Open: %O', {
 			filePath,
 			cwd,
 			openPluginData,
+			invalidateViewerReadModel,
 		});
 		// Read the tar's actual top-level directory name instead of deriving
 		// it from the outer file's basename. `.nitpicker` files are plain
@@ -1011,7 +1019,11 @@ export default class Archive extends ArchiveAccessor {
 			const extractedDir = path.resolve(cwd, innerDirName);
 			log('Move directory: %s to %s', extractedDir, tmpDir);
 			await rename(extractedDir, tmpDir, true);
-			return await Archive.#init(filePath, tmpDir, releaseLock, onLog);
+			const archive = await Archive.#init(filePath, tmpDir, releaseLock, onLog);
+			if (invalidateViewerReadModel) {
+				await archive.#db.invalidateViewerReadModel();
+			}
+			return archive;
 		} catch (error) {
 			await releaseLock();
 			throw error;
@@ -1020,6 +1032,10 @@ export default class Archive extends ArchiveAccessor {
 	/**
 	 * Resumes an archive from an existing temporary directory
 	 * (e.g., after an interrupted crawl session).
+	 *
+	 * Always invalidates the viewer read model, as
+	 * {@link ArchiveOpenOptions.invalidateViewerReadModel} does: resuming means
+	 * that the session goes on to change the crawl data.
 	 * @param targetPath - The path to the temporary directory to resume from.
 	 * @param onLog - Forwarded to {@link Database.connect} — see
 	 *   {@link ArchiveOpenOptions.onLog}'s docs (this writable reconnect
@@ -1034,6 +1050,7 @@ export default class Archive extends ArchiveAccessor {
 			const releaseLock = await acquireArchiveLock(tmpDir);
 			try {
 				const db = await Archive.#connectDB(tmpDir, { onLog });
+				await db.invalidateViewerReadModel();
 				const name =
 					(await db.getName()) ||
 					path.basename(targetPath).replace(Archive.TMP_DIR_PREFIX, '');
@@ -1205,6 +1222,22 @@ type ArchiveOpenOptions = {
 	 * dropping them from the rewritten archive.
 	 */
 	openPluginData?: boolean;
+	/**
+	 * When `true`, the viewer read model is marked as not built before this
+	 * call returns. Only the opened copy changes; the `.nitpicker` file keeps
+	 * its read model until {@link Archive.write} replaces it.
+	 *
+	 * Every caller that goes on to change the crawl data (`append`,
+	 * `inventory`, `recrawl`, `retryFailed`) MUST pass `true`. The read model
+	 * holds aggregates of the data as it was before, and its readers check only
+	 * the schema version, so a viewer opened on the working directory would
+	 * keep showing the previous crawl.
+	 *
+	 * The default is `false`, because the other callers need the read model:
+	 * `viewer-build` compares its schema version to decide what to rebuild, and
+	 * callers that only read want its speed.
+	 */
+	invalidateViewerReadModel?: boolean;
 	/**
 	 * Called as archive bytes are consumed during the initial tar
 	 * extraction, with the bytes read so far and the archive's total size

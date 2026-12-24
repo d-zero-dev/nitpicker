@@ -712,3 +712,112 @@ describe('Archive.releaseHandle', () => {
 		rmSync(archiveFilePath, { force: true });
 	});
 });
+
+describe('viewer read model of an archive opened for a re-crawl', () => {
+	const dir = path.resolve(workingDir, 'invalidate-viewer-read-model-suite');
+
+	beforeAll(() => {
+		mkdirSync(dir, { recursive: true });
+	});
+
+	afterAll(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	/**
+	 * Creates an archive that carries the build record of a viewer read model.
+	 * @param name - File name without the extension.
+	 * @returns The open archive and the path it is written to on `close()`.
+	 */
+	async function createArchiveWithReadModel(name: string) {
+		const filePath = path.resolve(dir, `${name}.nitpicker`);
+		const archive = await Archive.create({ filePath, cwd: dir });
+		// `Archive.resume` reads the output file name from here.
+		await archive.setConfig({
+			version: '0.13.0',
+			name,
+			baseUrl: 'https://example.com',
+			roots: ['https://example.com'],
+			recursive: true,
+			interval: 0,
+			image: false,
+			fetchExternal: false,
+			parallels: 1,
+			excludes: [],
+			excludeKeywords: [],
+			excludeUrls: [],
+			maxExcludedDepth: 0,
+			retry: 0,
+			fromList: false,
+			disableQueries: false,
+			userAgent: 'x',
+			ignoreRobots: false,
+		});
+		await archive.getKnex().schema.createTable('viewer_read_model_meta', (t) => {
+			t.integer('id').primary();
+			t.integer('schema_version').notNullable();
+		});
+		await archive.getKnex()('viewer_read_model_meta').insert({
+			id: 1,
+			schema_version: 35,
+		});
+		return { archive, filePath };
+	}
+
+	/**
+	 * Reads the build records left in an open archive.
+	 * @param archive - The archive to read.
+	 * @returns Every row of `viewer_read_model_meta`.
+	 */
+	async function readBuildRecords(archive: Archive) {
+		return await archive.getKnex()('viewer_read_model_meta').select('*');
+	}
+
+	it('Archive.open keeps the read model by default', async () => {
+		const { archive, filePath } = await createArchiveWithReadModel('open-default');
+		await archive.close();
+
+		const reopened = await Archive.open({ filePath, cwd: dir });
+		try {
+			expect(await readBuildRecords(reopened)).toEqual([{ id: 1, schema_version: 35 }]);
+		} finally {
+			await reopened.close();
+		}
+	});
+
+	it('Archive.open with invalidateViewerReadModel invalidates the opened copy, not the file', async () => {
+		const { archive, filePath } = await createArchiveWithReadModel('open-invalidate');
+		await archive.close();
+
+		const forRecrawl = await Archive.open({
+			filePath,
+			cwd: dir,
+			invalidateViewerReadModel: true,
+		});
+		try {
+			expect(await readBuildRecords(forRecrawl)).toEqual([]);
+		} finally {
+			await forRecrawl.close();
+		}
+
+		const reopened = await Archive.open({ filePath, cwd: dir });
+		try {
+			expect(await readBuildRecords(reopened)).toEqual([{ id: 1, schema_version: 35 }]);
+		} finally {
+			await reopened.close();
+		}
+	});
+
+	it('Archive.resume always invalidates the read model', async () => {
+		const { archive } = await createArchiveWithReadModel('resume');
+		const tmpDir = archive.tmpDir;
+		await archive.releaseHandle();
+
+		const resumed = await Archive.resume(tmpDir);
+		try {
+			expect(await readBuildRecords(resumed)).toEqual([]);
+		} finally {
+			await resumed.releaseHandle();
+		}
+	});
+});
