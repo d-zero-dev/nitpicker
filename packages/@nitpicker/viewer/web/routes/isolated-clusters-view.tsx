@@ -291,11 +291,18 @@ function ClusterDetailPane({
 				currentStatuses: status,
 			}),
 		);
-		addChecklistFilter(controls, context, 'source', 'source', t('common.source'), [
-			{ value: 'crawled', label: 'crawled' },
-			{ value: 'inventory-seed', label: 'inventory-seed' },
-			{ value: 'inventory-discovered', label: 'inventory-discovered' },
-		]);
+		addChecklistFilter(
+			controls,
+			context,
+			'source',
+			'source',
+			t('views.isolatedClusters.memberSource'),
+			[
+				{ value: 'crawled', label: 'crawled' },
+				{ value: 'inventory-seed', label: 'inventory-seed' },
+				{ value: 'inventory-discovered', label: 'inventory-discovered' },
+			],
+		);
 		return controls;
 	}, [data?.members, params, status, t, updateMany]);
 

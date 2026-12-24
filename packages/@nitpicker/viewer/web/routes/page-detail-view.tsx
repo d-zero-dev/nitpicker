@@ -81,9 +81,7 @@ export function PageDetailView() {
 				descriptionKey="views.pageDetail.description"
 			/>
 			<p>
-				<AppLink to="/pages">
-					{t('common.back')} {t('nav.pages')}
-				</AppLink>
+				<AppLink to="/pages">{t('common.back', { page: t('nav.pages') })}</AppLink>
 			</p>
 			<PageMetadataGrid data={data} />
 

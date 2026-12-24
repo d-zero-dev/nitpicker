@@ -83,6 +83,22 @@ test.describe('Nitpicker Viewer (stub mode)', () => {
 		).toBeVisible();
 	});
 
+	test('クロールの完了前は、ディレクトリツリーとテンプレートクラスタが完了時に作成されることを案内する', async ({
+		page,
+	}) => {
+		await page.goto('/directory-tree');
+		await expect(
+			page.getByText(
+				'For a crawl that has not finished, it is generated when the crawl finishes.',
+			),
+		).toBeVisible();
+
+		await page.goto('/template-clusters');
+		await expect(
+			page.getByText('A crawl that has not finished is classified when it finishes.'),
+		).toBeVisible();
+	});
+
 	test('viewer 起動中も stub の tmpDir は残存し、.nitpicker は未生成', () => {
 		// Cross-check the user-facing invariant at the filesystem level: while
 		// the viewer is serving the stub, the directory must still be on disk

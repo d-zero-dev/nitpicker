@@ -100,7 +100,7 @@ export function InboundLinksView() {
 				descriptionKey="views.inboundLinks.description"
 			/>
 			<AppLink to={`/pages/detail?url=${encodeURIComponent(url)}`}>
-				{t('common.back')} {t('views.pageDetail.title')}
+				{t('common.back', { page: t('views.pageDetail.title') })}
 			</AppLink>
 			<dl className="detail-grid">
 				<dt>URL</dt>
