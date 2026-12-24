@@ -8,10 +8,11 @@ import type { ArchiveMode } from '@nitpicker/query';
  * fall back to a live, write-model query in three distinct situations, only
  * one of which should now surface as a hard "unavailable" response:
  *
- * - **stub mode** (a live crawl in progress): the read model cannot exist
- *   yet by construction (`buildViewerReadModel` refuses read-only
- *   accessors, and `viewer-build` refuses stub directories) — live is the
- *   only option, so this always returns `false` here.
+ * - **stub mode** (a crawl in progress): there is no current read model — a
+ *   first crawl has not built one yet, and a re-crawl invalidates the one it
+ *   started from — and none can be built (`buildViewerReadModel` refuses
+ *   read-only accessors, and `viewer-build` refuses stub directories). Live
+ *   is the only option, so this always returns `false` here.
  * - **a filter/sortBy the fast path cannot express** (e.g.
  *   `includeRedirectSources` on broken links — see ARCHITECTURE.md's
  *   `includeRedirectSources` invariant): the read model may be perfectly

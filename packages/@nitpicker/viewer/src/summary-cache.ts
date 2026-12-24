@@ -64,13 +64,11 @@ const lru = createPromiseLru<string, SummaryResult>({ maxEntries: MAX_ENTRIES })
  * Summary surface at first hit and disagree with what the live crawl
  * reports. We therefore recompute every request in stub mode (slow
  * but live) by calling `getSummary` directly — **not**
- * `getSummaryFastPath`. A stub's tmpDir can be the same directory a
- * prior, already-completed crawl built a `viewer_summary` read model
- * into (`crawl --resume` / `--append` / `--retry-failed` reopen that
- * same tmpDir as a stub while adding pages); `isViewerReadModelCurrent`
- * only checks the schema version, so it would report that stale,
- * pre-resume snapshot as "current" and `getSummaryFastPath` would
- * happily serve it instead of live numbers.
+ * `getSummaryFastPath`. A re-crawl invalidates the read model it started
+ * from, but a stub that an older version of the crawler left behind can
+ * still hold the previous crawl's `viewer_summary`;
+ * `isViewerReadModelCurrent` only checks the schema version, so
+ * `getSummaryFastPath` would serve that snapshot instead of live numbers.
  *
  * On computation failure the rejected promise is removed via the
  * shared LRU's reject-eviction so the next request retries cleanly.

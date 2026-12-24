@@ -60,9 +60,10 @@ export interface CreateAppOptions {
 
 /**
  * Response shape for `/api/pages/inbound-links` when the viewer read model
- * cannot serve the request — currently only reachable in stub mode (a live
- * crawl), where `viewer_anchor_facts` can never exist (`buildViewerReadModel`
- * refuses read-only accessors, and `viewer-build` refuses stub directories).
+ * cannot serve the request — currently only reachable in stub mode (a crawl
+ * in progress), where no current `viewer_anchor_facts` exists or can be built
+ * (`buildViewerReadModel` refuses read-only accessors, and `viewer-build`
+ * refuses stub directories).
  * A distinct `available: false` marker, rather than an empty
  * `{ items: [], total: 0 }`, so the frontend can tell "not computed yet"
  * apart from "genuinely zero inbound links" — the same distinction
