@@ -22,7 +22,7 @@ import { getStatusLabel } from '../i18n/get-status-label.js';
 import { useI18n } from '../i18n/use-i18n.js';
 
 /**
- * **完全孤立** page list: inventory-* HTML pages that form singleton
+ * Isolated page list: inventory-* HTML pages that form singleton
  * components in the inventory subgraph (no resolved-anchor inbound from any
  * other inventory-* node). Rendered via the user's chosen pagination mode —
  * MPA `?page=` by default, opt-in virtual scroll.

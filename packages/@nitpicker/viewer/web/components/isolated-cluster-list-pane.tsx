@@ -8,7 +8,7 @@ import { ViewHeader } from './view-header.js';
 export type IsolatedClusterListPaneProps = DataTableProps<IsolatedClusterSummary>;
 
 /**
- * Presentational half of the **孤立集合** list mode: the view heading plus
+ * Presentational half of the isolated-clusters list mode: the view heading plus
  * the paginated cluster-summary table. Holds no data-fetching hooks — the
  * `isolated-clusters-view.tsx` container computes `columns`/`columnControls`
  * and both pagination modes' data, then forwards them here verbatim,

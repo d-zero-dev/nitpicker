@@ -679,10 +679,10 @@ test.describe('アクセシビリティ', () => {
 		const table = page.getByRole('table');
 		await expect(table).toHaveAttribute('aria-rowcount', /\d+/);
 		await expect(table).toHaveAttribute('aria-colcount', /\d+/);
-		// 列ヘッダーとデータセルがロールとして公開されること（フラットな
-		// StaticText ではなく、AT がグリッドとして辿れる）。
+		// 列見出しとデータセルにロールがあるので、支援技術が表として読み取れる
+		// （ロールがないと、ただのテキストの並びになる）
 		expect(await page.getByRole('columnheader').count()).toBeGreaterThan(5);
-		// ヘッダー名にリサイザーのラベルが混入せず、列名だけで読み上げられること。
+		// 列見出しの名前には、列幅を変更するハンドルのラベルを含めず、列名だけにする
 		await expect(
 			page.getByRole('columnheader', { name: 'Title', exact: true }),
 		).toBeVisible();
@@ -709,8 +709,8 @@ test.describe('アクセシビリティ', () => {
 			.first();
 		await separator.focus();
 		await expect(separator).toBeFocused();
-		// 実際にキー操作して幅(aria-valuenow)が step=10 で増減することを検証する。
-		// （focus と属性存在だけでは onKeyDown のリサイズロジックを保証できない）
+		// 実際にキーを押して、幅（aria-valuenow）が10ずつ増減することを検証する。
+		// フォーカスと属性を確認するだけでは、onKeyDownの処理を検証できない。
 		const before = Number(await separator.getAttribute('aria-valuenow'));
 		await page.keyboard.press('ArrowRight');
 		await expect(separator).toHaveAttribute('aria-valuenow', String(before + 10));
@@ -729,8 +729,8 @@ test.describe('アクセシビリティ', () => {
 	});
 });
 
-// 全ビューのフィルタ/ソートコントロールにアクセシブルネームがあることを巡回検証する。
-// （pages 以外の aria-label/select 名は個別テストが無く、回帰してもこれまで気付けなかった）
+// フィルタとソートのコントロールにアクセシブルネームがあることを、画面ごとに検証する。
+// /pages以外の画面には、aria-labelとselectの名前を個別に検証するテストがない。
 const VIEW_PATHS = [
 	'/pages',
 	'/resources',

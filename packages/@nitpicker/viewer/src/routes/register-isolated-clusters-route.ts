@@ -21,7 +21,7 @@ import { refuseIfStaleReadModel } from '../refuse-if-stale-read-model.js';
  * Registers the isolated-clusters viewer endpoints:
  *
  * - `GET /api/isolated-clusters` — paginated cluster summaries (size ≥ 2),
- *   the **孤立集合** surface for finding interconnected orphan groups.
+ *   for finding interconnected orphan groups.
  * - `GET /api/isolated-clusters/:representativeUrl` — full member list of
  *   a specific cluster, returned as 404 when no cluster matches the
  *   representative (e.g. after a follow-up crawl collapsed the cluster

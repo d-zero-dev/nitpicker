@@ -17,7 +17,7 @@ export interface UseIsolatedClusterOptions {
 }
 
 /**
- * Fetches the full member list of one **孤立集合** cluster from
+ * Fetches the full member list of one isolated cluster from
  * `GET /api/isolated-clusters/:representativeUrl`.
  *
  * When the backend responds 404, `apiGet` throws, so the hook enters the
