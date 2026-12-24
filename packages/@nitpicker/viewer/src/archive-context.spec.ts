@@ -16,7 +16,7 @@ describe('createArchiveContext', () => {
 		vi.clearAllMocks();
 	});
 
-	it('forwards onExtractProgress to the ArchiveManager constructor (issue #294)', async () => {
+	it('forwards onExtractProgress to the ArchiveManager constructor', async () => {
 		mockOpen.mockResolvedValue({
 			archiveId: 'archive_1',
 			mode: 'archive',

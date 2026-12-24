@@ -59,7 +59,7 @@ test.describe('Nitpicker Viewer (stub mode)', () => {
 		// refuses read-only accessors, and `viewer-build` refuses stub
 		// directories) — `/api/pages/inbound-links` must respond with the
 		// `{ available: false }` marker rather than the route throwing, so
-		// Page Detail itself never 500s here (issue #235).
+		// Page Detail itself never 500s here.
 		await expect(page.getByText('Available once the crawl finishes.')).toBeVisible();
 	});
 

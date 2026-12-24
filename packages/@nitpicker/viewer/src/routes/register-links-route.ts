@@ -131,10 +131,9 @@ export function registerLinksRoute(app: Hono, context: ArchiveContext): void {
 					status: resolveLiveFilterValue(status),
 					sortBy,
 					sortOrder,
-					// Issue #294: a cold connection's first URL-typed sort
-					// lazily builds the URL natural-sort TEMP table, which
-					// can take a while on a large archive with no other
-					// signal it isn't hung.
+					// A cold connection's first URL-typed sort lazily builds the URL
+					// natural-sort TEMP table, which can take a while on a large archive
+					// with no other signal it isn't hung.
 					// oxlint-disable-next-line no-console
 					onSortProgress: (message) => console.error(message),
 				}),
@@ -191,9 +190,9 @@ export function registerLinksRoute(app: Hono, context: ArchiveContext): void {
 				| 'textContent'
 				| undefined,
 			sortOrder,
-			// Issue #294: a cold connection's first URL-typed sort lazily
-			// builds the URL natural-sort TEMP table, which can take a while
-			// on a large archive with no other signal it isn't hung.
+			// A cold connection's first URL-typed sort lazily builds the URL
+			// natural-sort TEMP table, which can take a while on a large archive with
+			// no other signal it isn't hung.
 			// oxlint-disable-next-line no-console
 			onSortProgress: (message) => console.error(message),
 		});

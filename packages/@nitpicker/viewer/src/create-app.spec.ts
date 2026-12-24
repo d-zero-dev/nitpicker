@@ -194,7 +194,7 @@ describe('createApp', () => {
 		   documented in the SummaryResult JSDoc. */
 		expect(body.internalContents).toBeGreaterThanOrEqual(body.internalPages);
 		expect(body.externalContents).toBeGreaterThanOrEqual(body.externalPages);
-		/* End-to-end coverage for issue #261: exclude settings written via
+		/* End-to-end coverage: exclude settings written via
 		   `archive.setConfig()` (archive package) must survive the full
 		   config → getSummaryFastPath (query package) → HTTP JSON
 		   (viewer package) pipeline, not just the query-layer unit tests. */

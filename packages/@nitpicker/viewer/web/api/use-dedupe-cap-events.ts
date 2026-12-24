@@ -6,7 +6,7 @@ import { apiGet } from './api-client.js';
 
 /**
  * Fetches every recorded same-cluster-cap audit row (opt-in
- * `--dedupe-cap`, issue #208) — backs the Crawl Suppression view, and
+ * `--dedupe-cap`) — backs the Crawl Suppression view, and
  * (with `enabled: false` by default callers can opt into) the Pages view's
  * `dedupeCapEventId`-filtered banner, which resolves the id back to its
  * `shape_key` for display.

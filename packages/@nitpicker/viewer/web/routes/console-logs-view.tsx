@@ -20,7 +20,7 @@ import { useI18n } from '../i18n/use-i18n.js';
 
 /**
  * The console logs view: distinct console messages / page errors,
- * aggregated across every page they occurred on (issue #228). Filterable by
+ * aggregated across every page they occurred on. Filterable by
  * type, sortable by occurrence count. Rendered via the user's chosen
  * pagination mode.
  * @returns The console logs view element.

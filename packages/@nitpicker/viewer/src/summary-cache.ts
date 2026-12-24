@@ -96,7 +96,7 @@ export async function getCachedSummary(context: ArchiveContext): Promise<Summary
 
 /**
  * Guards against a disk-cached `summary.json` written by a nitpicker
- * build that predates the exclude-settings fields (issue #261) — the
+ * build that predates the exclude-settings fields — the
  * archive's content-hash cache key does not change on a nitpicker
  * version upgrade, so an old-shaped artefact would otherwise be
  * returned as-is and crash `summary-view.tsx`'s `data.excludes.length`

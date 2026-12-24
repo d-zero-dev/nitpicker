@@ -845,9 +845,9 @@ describe('registerPagesRoute (integration)', () => {
 			await buildViewerReadModel(archive);
 
 			// Simulates a schema-version bump invalidating an already-built
-			// read model (see `should-refuse-stale-read-model.ts`'s "#196 →
-			// v22" example) — a fixture-only mutation that forces the stale
-			// branch; production code never decrements this column.
+			// read model (see `should-refuse-stale-read-model.ts`) — a fixture-only
+			// mutation that forces the stale branch; production code never decrements
+			// this column.
 			await archive
 				.getKnex()('viewer_read_model_meta')
 				.where({ id: 1 })

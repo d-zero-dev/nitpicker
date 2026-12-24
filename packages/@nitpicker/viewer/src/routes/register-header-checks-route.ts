@@ -12,7 +12,7 @@ import { refuseIfStaleReadModel } from '../refuse-if-stale-read-model.js';
 
 /**
  * Registers `GET /api/headers` — paginated, filterable security-header check
- * list (issue #119).
+ * list.
  *
  * Dispatches through `getHeaderChecksFastPath`, the same helper the CLI
  * `query headers` sub-command and MCP `check_headers` tool use:

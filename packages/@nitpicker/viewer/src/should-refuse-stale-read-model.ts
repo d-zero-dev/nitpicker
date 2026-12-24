@@ -26,8 +26,7 @@ import type { ArchiveMode } from '@nitpicker/query';
  *   option here: a schema-version bump invalidates every archive's read
  *   model at once, so falling back silently would surface only as "every
  *   archive's `/api/pages` got slow" with no signal that re-running
- *   `viewer-build` would fix it (the `#196`→v22 bump went unnoticed this way
- *   in practice — see ARCHITECTURE.md's fast-path invariant on this).
+ *   `viewer-build` would fix it (see ARCHITECTURE.md's fast-path invariant on this).
  * @param mode - The archive's mode (`'archive'` or `'stub'`).
  * @param isReadModelCurrent - The result of `isViewerReadModelCurrent` for
  *   this accessor.
