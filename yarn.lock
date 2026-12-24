@@ -2200,7 +2200,7 @@ __metadata:
     graphology: "npm:0.26.0"
     graphology-layout-forceatlas2: "npm:0.10.1"
     graphology-types: "npm:0.24.8"
-    hono: "npm:4.13.23"
+    hono: "npm:4.13.26"
     jsdom: "npm:31.3.0"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
@@ -7682,10 +7682,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"hono@npm:4.13.23":
-  version: 4.13.23
-  resolution: "hono@npm:4.13.23"
-  checksum: 10c0/560fd07de058f96b3215db38dbd5849d3066782f45862b534c4396b68099ab496ed82cb6a0549d52110b8266206fef71119cdcaf302b67c2ccc9e31dca6beab7
+"hono@npm:4.13.26":
+  version: 4.13.26
+  resolution: "hono@npm:4.13.26"
+  checksum: 10c0/e9487f67d6d6f38561399ada36e804f6d35855f59adbf8aebe0621834da9769768959fbcbc2b948427e07647d3f0cc5d1eb62be173c7b6ff687bc295721f007d
   languageName: node
   linkType: hard
 
@@ -12569,7 +12569,7 @@ __metadata:
     "@nitpicker/crawler": "npm:0.25.2"
     "@nitpicker/query": "npm:0.25.2"
     await-event-emitter: "npm:2.0.2"
-    hono: "npm:4.13.23"
+    hono: "npm:4.13.26"
     knex: "npm:3.3.0"
     vitest: "npm:5.1.2"
   languageName: unknown
