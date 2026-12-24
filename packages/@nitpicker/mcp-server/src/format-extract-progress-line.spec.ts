@@ -9,7 +9,7 @@ describe('formatExtractProgressLine', () => {
 		);
 	});
 
-	it('does not report a false 0/0 for an archive under 500 KB (issue #294 code review)', () => {
+	it('does not report a false 0/0 for an archive under 500 KB', () => {
 		expect(formatExtractProgressLine(100_000, 400_000)).toBe(
 			'Extracting archive: 0/1 MB',
 		);
