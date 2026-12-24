@@ -94,7 +94,7 @@ const inFlightByCacheDir = new Map<string, Promise<void>>();
  * @param cacheKey - The cache key used to derive `cacheDir`. Recomputed
  *   after extraction to detect concurrent writers; must match.
  * @param onExtractProgress - Called during the untar step with bytes read
- *   so far and the archive's total size (issue #294: a cold cache on a
+ *   so far and the archive's total size (a cold cache on a
  *   large archive can take tens of seconds with no other signal it isn't
  *   hung). Never called on a cache hit — {@link isCacheDirReady} short-
  *   circuits before `untar` runs — so callers can treat "never invoked" as
@@ -105,7 +105,7 @@ const inFlightByCacheDir = new Map<string, Promise<void>>();
  * @param onLog - Forwarded to the cache-miss writer connection
  *   (`runMigrationsOnCacheDir`'s `Database.connect`) so a legacy archive's
  *   self-healing schema migrations do not fall back to a bare
- *   `console.error` mid-redraw of a caller's display (issue #294). Omit for
+ *   `console.error` mid-redraw of a caller's display. Omit for
  *   that fallback — see `Archive.openCached`'s own `onLog` doc.
  * @returns Resolves once `cacheDir` is ready to be opened read-only.
  */

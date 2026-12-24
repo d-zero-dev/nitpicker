@@ -11,7 +11,7 @@ const READ_CHUNK_SIZE = 2000;
  * two tables and returns the resolved strings.
  *
  * Read in `resource_items.id`-keyset chunks rather than a single SELECT
- * (issue #294) via `keysetPaginateById` — see that function's JSDoc for
+ * via `keysetPaginateById` — see that function's JSDoc for
  * why (progress observability on a resource-heavy archive, not memory
  * bounding).
  * @param knex - Knex query builder connected to the archive DB.

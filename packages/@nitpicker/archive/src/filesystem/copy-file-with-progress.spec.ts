@@ -37,7 +37,7 @@ describe('copyFileWithProgress', () => {
 		expect(readFileSync(dest, 'utf8')).toBe('silent-copy');
 	});
 
-	it('reports monotonic byte progress against the source total (issue #294)', async () => {
+	it('reports monotonic byte progress against the source total', async () => {
 		const src = path.join(testDir, 'src.bin');
 		const dest = path.join(testDir, 'dest.bin');
 		writeFileSync(src, 'a'.repeat(100_000));

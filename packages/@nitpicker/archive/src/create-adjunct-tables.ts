@@ -401,7 +401,7 @@ export async function createAdjunctTables(instance: Knex): Promise<void> {
 			// produces at most a handful of these rows, so a full in-memory
 			// scan by every consumer is cheaper than maintaining a B-tree
 			// that few queries would use (`ARCHITECTURE.md`'s
-			// perf-index-is-not-free / evidence-before-indexing rules).
+			// evidence-before-indexing rule).
 			t.increments('id');
 			// Backdated to the earliest error still inside the detector's
 			// sliding window at trigger time, NOT the trigger instant —
@@ -490,12 +490,11 @@ export async function createAdjunctTables(instance: Knex): Promise<void> {
 	}
 
 	// Content-addressable dictionary of distinct console messages / page
-	// errors (beholder's `ConsoleLogEntry`, issue #228). `hash` is
-	// SHA-256 over a canonical tuple of every content field (type, text,
-	// args JSON, location, stack) — the same identical warning emitted by
-	// a shared framework on every page therefore collapses to one row
-	// regardless of how many pages or how many times it fires, mirroring
-	// `text_refs` / `json_refs`. `args_json_id` is nullable because a
+	// errors (beholder's `ConsoleLogEntry`). `hash` is SHA-256 over a canonical
+	// tuple of every content field (type, text, args JSON, location, stack) — the
+	// same identical warning emitted by a shared framework on every page therefore
+	// collapses to one row regardless of how many pages or how many times it fires,
+	// mirroring `text_refs` / `json_refs`. `args_json_id` is nullable because a
 	// call with no arguments (or one whose args failed to
 	// `JSON.stringify`, e.g. a circular reference) has nothing to store.
 	// `text_id` is nullable too: `text_refs` never stores the empty

@@ -111,7 +111,7 @@ describe('extractArchiveToCache', () => {
 		await expect(fs.access(path.join(cacheDir, 'db.sqlite'))).resolves.toBeUndefined();
 	});
 
-	it('forwards onExtractProgress to the untar step on a cold miss (issue #294)', async () => {
+	it('forwards onExtractProgress to the untar step on a cold miss', async () => {
 		const archivePath = path.join(baseDir, 'progress.nitpicker');
 		await buildFakeArchive(archivePath, 'progress');
 		const cacheRoot = path.join(baseDir, 'cache');
@@ -135,7 +135,7 @@ describe('extractArchiveToCache', () => {
 		expect(calls.at(-1)!).toEqual([totalBytes, totalBytes]);
 	});
 
-	it('never calls onExtractProgress on a cache hit (issue #294)', async () => {
+	it('never calls onExtractProgress on a cache hit', async () => {
 		const archivePath = path.join(baseDir, 'hit.nitpicker');
 		await buildFakeArchive(archivePath, 'hit');
 		const cacheRoot = path.join(baseDir, 'cache');
@@ -158,7 +158,7 @@ describe('extractArchiveToCache', () => {
 		expect(calls).toEqual([]);
 	});
 
-	it('accepts an onLog callback on a cold miss without throwing, even when no migration fires it (issue #294)', async () => {
+	it('accepts an onLog callback on a cold miss without throwing, even when no migration fires it', async () => {
 		// A fresh archive never needs a self-healing schema migration, so
 		// `onLog` genuinely is never called here — this test only proves
 		// the parameter threads through `runMigrationsOnCacheDir` ->

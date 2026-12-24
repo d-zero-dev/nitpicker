@@ -1,8 +1,7 @@
 import type { Knex } from 'knex';
 
 /**
- * Populates `resource_ref_edges` from `resources-referrers`
- * (issue #193).
+ * Populates `resource_ref_edges` from `resources-referrers`.
  *
  * The transformation is a **direct SQL `INSERT ... SELECT`** — no ref
  * lookups, no per-row JS work. Legacy `resources-referrers` already

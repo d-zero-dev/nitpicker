@@ -3,8 +3,8 @@ import type { Knex } from 'knex';
 import { createEntityTables } from './create-entity-tables.js';
 
 /**
- * Adds the 0.13 entity / edge tables (issue #192) to archives created
- * before the 0.13 format.
+ * Adds the 0.13 entity / edge tables to archives created before the 0.13
+ * format.
  *
  * These are the 6 core normalised tables (`content_items`, `page_meta`,
  * `resource_items`, `anchor_edges`, `resource_ref_edges`, `image_items`) that

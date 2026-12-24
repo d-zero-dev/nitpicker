@@ -1,8 +1,7 @@
 /**
- * Domain types for the 0.13 population step (issue #191). Every
- * shared interface / type alias lives here per CLAUDE.md's rule that types
- * are collected in a dedicated `types.ts`; implementation modules export
- * functions only.
+ * Domain types for the 0.13 population step. Every shared interface / type alias
+ * lives here per CLAUDE.md's rule that types are collected in a dedicated
+ * `types.ts`; implementation modules export functions only.
  */
 
 /**
@@ -98,10 +97,9 @@ export interface HeaderEntry {
 export interface DecomposedHeaderSet {
 	/**
 	 * 32-byte hash of the raw JSON string exactly as stored on the source
-	 * row. Populates `header_sets.raw_json_hash` — a temporary column used
-	 * by the 0.13 lookup to map an old `pages.responseHeaders` /
-	 * `resources.responseHeaders` value back to its `header_sets.id`
-	 * without any SQL function call.
+	 * row. Populates `header_sets.raw_json_hash`, which the 0.13 lookup uses to map
+	 * an old `pages.responseHeaders` / `resources.responseHeaders` value back to
+	 * its `header_sets.id` without any SQL function call.
 	 */
 	rawJsonHash: Buffer;
 	/**

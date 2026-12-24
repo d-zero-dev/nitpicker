@@ -43,9 +43,9 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  *    URL came from the operator's URL list (no anchor referrer) and
  *    `resetFailedPages` puts it back at `scraped = 0`. Without this
  *    clause those legitimate retries would be dropped on resume.
- * 4. **Confirmed same-cluster trap exclusion** (issue #350): a row whose
- *    URL shape (`computeShapeKey`) matches a `dedupe_cap_events.shape_key`
- *    already recorded in this archive is dropped, UNLESS its `source` is
+ * 4. **Confirmed same-cluster trap exclusion**: a row whose URL shape
+ *    (`computeShapeKey`) matches a `dedupe_cap_events.shape_key` already
+ *    recorded in this archive is dropped, UNLESS its `source` is
  *    `'inventory-seed'` (an operator-listed URL, not an anchor-discovered
  *    one — the same "explicit URL survives cap" carve-out `resetPagesByUrls`
  *    gives `--recrawl`). NOT the same as `resetFailedPages`'s own
@@ -124,7 +124,7 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  *   `replaceAnchorEdges`/`resolveContentItemId`). Callers that resume a
  *   crawl (`Crawler#resume` → `LinkList#resume`) pass this subset through
  *   so a metadata-only anchor discovered before an interruption is not
- *   silently promoted to a full-scrape target on resume (#369).
+ *   silently promoted to a full-scrape target on resume.
  */
 export async function getCrawlingState(
 	knex: Knex,

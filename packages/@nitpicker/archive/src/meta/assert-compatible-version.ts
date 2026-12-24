@@ -16,19 +16,19 @@ import { IncompatibleArchiveError } from './types.js';
  *
  * History:
  *
- * - **pre-0.10**: HTML snapshots in `snapshot-html.zip` (#75), then
- *   relocated to `page_html_blobs` (#84); pages table has flat `noindex`,
+ * - **pre-0.10**: HTML snapshots in `snapshot-html.zip`, then
+ *   relocated to `page_html_blobs`; pages table has flat `noindex`,
  *   `og:type`-style columns derived from beholder 2.x's flat `Meta`.
- * - **0.10.0**: `page_html_blobs` BLOB storage (#75/#84) +
+ * - **0.10.0**: `page_html_blobs` BLOB storage +
  *   nested-`Meta`-derived flat columns, `meta_extras` JSON, `page_tags` /
- *   `page_jsonld` tables, denormalised aggregates (#85).
- * - **0.13.0**: this build. Write-model refactor (epic #103) —
- *   `content_items` / `page_meta` / `resource_items` / `anchor_edges` /
- *   `resource_ref_edges` / `image_items` entity tables plus `url_refs` /
- *   `text_refs` / `content_type_refs` / `json_refs` / `blob_refs` /
- *   `header_flags` ref tables. Readers query the new tables exclusively;
- *   pre-0.13 archives must be upgraded with `scripts/migrate-to-0.13.mjs`
- *   which bumps `info.version` to `0.13.0` on completion.
+ *   `page_jsonld` tables, denormalised aggregates.
+ * - **0.13.0**: this build. Write-model refactor — `content_items` / `page_meta` /
+ *   `resource_items` / `anchor_edges` / `resource_ref_edges` / `image_items`
+ *   entity tables plus `url_refs` / `text_refs` / `content_type_refs` /
+ *   `json_refs` / `blob_refs` / `header_flags` ref tables. Readers query the new
+ *   tables exclusively; pre-0.13 archives must be upgraded with
+ *   `scripts/migrate-to-0.13.mjs` which bumps `info.version` to `0.13.0` on
+ *   completion.
  * @example
  * import { REQUIRED_FORMAT_VERSION } from '@nitpicker/archive/meta/assert-compatible-version';
  *

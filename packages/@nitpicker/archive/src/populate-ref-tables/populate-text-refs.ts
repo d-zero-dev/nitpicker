@@ -55,7 +55,7 @@ const TEXT_SOURCES: readonly {
 
 /**
  * Populates `text_refs` from every text-shaped column across `anchors`,
- * `images`, and `pages` (issue #191).
+ * `images`, and `pages`.
  *
  * Rules:
  *

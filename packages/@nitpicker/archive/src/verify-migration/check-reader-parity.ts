@@ -10,16 +10,14 @@ import { MigrationVerificationError } from './types.js';
  * 0.13 populates lost rows or one of the new reader implementations
  * has a filter/predicate off-by-one relative to its legacy counterpart.
  *
- * This is deliberately lighter than the "byte-identical items array"
- * verification issue #195 acceptance references — running every reader on
- * every archive and diffing full result sets would balloon the migrator's
- * runtime and require importing `@nitpicker/query` back into the crawler
- * package (a dependency inversion). The seven totals below capture every
- * reader whose scope was flagged in issue #195 and catch the classes of
- * regression the 0.13 row-count invariants cannot: predicate drift
- * inside a reader function (e.g. a `WHERE contentType='text/html'` filter
- * silently swapping meaning between `pages.contentType` and
- * `content_type_refs.raw`).
+ * This is deliberately lighter than comparing the items arrays byte for
+ * byte — running every reader on every archive and diffing full result sets
+ * would balloon the migrator's runtime and require importing
+ * `@nitpicker/query` into this package (a dependency inversion). The seven
+ * totals below catch the classes of regression the 0.13 row-count
+ * invariants cannot: predicate drift inside a reader function (e.g. a
+ * `WHERE contentType='text/html'` filter silently swapping meaning between
+ * `pages.contentType` and `content_type_refs.raw`).
  * @param trx - The open migration transaction.
  * @throws {MigrationVerificationError} If any pair of totals disagrees.
  */

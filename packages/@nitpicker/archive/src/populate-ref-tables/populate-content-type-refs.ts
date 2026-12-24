@@ -14,7 +14,7 @@ const INSERT_CHUNK_SIZE = 500;
 
 /**
  * Populates `content_type_refs` from every distinct `contentType` value
- * currently stored in `pages` and `resources` (issue #191).
+ * currently stored in `pages` and `resources`.
  *
  * Two independent DISTINCT SELECTs (one per table) are merged in JS
  * rather than via SQL `UNION` — the cardinality is small in practice and

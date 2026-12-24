@@ -34,12 +34,12 @@ const MAX_EXTENDED_PAYLOAD_SIZE = 1_000_000;
  * GNU longname/longlink) instead of using the `tar` package's `list()` —
  * `list()` reads the entire archive stream to completion even after
  * `onReadEntry` has found what it needs (no internal early-abort), so on a
- * 15 GB+ archive it was a second full read on top of `untar()`'s own read
- * (issue #294). The fast path here stops at the first top-level directory
- * entry, typically reading well under 1 KB. Falls back to the original
- * `list()`-based scan on anything it doesn't recognize (unknown typeflag
- * sequence, truncated read, non-tar content) — safety over speed for
- * archives this function has never been exercised against.
+ * 15 GB+ archive it was a second full read on top of `untar()`'s own read.
+ * The fast path here stops at the first top-level directory entry, typically
+ * reading well under 1 KB. Falls back to the original `list()`-based scan on
+ * anything it doesn't recognize (unknown typeflag sequence, truncated read,
+ * non-tar content) — safety over speed for archives this function has never
+ * been exercised against.
  * @param tarFilePath - Path to the `.nitpicker` tar file.
  * @returns The first top-level directory name found in the archive.
  * @throws {Error} When the tar contains no top-level directory entry

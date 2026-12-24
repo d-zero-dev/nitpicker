@@ -17,8 +17,7 @@ import { insertInventoryContentItems } from './insert-inventory-content-items.js
  * wastes dealer slots for a verdict already known at ingestion time.
  * Writing the terminal skipped state directly keeps the invariant "the
  * same URL lands in the same archive state regardless of how it was
- * discovered (anchor vs inventory list)" for both classifications
- * (issue #260).
+ * discovered (anchor vs inventory list)" for both classifications.
  *
  * `scraped = 1` is load-bearing: it keeps these rows out of
  * `getCrawlingState`'s strict pending set, so `--resume` after an

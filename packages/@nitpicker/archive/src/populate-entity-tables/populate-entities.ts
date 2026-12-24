@@ -10,8 +10,8 @@ import { populateResourceItems } from './populate-resource-items.js';
 import { populateResourceRefEdges } from './populate-resource-ref-edges.js';
 
 /**
- * Runs the six 0.13 entity/edge populates (issue #193) in dependency
- * order against an already-connected archive.
+ * Runs the six 0.13 entity/edge populates in dependency order against an
+ * already-connected archive.
  *
  * Order rationale:
  *

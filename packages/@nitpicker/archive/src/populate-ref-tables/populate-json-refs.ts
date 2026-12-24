@@ -24,8 +24,7 @@ const INSERT_CHUNK_SIZE = 200;
 const READ_CHUNK_SIZE = 1000;
 
 /**
- * Populates `json_refs` from every non-null `pages.meta_extras` value
- * (issue #191).
+ * Populates `json_refs` from every non-null `pages.meta_extras` value.
  *
  * Each value is:
  *

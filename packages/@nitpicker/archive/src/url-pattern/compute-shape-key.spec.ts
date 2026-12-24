@@ -53,7 +53,7 @@ describe('computeShapeKey', () => {
 		expect(computeShapeKey('not-a-url')).toBeNull();
 	});
 
-	describe('クエリキーに埋め込まれた可変値（issue #351）', () => {
+	describe('クエリキーに埋め込まれた可変値', () => {
 		it('二重エンコードされたkey=value&...ブロブが可変値違いでも同一shapeに畳む', () => {
 			// 実際のサイトのhrefに見つかった、`?undefined=&r=1:42====,2:999`を1回
 			// パーセントエンコードした形のクエリである。変化する部分（42と43）がキーの中にあるので、

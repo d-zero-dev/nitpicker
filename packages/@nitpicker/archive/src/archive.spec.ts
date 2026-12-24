@@ -96,9 +96,9 @@ describe('setPage', () => {
 		}
 	});
 
-	it('forwards recursive through to is_metadata_only on a discovered anchor (#369)', async () => {
+	it('forwards recursive through to is_metadata_only on a discovered anchor', async () => {
 		// Integration boundary for the `recursive` parameter added to
-		// `Archive.setPage` (issue #369): the actual anchor → `is_metadata_only`
+		// `Archive.setPage`: the actual anchor → `is_metadata_only`
 		// computation lives in `replaceAnchorEdges`, but the production caller
 		// is `Archive.setPage`. This proves the wrapper's new parameter
 		// actually reaches it, not just `Database.updatePage` directly
@@ -139,11 +139,10 @@ describe('setPage', () => {
 		}
 	});
 
-	it('Non-HTML (PDF) setPage does not insert a page_html_ref row (#72)', async () => {
-		// Issue #72: a PDF with isTarget=1 must not leave an empty body
-		// record. With BLOB storage that means "no page_html_ref row for
-		// non-HTML responses": the writer must skip the body INSERT when
-		// `html.length === 0`.
+	it('Non-HTML (PDF) setPage does not insert a page_html_ref row', async () => {
+		// A PDF with isTarget=1 must not leave an empty body record. With BLOB
+		// storage that means "no page_html_ref row for non-HTML responses": the
+		// writer must skip the body INSERT when `html.length === 0`.
 		const filePath = path.resolve(workingDir, 'setpage-pdf-test.nitpicker');
 		const archive = await Archive.create({ filePath, cwd: workingDir });
 		const pageData = {
@@ -203,7 +202,7 @@ describe('write: archive layout', () => {
 		}
 	});
 
-	it('reports each write step in order via onStep (issue #294)', async () => {
+	it('reports each write step in order via onStep', async () => {
 		const stepFilePath = path.resolve(workingDir, 'write-on-step-test.nitpicker');
 		const archive = await Archive.create({ filePath: stepFilePath, cwd: workingDir });
 		await archive.setPage(makePageData('/on-step', '<html></html>'));
@@ -218,7 +217,7 @@ describe('write: archive layout', () => {
 		expect(steps).toEqual(['checkpoint', 'rename', 'tar', 'remove']);
 	});
 
-	it('reports tar byte progress via onTarProgress (issue #294)', async () => {
+	it('reports tar byte progress via onTarProgress', async () => {
 		const progressFilePath = path.resolve(
 			workingDir,
 			'write-on-tar-progress-test.nitpicker',
@@ -245,7 +244,7 @@ describe('write: archive layout', () => {
 		expect(calls.at(-1)!).toEqual([totalBytes, totalBytes]);
 	});
 
-	it('write() scrubs info.createdCwd before packaging (issue #350)', async () => {
+	it('write() scrubs info.createdCwd before packaging', async () => {
 		const scrubFilePath = path.resolve(
 			workingDir,
 			'write-scrub-created-cwd-test.nitpicker',
@@ -288,7 +287,7 @@ describe('write: archive layout', () => {
 	});
 });
 
-describe('Archive.resume: output path (issue #350)', () => {
+describe('Archive.resume: output path', () => {
 	const dir = path.resolve(workingDir, 'resume-output-path-suite');
 
 	beforeAll(() => {
@@ -380,7 +379,7 @@ describe('Archive.resume: output path (issue #350)', () => {
 	});
 });
 
-describe('close: recovery-write progress (issue #294)', () => {
+describe('close: recovery-write progress', () => {
 	it("calls onRecoveryStart before write()'s own onStep/onTarProgress when the file does not exist yet", async () => {
 		const recoveryFilePath = path.resolve(workingDir, 'close-recovery-test.nitpicker');
 		const archive = await Archive.create({ filePath: recoveryFilePath, cwd: workingDir });

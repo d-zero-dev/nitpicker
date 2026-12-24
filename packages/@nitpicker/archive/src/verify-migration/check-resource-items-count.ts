@@ -11,8 +11,7 @@ import { MigrationVerificationError } from './types.js';
  * (see `populate-resource-items.ts`); the invariant is broken only if the
  * populate loop skipped rows during URL / header-set / content-type
  * resolution. The paired invariant `resource_ref_edges = "resources-referrers"`
- * is left unchecked here because issue #194's spec list stops at the
- * six enumerated checks, and `resource_ref_edges` populate is a straight
+ * is left unchecked because the `resource_ref_edges` populate is a straight
  * `INSERT … SELECT` (no dedup, no resolution) with negligible failure surface.
  * @param trx - Knex instance or transaction connected to the populated archive.
  * @throws {MigrationVerificationError} when the row counts diverge.

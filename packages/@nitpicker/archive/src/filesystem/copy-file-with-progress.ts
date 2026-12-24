@@ -7,9 +7,9 @@ import { pipeline } from 'node:stream/promises';
  * observability, and a `.nitpicker` archive's `.bak` safety copy (taken
  * before every mutating `viewer-build`/`crawl --append`/`--inventory`/
  * `--retry-failed` run, and copied back on failure) can be 15 GB+, running
- * for tens of seconds with nothing on screen (issue #294). Byte granularity
- * is the read-stream chunk size (~64 KB); callers wanting coarser updates
- * throttle in their own callback.
+ * for tens of seconds with nothing on screen. Byte granularity is the read-stream
+ * chunk size (~64 KB); callers wanting coarser updates throttle in their own
+ * callback.
  * @param src - The file to copy.
  * @param dest - The destination path, overwritten if present.
  * @param onProgress - Called as bytes are copied, with the bytes copied so

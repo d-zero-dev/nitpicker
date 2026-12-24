@@ -40,8 +40,8 @@ export async function writePageHtmlBlob(
 		.onConflict('hash')
 		.ignore();
 	// Upsert so a re-scrape's body cleanly supersedes the prior pointer.
-	// The old blob row is intentionally left in place — a future #23 GC
-	// pass will sweep unreachable hashes.
+	// The old blob row is intentionally left in place: other pages may reference
+	// the same hash, and nothing removes the hashes that become unreachable.
 	await trx('page_html_ref')
 		.insert({ page_id: pageId, hash })
 		.onConflict('page_id')

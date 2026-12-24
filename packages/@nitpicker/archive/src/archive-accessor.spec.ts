@@ -16,9 +16,9 @@ const workingDir = path.resolve(__dirname, '__test_fixtures_archive_accessor__')
 
 /**
  * `getHtmlOfPage` is the single read path used by all consumers (report,
- * viewer, MCP). After #75 it is a straight join over
- * `page_html_ref` → `page_html_blobs` with inline zstd decompression: there
- * is no longer a filesystem fallback chain. These tests pin that contract.
+ * viewer, MCP). It is a straight join over `page_html_ref` → `page_html_blobs`
+ * with inline zstd decompression: there is no filesystem fallback chain. These
+ * tests pin that contract.
  */
 describe('ArchiveAccessor.getHtmlOfPage', () => {
 	const archiveBasename = 'getHtmlOfPage-test';

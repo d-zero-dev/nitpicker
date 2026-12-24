@@ -19,11 +19,10 @@ import { TransferIntegrityError } from './types.js';
  * up `full`/`replace` or `skip`. This can leave a handful of dictionary
  * rows in the destination with no live referrer (a source's `skip`ped
  * row's own `text_refs`/`url_refs`, say), the same accepted trade-off this
- * archive already makes for `page_html_blobs` orphans (pending #23's GC) —
- * computing a precise per-source needed-set here would roughly double the
- * SQL in this file for a storage saving that matters far less than
- * concat's own priority order (viewer compat > read perf > storage, see
- * `viewer-priority-order.md`).
+ * archive already makes for `page_html_blobs` orphans — computing a precise
+ * per-source needed-set here would roughly double the SQL in this file for a
+ * storage saving that matters far less than concat's own priority order (viewer
+ * compat > read perf > storage).
  *
  * `console_log_items` and `page_html_blobs` are copied by
  * `copy-page-console-logs.ts` / `copy-page-html-blobs.ts` respectively —

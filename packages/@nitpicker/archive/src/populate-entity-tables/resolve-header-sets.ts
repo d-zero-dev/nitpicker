@@ -14,7 +14,7 @@ const LOOKUP_CHUNK_SIZE = 500;
 
 /**
  * Batch-resolves `header_sets.id` for a set of raw `responseHeaders`
- * JSON strings (issue #193).
+ * JSON strings.
  *
  * The lookup is a two-stage cascade:
  *
@@ -34,9 +34,9 @@ const LOOKUP_CHUNK_SIZE = 500;
  *    `resource_items` and the count-based acceptance check would still
  *    pass; the fallback closes that gap.
  *
- * Hashes are computed in JS because SQLite has no built-in BLAKE3 /
- * SHA-256 (see {@link ../populate-ref-tables/compute-content-hash.ts} for the
- * algorithm choice). The `raw_hash` fallback re-decomposes each miss via
+ * Hashes are computed in JS because SQLite has no built-in SHA-256 (see
+ * {@link ../populate-ref-tables/compute-content-hash.ts} for the algorithm
+ * choice). The `raw_hash` fallback re-decomposes each miss via
  * {@link ../populate-ref-tables/decompose-header-set.ts} so the canonicalisation
  * matches the one `populateHeaderTables` used at insert time.
  *

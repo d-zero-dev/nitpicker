@@ -1,5 +1,5 @@
 /**
- * Domain types for the 0.13 entity/edge population step (issue #193).
+ * Domain types for the 0.13 entity/edge population step.
  *
  * The 0.13 populate helpers translate rows from the legacy write
  * model (`pages`, `resources`, `anchors`, `images`, `resources-referrers`)
@@ -63,7 +63,7 @@ export type ContentTypeRefIdMap = ReadonlyMap<string, number>;
  * Batch-resolved `header_sets.id` for a set of raw `responseHeaders`
  * JSON strings. Keyed by the raw JSON string; the resolver hashes each
  * value in JS and looks up `header_sets.raw_json_hash` because SQLite
- * has no built-in BLAKE3 / SHA-256 (see
+ * has no built-in SHA-256 (see
  * {@link ../populate-ref-tables/compute-content-hash.ts} for the algorithm choice).
  */
 export type HeaderSetIdMap = ReadonlyMap<string, number>;

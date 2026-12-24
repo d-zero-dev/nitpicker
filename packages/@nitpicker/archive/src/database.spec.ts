@@ -401,7 +401,7 @@ describe('Pages', () => {
 	});
 });
 
-describe('snapshot 付与: 非HTML / 空html にスナップショットを作らない（#72）', () => {
+describe('snapshot 付与: 非HTML / 空html にスナップショットを作らない', () => {
 	/**
 	 * Builds page data for the snapshot-gating tests.
 	 * @param url - The page URL.
@@ -428,8 +428,7 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 	/**
 	 * Looks up `page_html_ref` for the given URL via a join on
 	 * `content_items` + `url_refs`. Returns the ref row (with hash buffer)
-	 * or `undefined` when no body is stored for that URL — the data-layer
-	 * equivalent of "snapshot absent" in the pre-#75 file-backed world.
+	 * or `undefined` when no body is stored for that URL.
 	 * @param db
 	 * @param url
 	 */
@@ -449,7 +448,7 @@ describe('snapshot 付与: 非HTML / 空html にスナップショットを作�
 		const url = 'http://localhost/doc.pdf';
 		try {
 			// PDFs are internal isTarget=true but carry no HTML body — the writer
-			// must skip the body INSERT (0-byte snapshot regression #72).
+			// must skip the body INSERT, or a 0-byte snapshot would be stored.
 			await db.updatePage(makePage(url, 'application/pdf', ''), true, true);
 			expect(await getRefByUrl(db, url)).toBeUndefined();
 		} finally {
@@ -759,7 +758,7 @@ describe('body_hash: <body>内容ハッシュの書き込み', () => {
 	});
 });
 
-describe('content-type の正規化（#72）', () => {
+describe('content-type の正規化', () => {
 	it('contentType は小文字化・trim して保存され、ページとして分類される', async () => {
 		const dbPath = path.resolve(workingDir, 'content-type-normalize.sqlite');
 		const db = await Database.connect({ filename: dbPath });
@@ -1271,7 +1270,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		}
 	});
 
-	it('被リンクを redirect 越しに解決する: http 元へのリンクが https 宛先の被リンクに合算される (#71)', async () => {
+	it('被リンクを redirect 越しに解決する: http 元へのリンクが https 宛先の被リンクに合算される', async () => {
 		const dbPath = path.resolve(workingDir, 'referrers-redirect-merge.sqlite');
 		const db = await Database.connect({ filename: dbPath });
 		const destUrl = 'https://localhost/page';
@@ -1473,7 +1472,7 @@ describe('re-scrape: 同一ページの再 updatePage', () => {
 		}
 	});
 
-	it('複数の異なる URL が同じ宛先にリダイレクトしても宛先アンカーは1セットに収束する（#70 の実機構）', async () => {
+	it('複数の異なる URL が同じ宛先にリダイレクトしても宛先アンカーは1セットに収束する（redirect convergence の実機構）', async () => {
 		// 複数の古いURLが同じ宛先Dにリダイレクトすると、クローラーがリダイレクト元ごとに
 		// Dを取得し、Dのアンカーを何度も保存することがある。保存する前に前回の行を削除するので、
 		// Dのアンカーは常に最新の1回分だけになる。
@@ -1857,7 +1856,7 @@ describe('linkRedirectSources の is_external 降格ガード: 既に完全ス�
 	});
 });
 
-describe('recordRedirect: 宛先を再保存せず辺だけ記録する（#73）', () => {
+describe('recordRedirect: 宛先を再保存せず辺だけ記録する', () => {
 	/**
 	 * Builds content page data for a directly-scraped destination page.
 	 * @param url - The destination URL.
@@ -2613,7 +2612,7 @@ describe('repromoteExternalPages', () => {
 		);
 
 		expect(promoted).toEqual(['https://example.com/blog/post-1']);
-		// One matching page → one chunk → one progress update (issue #294).
+		// One matching page → one chunk → one progress update.
 		expect(progressCalls).toEqual([[1, 1]]);
 
 		// 内部ページに変更するとcontentTypeがnullになるので、フィルタを指定せずに全件を取得する
@@ -3095,7 +3094,7 @@ describe('resetFailedPages', () => {
 			'https://example.com/unavailable',
 		]);
 		// 5 matching pages → one chunk (well under the 500 chunk size) → one
-		// progress update (issue #294).
+		// progress update.
 		expect(progressCalls).toEqual([[5, 5]]);
 
 		// Every reset row is demoted to pending and stripped of scrape metadata.
@@ -4036,11 +4035,10 @@ describe('getHtmlOfPageById', () => {
 	});
 
 	it('Deletes a page cascades to its page_html_ref row (FK ON DELETE CASCADE)', async () => {
-		// ON DELETE CASCADE on `page_html_ref.page_id` is load-bearing
-		// for issue #23's eventual GC pass: deleting a `pages` row must
-		// drop the ref without leaving an orphan. The cascade only fires
-		// when `PRAGMA foreign_keys = ON` is set on every connection
-		// (see `applyConnectionPragmas`).
+		// ON DELETE CASCADE on `page_html_ref.page_id` is load-bearing: deleting a
+		// `pages` row must drop the ref without leaving an orphan. The cascade only
+		// fires when `PRAGMA foreign_keys = ON` is set on every connection (see
+		// `applyConnectionPragmas`).
 		const cascadeDbPath = path.resolve(workingDir, 'cascade-test.sqlite');
 		const { rmSync } = await import('node:fs');
 		rmSync(cascadeDbPath, { force: true });
@@ -4223,7 +4221,7 @@ describe('DB_Page.order の再構築', () => {
 		expect(pages[0]!.order).toBeNull();
 	});
 
-	it('reports chunk progress via onProgress (issue #294)', async () => {
+	it('reports chunk progress via onProgress', async () => {
 		const db = await Database.connect({
 			filename: addOrderDbPath,
 		});
@@ -4318,7 +4316,7 @@ describe('getJSON (getConfig 経由)', () => {
 		await db2.destroy();
 	});
 
-	it('info.maxExcludedDepth が NULL の場合フォールバック値 0 を返す（issue #261）', async () => {
+	it('info.maxExcludedDepth が NULL の場合フォールバック値 0 を返す', async () => {
 		// `maxExcludedDepth` is a plain integer column, not a JSON column
 		// like `excludes`, so it needs its own NULL-fallback coverage —
 		// getJSON's fallback path above does not exercise it.
@@ -4684,12 +4682,11 @@ describe('insertInventorySeeds', () => {
 	});
 
 	it('rows land in the strict pending set so --resume picks them up', async () => {
-		// Regression test for issue #121: pre-inserted seeds must satisfy the
-		// strict pending filter (`scraped=0 AND isExternal=0 AND (EXISTS anchors
-		// OR source != "crawled")`) so an interrupted `--inventory` scrape phase
-		// can be recovered with `crawl --resume`. Anchor coverage is *not*
-		// expected for these rows — the `OR p.source != 'crawled'` branch is
-		// the load-bearing clause.
+		// Regression test: pre-inserted seeds must satisfy the strict pending filter
+		// (`scraped=0 AND isExternal=0 AND (EXISTS anchors OR source != "crawled")`)
+		// so an interrupted `--inventory` scrape phase can be recovered with
+		// `crawl --resume`. Anchor coverage is *not* expected for these rows — the
+		// `OR p.source != 'crawled'` branch is the load-bearing clause.
 		const dbPath = path.resolve(workingDir, 'insert-seeds-pending.sqlite');
 		await removeIfExists(dbPath);
 		const db = await Database.connect({ filename: dbPath });
@@ -5193,11 +5190,10 @@ describe('source priority (crawled > inventory-seed > inventory-discovered)', ()
 	});
 
 	it('keeps an existing `crawled` page as `crawled` when an inventory-seed parent later anchors to it (no overwrite via anchor lineage)', async () => {
-		// U2: a crawled page that is already in the archive must NOT be
-		// re-labelled when a later inventory pass renders an
-		// `inventory-seed` parent that anchors to it. This is the
-		// orphan-detection contract — "reachable from the crawl graph"
-		// dominates "listed in inventory". The crawled-wins downgrade in
+		// A crawled page that is already in the archive must NOT be re-labelled when
+		// a later inventory pass renders an `inventory-seed` parent that anchors to
+		// it. This is the orphan-detection contract — "reachable from the crawl
+		// graph" dominates "listed in inventory". The crawled-wins downgrade in
 		// `resolveContentItemId` only fires when incoming source IS `'crawled'`;
 		// for incoming `'inventory-discovered'` (the anchor lineage from
 		// an inventory-seed parent), the SELECT path returns the
@@ -5254,10 +5250,9 @@ describe('source priority (crawled > inventory-seed > inventory-discovered)', ()
 	});
 
 	it('round-trips the full source-priority lattice across `setPage`, `resolveContentItemId`, and the downgrade clause', async () => {
-		// F9: the source-priority and lineage tests above exercise the
-		// `setPage` UPDATE CASE and the `resolveContentItemId` downgrade
-		// SEPARATELY. This case pins them as a coherent lattice in one
-		// flow:
+		// The source-priority and lineage tests above exercise the `setPage`
+		// UPDATE CASE and the `resolveContentItemId` downgrade SEPARATELY. This
+		// case pins them as a coherent lattice in one flow:
 		//
 		//   1. Start with /shared as `'crawled'` (UPDATE CASE: incoming
 		//      undefined, existing absent → DB DEFAULT).
@@ -5622,12 +5617,11 @@ describe('getCrawlingState: strict pending filter', () => {
 	});
 
 	it('cross-verifies orchestrator-side pending-guard with the DB-side strict filter (end-to-end)', async () => {
-		// F8: the orchestrator's pending-guard test mocks
-		// `getCrawlingState` to a hard-coded pending list, so a mutation
-		// to the DB-level strict filter (`scraped=0 AND isExternal=0 AND
-		// (EXISTS anchor OR source != 'crawled')`) goes uncaught by the
-		// orchestrator test alone. This case pins the contract end-to-end:
-		// an archive with leak placeholders + one real anchored pending
+		// The orchestrator's pending-guard test mocks `getCrawlingState` to a
+		// hard-coded pending list, so a mutation to the DB-level strict filter
+		// (`scraped=0 AND isExternal=0 AND (EXISTS anchor OR source != 'crawled')`)
+		// goes uncaught by the orchestrator test alone. This case pins the contract
+		// end-to-end: an archive with leak placeholders + one real anchored pending
 		// row produces a strict `pending` list containing ONLY the real
 		// row. Both sides — strict filter + downstream consumer — must
 		// agree, and this is the join.
@@ -5683,7 +5677,7 @@ describe('getCrawlingState: strict pending filter', () => {
 		}
 	});
 
-	describe('confirmed same-cluster trap exclusion (issue #350)', () => {
+	describe('confirmed same-cluster trap exclusion', () => {
 		// Same motivating scenario as `resetFailedPages`'s "Confirmed
 		// same-cluster trap exclusion" test (database.spec.ts, resetFailedPages
 		// describe block): `--dedupe-cap`'s in-memory enqueue gate stops a
@@ -5859,12 +5853,11 @@ describe('getCrawlingState: strict pending filter', () => {
 		});
 	});
 
-	describe('pendingMetadataOnly (#369)', () => {
+	describe('pendingMetadataOnly', () => {
 		it('includes a non-recursive internal anchor discovery', async () => {
-			// The exact #369 scenario: a `--list`/non-recursive crawl discovers
-			// an internal anchor, which `processAnchors` queues as
-			// metadata-only (`!recursive || isExternal` → `true` since
-			// `recursive` is `false`).
+			// The scenario: a `--list`/non-recursive crawl discovers an internal
+			// anchor, which `processAnchors` queues as metadata-only
+			// (`!recursive || isExternal` → `true` since `recursive` is `false`).
 			const dbPath = path.resolve(
 				workingDir,
 				'pending-metadata-only-non-recursive.sqlite',
@@ -5930,7 +5923,7 @@ describe('getCrawlingState: strict pending filter', () => {
 			}
 		});
 
-		it('defaults to excluded when a caller omits recursive (pre-#369 behaviour preserved)', async () => {
+		it('defaults to excluded when a caller omits recursive', async () => {
 			const dbPath = path.resolve(workingDir, 'pending-metadata-only-default.sqlite');
 			await removeIfExists(dbPath);
 			const db = await Database.connect({ filename: dbPath });
@@ -6184,16 +6177,15 @@ describe('redirect chain intermediate lineage propagation', () => {
 		}
 	});
 
-	it('propagates `inventory-discovered` to intermediates via `recordRedirect` when an explicit inventory source is passed (js-redirect rescue + #73 convergence)', async () => {
-		// F3: `Archive.setRedirect` → `Database.recordRedirect` is the
-		// edge-only path (e.g. #73 redirect-convergence when the dest
-		// was already rendered this session, or the js-redirect rescue
-		// after puppeteer.goto returns null). Without threading `source`
-		// through `recordRedirect`, a `resolveContentItemId(destUrl, undefined,
-		// trx)` call followed by a read-back of the destination's source
-		// would default a brand-new destination row to `'crawled'` and
-		// launder the inventory lineage of the whole chain. The `source`
-		// parameter lets the caller (Crawler emit path) pass the source
+	it('propagates `inventory-discovered` to intermediates via `recordRedirect` when an explicit inventory source is passed (js-redirect rescue + redirect convergence)', async () => {
+		// `Archive.setRedirect` → `Database.recordRedirect` is the edge-only path
+		// (e.g. redirect convergence when the dest was already rendered this session,
+		// or the js-redirect rescue after puppeteer.goto returns null). Without
+		// threading `source` through `recordRedirect`, a
+		// `resolveContentItemId(destUrl, undefined, trx)` call followed by a
+		// read-back of the destination's source would default a brand-new destination
+		// row to `'crawled'` and launder the inventory lineage of the whole chain.
+		// The `source` parameter lets the caller (Crawler emit path) pass the source
 		// it already knows.
 		const dbPath = path.resolve(
 			workingDir,
@@ -6248,12 +6240,11 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('downgrades an existing `inventory-discovered` intermediate to `crawled` when a crawled redirect chain reaches it (crawled-wins symmetry with anchor lineage)', async () => {
-		// F1: if the `chainLineageSource` derivation passed `undefined`
-		// for crawled destinations, the crawled-wins downgrade inside
-		// `resolveContentItemId` (which fires only when incoming source is
-		// `'crawled'`) would never run for redirect intermediates — the
-		// anchor branch passes `'crawled'` explicitly and must stay
-		// symmetric. This test asserts that direction: an
+		// If the `chainLineageSource` derivation passed `undefined` for crawled
+		// destinations, the crawled-wins downgrade inside `resolveContentItemId`
+		// (which fires only when incoming source is `'crawled'`) would never run for
+		// redirect intermediates — the anchor branch passes `'crawled'` explicitly
+		// and must stay symmetric. This test asserts that direction: an
 		// inventory-discovered
 		// intermediate must be DOWNGRADED to `'crawled'` once a
 		// crawled redirect chain traverses it — the URL is now
@@ -6406,11 +6397,10 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('reads originating page source from the DB to drive `recordRedirect` chain lineage when `source` arg is undefined (resume / retry-failed path)', async () => {
-		// M1: the production scenario for js-redirect rescue / #73
-		// convergence is "originating URL was already INSERTed by a
-		// prior pass (anchor lineage), then later the edge-only
-		// `recordRedirect` fires with `source = undefined` because the
-		// orchestrator is in resume mode". The DB lookup branch is
+		// The production scenario for js-redirect rescue / redirect convergence is
+		// "originating URL was already INSERTed by a prior pass (anchor lineage),
+		// then later the edge-only `recordRedirect` fires with `source = undefined`
+		// because the orchestrator is in resume mode". The DB lookup branch is
 		// load-bearing — without it, the chain lineage launders to
 		// `'crawled'`. Pin the branch directly: mutate the production
 		// code to drop the lookup and this test must fail.
@@ -6475,11 +6465,10 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('propagates `inventory-discovered` to an EXTERNAL intermediate when the originating page is `inventory-seed` (lineage applies regardless of scope)', async () => {
-		// S2: lineage propagation is scope-agnostic — the
-		// `isExternal=1` rows go through the same `resolveContentItemId` path
-		// as internal rows. Pin the contract so a future refactor that
-		// skips lineage for externals (e.g. on the assumption that
-		// external rows are not orphan-relevant) gets caught.
+		// Lineage propagation is scope-agnostic — the `isExternal=1` rows go through
+		// the same `resolveContentItemId` path as internal rows. Pin the contract so
+		// a future refactor that skips lineage for externals (e.g. on the assumption
+		// that external rows are not orphan-relevant) gets caught.
 		const dbPath = path.resolve(workingDir, 'redirect-chain-lineage-external.sqlite');
 		await removeIfExists(dbPath);
 		const db = await Database.connect({ filename: dbPath });
@@ -6516,7 +6505,7 @@ describe('redirect chain intermediate lineage propagation', () => {
 	});
 
 	it('does not INSERT the destination as its own redirect source when the chain self-resolves (self-redirect skip path)', async () => {
-		// S3: `#linkRedirectSources` short-circuits with
+		// `#linkRedirectSources` short-circuits with
 		// `if (redirect === destUrlNormalized) continue;` when a
 		// redirect source URL equals the destination URL (a chain that
 		// normalises to itself, e.g. `/foo` → `/foo` after trailing-
@@ -6764,7 +6753,7 @@ describe('list reconcile run audit log', () => {
 		}
 	});
 
-	it('renames a legacy inventory_runs table to list_reconcile_runs on Database.connect, preserving rows (issue #354)', async () => {
+	it('renames a legacy inventory_runs table to list_reconcile_runs on Database.connect, preserving rows', async () => {
 		// Unlike the other cases in this describe (which all go through
 		// `Database.connect` from a fresh or already-renamed DB), this pins
 		// the FULL `init()` boot sequence — rename migration BEFORE
@@ -6885,7 +6874,7 @@ describe("Database.emit('error')", () => {
 	});
 });
 
-describe('getResourceUrlList: progress does not rewind across a retry (issue #294 code review)', () => {
+describe('getResourceUrlList: progress does not rewind across a retry', () => {
 	it('clamps onProgress to a high-water mark when a retry restarts the scan from id 0', async () => {
 		// `getResourceUrlListOp`'s `lastId` is a local closure variable reset
 		// on every invocation, so a transient failure partway through the

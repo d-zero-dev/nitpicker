@@ -24,7 +24,7 @@ export interface RedirectChain {
  * the destination is the page URL itself and there are no sources.
  *
  * Used by both `Database.updatePage` (which renders and stores the
- * destination) and `Database.recordRedirect` (the #73 convergence
+ * destination) and `Database.recordRedirect` (the redirect convergence
  * optimisation, which records the edge for a destination already rendered
  * elsewhere without touching its content).
  * @param pageUrl - The originally requested URL (normalised, without hash/auth).

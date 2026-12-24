@@ -2,7 +2,7 @@ import type { AnchorEdgeRowInProgress, AnchorInputRow } from './types.js';
 
 /**
  * Collapses consecutive `anchors`-shaped rows into `anchor_edges` rows by
- * `(pageId, hrefId)` (issue #193).
+ * `(pageId, hrefId)`.
  *
  * **Input contract**: `rows` MUST be sorted by `(pageId, hrefId, id)`
  * ascending. The caller (`populate-anchor-edges.ts`) achieves this via a

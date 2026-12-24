@@ -83,7 +83,7 @@ describe('peekTarTopDir', () => {
 		expect(await peekTarTopDir(tarPath)).toBe('real-name');
 	});
 
-	it('reads a UTF-8 directory name via node-tar’s PAX extended header (issue #294 fast path)', async () => {
+	it('reads a UTF-8 directory name via node-tar’s PAX extended header (fast path)', async () => {
 		// UTF-8 multi-byte names don't fit ustar's ASCII-oriented 100-byte
 		// name field, so node-tar emits a PAX extended header ('x' typeflag,
 		// `path=` record) ahead of the real entry. This exercises the fast
@@ -92,7 +92,7 @@ describe('peekTarTopDir', () => {
 		expect(await peekTarTopDir(tarPath)).toBe('日本語ホスト名-テスト');
 	});
 
-	it('reads a >100-byte directory name via node-tar’s PAX extended header (issue #294 fast path)', async () => {
+	it('reads a >100-byte directory name via node-tar’s PAX extended header (fast path)', async () => {
 		// Names longer than ustar's 100-byte field also force a PAX extended
 		// header, independent of character set.
 		const longName = 'a'.repeat(150);

@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 
 /**
  * Renames the legacy `inventory_runs` table to `list_reconcile_runs` for
- * archives created before the rename (issue #354: the old name implied
+ * archives created before the rename (the old name implied
  * `--inventory`-only despite `--recrawl` writing to the same table via the
  * same {@link import('./db-ops/list-reconcile/record-list-reconcile-run.js').recordListReconcileRun}
  * path).
@@ -27,8 +27,8 @@ import type { Knex } from 'knex';
  * shipped and never had the old name).
  * @param instance - The Knex query builder instance connected to the database.
  * @param onLog - Called instead of `console.error` when this migration
- *   actually applies (issue #294: a bare `console.error` here can fire
- *   while a `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
+ *   actually applies (a bare `console.error` here can fire while a
+ *   `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
  *   `Archive.open`, corrupting its cursor tracking). Falls back to
  *   `console.error` when omitted (direct/test callers).
  */

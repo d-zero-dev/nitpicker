@@ -62,10 +62,9 @@ import { writePageHtmlBlob } from './write-page-html-blob.js';
  *   `replaceAnchorEdges` so it can compute each discovered anchor's
  *   `is_metadata_only` value the same way `processAnchors`
  *   (`handle-scrape-end.ts`) decides whether to queue it for a full or
- *   metadata-only scrape (#369). Defaults to `true` (the historical,
- *   pre-#369 behaviour: never persist an anchor as metadata-only) for
- *   callers that do not track the option, such as `setExternalPage`, whose
- *   anchor list is always empty anyway.
+ *   metadata-only scrape. Defaults to `true` (never persist an anchor as
+ *   metadata-only) for callers that do not track the option, such as
+ *   `setExternalPage`, whose anchor list is always empty anyway.
  * @returns The database `pageId` (`content_items.id`) of the inserted or updated row.
  */
 export async function updatePage(
@@ -224,7 +223,7 @@ async function updatePageInTransaction(
 	// (non-HTML responses, metadata-only, external, degraded renders), so a
 	// non-empty `html` is exactly "a rendered HTML body exists". Gating on
 	// `isTarget` alone would store an empty body for every internal non-HTML
-	// resource — PDF / zip / images are isTarget=1 (#72).
+	// resource — PDF / zip / images are isTarget=1.
 	//
 	// `isTarget` is intentionally NOT part of this condition: it is implied by
 	// `html.length > 0` (only in-scope target pages are browser-rendered into a
@@ -276,7 +275,7 @@ async function updatePageInTransaction(
 	// legitimately lost all its links, so we err on the side of keeping
 	// what we already had. The accepted trade-off is that a page which
 	// genuinely dropped to zero links keeps its stale rows until the next
-	// non-empty re-scrape replaces them (#70).
+	// non-empty re-scrape replaces them.
 	//
 	// Lineage propagation: read the current page's merged source
 	// (post-UPDATE by `insertPage`) so anchor placeholder rows inherit a
@@ -367,8 +366,8 @@ async function readSourceByUrl(
  *   Both `recursive` and a given URL's `isExternal` are constant for the
  *   duration of one `CrawlerOrchestrator#crawling()` invocation (this is a
  *   pure recomputation of that call's own decision, not a second source of
- *   truth, #369) — NOT necessarily across the whole session:
- *   `#crawlUntilPendingClears`'s auto-retry loop (issue #350) always
+ *   truth) — NOT necessarily across the whole session:
+ *   `#crawlUntilPendingClears`'s auto-retry loop always
  *   re-invokes `crawling([], { recursive: false, isRetryContinuation: true })`
  *   for a retry round regardless of the session's original `recursive`
  *   value, so the SAME URL anchored again during a retry round can compute
