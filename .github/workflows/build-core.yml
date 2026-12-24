@@ -3,10 +3,16 @@ name: Build @nitpicker/core prebuilt binaries
 # Builds the native addon for every published platform, checks each binary
 # against the body-hash golden fixture on the platform it targets, and
 # uploads it as an artifact (`core-darwin-arm64` / `core-linux-x64-gnu`).
-# Called by CI (so a PR proves the release build still works) and by Publish
-# (which places the artifacts into the platform packages before publishing).
+# Called by CI (so a PR proves the Linux release build still works, and the
+# Full CI both) and by Publish (which places the artifacts into the platform
+# packages before publishing).
 on:
   workflow_call:
+    inputs:
+      darwin:
+        description: Build the darwin-arm64 binary too, on a macOS runner
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -60,6 +66,7 @@ jobs:
       - run: node packages/@nitpicker/core/scripts/verify-prebuilt.mjs core.linux-x64-gnu.node
 
   darwin-arm64:
+    if: inputs.darwin
     # Pinned instead of `macos-latest`: this job produces the shipped binary,
     # and the OS behind `latest` changes without notice. GitHub retires each
     # macOS image after a fixed window; a retired label is not scheduled, so
