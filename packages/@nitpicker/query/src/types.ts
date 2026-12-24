@@ -461,7 +461,7 @@ export interface ListNetworkOutagesOptions {
 /**
  * One row of {@link import('./list-dedupe-cap-events.js').listDedupeCapEvents}
  * output — one URL shape confirmed as a same-cluster trap during a crawl
- * (opt-in `--dedupe-cap`, issue #208).
+ * (opt-in `--dedupe-cap`).
  *
  * Schema-mirror of the `dedupe_cap_events` table.
  */
@@ -490,11 +490,10 @@ export interface DedupeCapEventEntry {
 	 */
 	rejected_count: number | null;
 	/**
-	 * Count of `content_items` rows the post-hoc marking backfill (issue
-	 * #264) pointed at this event — i.e. pages already in the archive when
-	 * this shape capped. Always `0` on an archive predating that feature (no
-	 * `content_items.dedupe_cap_event_id` column) — see
-	 * `hasDedupeCapEventIdColumn`. Backs the Crawl Suppression view's
+	 * Count of `content_items` rows the post-hoc marking backfill pointed at this
+	 * event — i.e. pages already in the archive when this shape capped. Always `0`
+	 * on an archive predating that feature (no `content_items.dedupe_cap_event_id`
+	 * column) — see `hasDedupeCapEventIdColumn`. Backs the Crawl Suppression view's
 	 * "N pages captured" link to `/pages?dedupeCapEventId=<id>`.
 	 */
 	captured_page_count: number;
@@ -697,7 +696,7 @@ export interface SummaryResult {
 	 * Total `page_console_logs` occurrence counts (not distinct-message
 	 * counts — the same message logged on 500 pages contributes 500, not 1)
 	 * of `pageerror` / `error` / `warn` console log entries across the whole
-	 * archive (issue #228). `log` / `debug` / `info` / other types are
+	 * archive. `log` / `debug` / `info` / other types are
 	 * captured but not surfaced here — the viewer treats those as noise for
 	 * a dashboard-level badge, though they remain queryable via
 	 * `listConsoleLogs`. Always all-zero on an archive that predates this
@@ -937,9 +936,8 @@ export interface ListPagesOptions {
 	/**
 	 * Called with human-readable status lines while `sortBy: 'url'` (the
 	 * default) lazily builds the URL natural-sort TEMP table on a
-	 * cold connection (issue #294) — see `ensureUrlSortTempTable`. Omit
-	 * for silent (the default; e.g. when the read model already covers
-	 * URL order and this never runs).
+	 * cold connection — see `ensureUrlSortTempTable`. Omit for silent (the default;
+	 * e.g. when the read model already covers URL order and this never runs).
 	 */
 	onSortProgress?: (message: string) => void;
 }
@@ -1187,8 +1185,8 @@ export interface PageListItem {
 	imageScanMobile: ImageScanOutcome | null;
 	/**
 	 * Count of `pageerror`+`error` console log occurrences on this page
-	 * (denormalised, issue #228), or `null` on a page that predates the
-	 * feature / has never been re-scraped since.
+	 * (denormalised), or `null` on a page that predates the feature / has never
+	 * been re-scraped since.
 	 */
 	consoleErrorCount: number | null;
 	/** First-discovery UNIX ms (within-archive). */
@@ -1751,15 +1749,15 @@ export interface PageDetail {
 	// count can reach the hundreds of thousands on large sites (unlike
 	// outbound links, which are bounded by that one page's own anchors), so
 	// they are read separately via `listInboundLinks`, a bounded,
-	// cursor-paginated query (#235).
+	// cursor-paginated query.
 	/** URLs that redirect to this page. */
 	redirectFrom: string[];
 	/** URLs merged into this page via URL-normalization equivalence (`content_items.alias_of_id`). */
 	aliasUrls: string[];
 	/**
-	 * Console messages / page errors captured on this page (issue #228),
-	 * in capture order. Empty on an archive that predates the feature or
-	 * has never been re-scraped since — see {@link import('./get-page-console-logs.js').getPageConsoleLogs}.
+	 * Console messages / page errors captured on this page, in capture order. Empty
+	 * on an archive that predates the feature or has never been re-scraped since —
+	 * see {@link import('./get-page-console-logs.js').getPageConsoleLogs}.
 	 */
 	consoleLogs: PageConsoleLogEntry[];
 }
@@ -2227,7 +2225,7 @@ export interface ListLinksOptions {
 	/**
 	 * Called with human-readable status lines while a URL-typed sort (`destUrl`
 	 * always, `sourceUrl` when explicitly requested) lazily builds the URL
-	 * natural-sort TEMP table on a cold connection (issue #294) — see
+	 * natural-sort TEMP table on a cold connection — see
 	 * `ensureUrlSortTempTable`. Omit for silent (the default; e.g. when
 	 * sorting by `status`/`isExternal`/`textContent`, which never routes
 	 * through the TEMP table).
@@ -2357,9 +2355,8 @@ export interface ListExternalLinksOptions {
 	/**
 	 * Called with human-readable status lines while a `'url'`-typed sort
 	 * lazily builds the URL natural-sort TEMP table on a cold connection
-	 * (issue #294) — see `ensureUrlSortTempTable`. Omit for silent (the
-	 * default; e.g. when the read model already covers URL order and this
-	 * never runs).
+	 * — see `ensureUrlSortTempTable`. Omit for silent (the default; e.g. when the
+	 * read model already covers URL order and this never runs).
 	 */
 	onSortProgress?: (message: string) => void;
 }
@@ -2789,13 +2786,13 @@ export interface DuplicateBodyEntry {
 
 /**
  * One same-`body_hash` cluster, filtered and enriched for the "is this a
- * same-cluster trap" question (issue #208) — the curated counterpart of
+ * same-cluster trap" question — the curated counterpart of
  * {@link import('./find-duplicate-bodies.js').findDuplicateBodies}'s raw,
  * unfiltered group list. See
  * {@link import('./list-duplicate-body-clusters.js').listDuplicateBodyClusters}.
  */
 export interface DuplicateBodyClusterEntry {
-	/** The shared `body_hash`, as a 64-char hex string — reused as-is rather than defining a new hash (issue #208's proposal to define a separate "signature" was dropped; `body_hash` already is one). */
+	/** The shared `body_hash`, as a 64-char hex string — reused as-is, since a separate hash would be redundant. */
 	signature: string;
 	/** Total number of pages in this cluster. */
 	count: number;
@@ -2816,9 +2813,8 @@ export interface DuplicateBodyClusterEntry {
 	 * Top-N first-path-segment directories across the cluster's FULL member
 	 * set (not just `samplePages`) — see `computeDirectoryDistribution` for
 	 * why this is a frequency distribution rather than a single deepest
-	 * common prefix, and why a plain single `parentPath` (as issue #208
-	 * originally proposed) would collapse a multi-section trap to the site
-	 * root.
+	 * common prefix, and why a plain single `parentPath` would collapse a
+	 * multi-section trap to the site root.
 	 */
 	commonDirectories: DirectoryDistributionEntry[];
 }
@@ -2827,7 +2823,7 @@ export interface DuplicateBodyClusterEntry {
  * Options for {@link import('./list-duplicate-body-clusters.js').listDuplicateBodyClusters}.
  */
 export interface ListDuplicateBodyClustersOptions {
-	/** Minimum cluster size to include. Defaults to 10 (issue #208's proposed N). */
+	/** Minimum cluster size to include. Defaults to 10. */
 	minCount?: number;
 	/** Maximum number of clusters to return. Defaults to 50. */
 	limit?: number;
@@ -2858,7 +2854,7 @@ export interface MismatchEntry {
  * One duplicate-metadata group from `viewer_duplicate_groups`, with an
  * inline page-URL sample from `viewer_duplicate_group_pages` — the
  * `viewer_duplicate_groups`/`viewer_duplicate_group_pages` read-model
- * counterpart of {@link DuplicateEntry} (issue #115). Unlike `DuplicateEntry`
+ * counterpart of {@link DuplicateEntry}. Unlike `DuplicateEntry`
  * (whose `urls` is always the group's COMPLETE member list, capped only by
  * `findDuplicates`'s overall group `limit`), `pages` here is always a
  * bounded head sample — full pagination through every member page goes
@@ -3539,21 +3535,21 @@ export interface ErrorKindsResult {
 /**
  * Sub-progress snapshot reported while {@link buildViewerReadModel} runs
  * whichever phase most recently started (see the `onPhase` callback and
- * {@link ViewerReadModelBuildPhase}). Originally scoped to the `viewer_pages`
- * insert only (issue #112: 400k pages take minutes, a build must not look
- * hung) — issue #294 reused the same shape for every other phase with a
- * natural N/M count, and the unit therefore varies by phase: inserted rows
- * (`buildingPages`, `buildingDirectoryTree`, `buildingTechnologySummary`,
+ * {@link ViewerReadModelBuildPhase}). Every phase with a natural N/M count
+ * reports it (inserting 400k pages takes minutes, and a build must not look
+ * hung), so the unit varies by phase: inserted rows (`buildingPages`,
+ * `buildingDirectoryTree`, `buildingTechnologySummary`,
  * `buildingIsolatedComponents`, `buildingHeaderChecks`), backfilled pages
  * (the three backfill phases), completed computations (`computingSummary`,
  * always out of 3), keyset-cursor ids scanned up to / max id
  * (`loadingPageRows`, `loadingTechnologyRows`, `buildingAnchorFacts`,
  * `buildingGraph`, `buildingResources`, `buildingResourceGroups`,
  * `buildingImages`, `buildingDuplicateGroups`), completed scan passes (`buildingMismatches`,
- * always out of 6), and indexes created (`creatingIndexes`). The field names stayed put across that reuse to
- * avoid a breaking type change; treat them as "units done" / "units total"
- * for whichever phase is current, not literally `viewer_pages` rows unless
- * that's the phase in progress.
+ * always out of 6), and indexes created (`creatingIndexes`). The field
+ * names are those of the `viewer_pages` insert, kept to avoid a breaking
+ * type change; treat them as "units done" / "units total" for whichever
+ * phase is current, not literally `viewer_pages` rows unless that's the
+ * phase in progress.
  */
 export interface ViewerReadModelBuildProgress {
 	/** Units completed so far for the current phase, including this update. */
@@ -3564,17 +3560,16 @@ export interface ViewerReadModelBuildProgress {
 
 /**
  * A named step within {@link buildViewerReadModel}'s single build pass, in
- * the order they run (issue #294) — without `onPhase`, a multi-minute
- * stretch in any step is indistinguishable from a hang. Almost every phase
- * also reports sub-progress via `onProgress` (see
- * {@link ViewerReadModelBuildProgress} for the per-phase unit); the
- * exceptions are `committing`/`checkpointing` (a single transaction
- * COMMIT and a single `wal_checkpoint` PRAGMA — one synchronous statement
- * each, no countable unit, but long enough on a large archive to need their
- * own labels; the libsql binding does not expose SQLite's progress-handler
- * hook, so intra-statement progress is not implementable). `loadingPageRows`
- * additionally begins with a short numberless stretch (table drop/create,
- * the `viewer_url_refs` INSERT, and — on a `fromList` archive only —
+ * the order they run — without `onPhase`, a multi-minute stretch in any step is
+ * indistinguishable from a hang. Almost every phase also reports sub-progress via
+ * `onProgress` (see {@link ViewerReadModelBuildProgress} for the per-phase unit);
+ * the exceptions are `committing`/`checkpointing` (a single transaction COMMIT
+ * and a single `wal_checkpoint` PRAGMA — one synchronous statement each, no
+ * countable unit, but long enough on a large archive to need their own labels;
+ * the libsql binding does not expose SQLite's progress-handler hook, so
+ * intra-statement progress is not implementable). `loadingPageRows` additionally
+ * begins with a short numberless stretch (table drop/create, the
+ * `viewer_url_refs` INSERT, and — on a `fromList` archive only —
  * `computeFromListAllowedPageIds`'s chunked root lookups; all single
  * statements or `roots.length`-proportional, the same order of magnitude)
  * before its id-scan numbers start.

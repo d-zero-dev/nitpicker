@@ -72,7 +72,7 @@ const READ_CHUNK_SIZE = 2000;
  *   be positive.
  * @param onProgress - Called once per range scanned (including empty ones),
  *   with the id scanned up to so far and the max `content_items.id`
- *   (issue #294: on a large archive this whole generator can run for
+ *   (on a large archive this whole generator can run for
  *   minutes with no other signal it hasn't hung). Omit for no reporting
  *   (the default; e.g. tests).
  * @yields {AnchorFactInsertRow[]} One `source.id` range's rows, one per

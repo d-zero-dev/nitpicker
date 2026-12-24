@@ -31,11 +31,10 @@ function resolveLiveMismatchType(
 
 /**
  * Dispatches to `listViewerMismatches` (the `viewer_mismatches` read-model
- * fast path, issue #115) whenever the read model is current. No filter or
- * sort forces the live fallback: `urlPattern` is a plain LIKE
- * against the inlined `url_sort_key` (identical semantics to the live
- * path's `ur.url LIKE` — neither side resolves redirect/alias equivalents,
- * see `ListViewerMismatchesOptions.urlPattern`), and every `sortBy` value
+ * fast path) whenever the read model is current. No filter or sort forces the live
+ * fallback: `urlPattern` is a plain LIKE against the inlined `url_sort_key` (identical
+ * semantics to the live path's `ur.url LIKE` — neither side resolves redirect/alias
+ * equivalents, see `ListViewerMismatchesOptions.urlPattern`), and every `sortBy` value
  * (`'url'` natural sort via `natural_url_rank`, `'actual'`/`'expected'`
  * directly, unset = BINARY `url_sort_key`) maps onto a read-model column —
  * see `MismatchesEffectiveSortBy` for why the unset-vs-`'url'` split is kept

@@ -37,7 +37,7 @@ const READ_CHUNK_SIZE = 20_000;
  * @param chunkSize - Maximum `resource_items` rows read per chunk. Must be
  *   positive.
  * @param onProgress - Called after each keyset chunk with the
- *   `resource_items.id` scanned up to so far and the max id (issue #294: on
+ *   `resource_items.id` scanned up to so far and the max id (on
  *   a large archive this scan runs for minutes with no other signal it
  *   hasn't hung). Omit for no reporting (the default; e.g. tests).
  * @yields {ResourceInsertRows} One chunk's insert rows for `viewer_resources`

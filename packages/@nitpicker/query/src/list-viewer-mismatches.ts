@@ -123,7 +123,7 @@ function toMismatchEntry(row: MismatchWindowRow): MismatchEntry {
 /**
  * Lists metadata mismatches from `viewer_mismatches` — the read-model-backed,
  * cursor-paginated counterpart of `findMismatches` that powers
- * `/api/mismatches`'s fast path (issue #115).
+ * `/api/mismatches`'s fast path.
  *
  * Filter/sort resolution runs entirely against the narrow, indexed
  * `viewer_mismatches` table. The initial read (no `cursor`), the forward

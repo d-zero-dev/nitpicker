@@ -185,7 +185,7 @@ describe('findMismatches', () => {
 		expect(ensureUrlSortTempTable).toHaveBeenCalledTimes(2);
 	});
 
-	it('forwards onSortProgress to ensureUrlSortTempTable (issue #294)', async () => {
+	it('forwards onSortProgress to ensureUrlSortTempTable', async () => {
 		vi.mocked(ensureUrlSortTempTable).mockClear();
 		const onSortProgress = vi.fn();
 

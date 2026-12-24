@@ -9,7 +9,7 @@ import type { ErrorKindsResult } from '../types.js';
  * exactly once, inside `getErrorKinds`, so the read-model build and the
  * live path can never disagree on how a message classifies (see
  * `create-viewer-read-model-tables.ts`'s "don't duplicate classification
- * logic" note for issue #118).
+ * logic" note).
  * @param result - The unfiltered result of `getErrorKinds(accessor)`.
  * @returns Insert-ready rows for `viewer_error_kind_entries`, plus the
  *   single `viewer_error_kind_meta` row.

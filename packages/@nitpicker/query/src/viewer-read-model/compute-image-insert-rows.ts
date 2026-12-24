@@ -10,7 +10,7 @@ const READ_CHUNK_SIZE = 20_000;
 const MISSING_PAGE_RANK_SENTINEL = Number.MAX_SAFE_INTEGER;
 
 /**
- * Computes insert rows for `viewer_images` (issue #113).
+ * Computes insert rows for `viewer_images`.
  *
  * Reads the 0.13 `image_items` table (the legacy `images` table's
  * replacement) and resolves `alt_text_id` through `text_refs`. Every
@@ -32,10 +32,10 @@ const MISSING_PAGE_RANK_SENTINEL = Number.MAX_SAFE_INTEGER;
  * @param chunkSize - Maximum `image_items` rows read per chunk. Must be
  *   positive.
  * @param onProgress - Called after each keyset chunk with the
- *   `image_items.id` scanned up to so far and the max id (issue #294:
- *   `image_items` is the largest write-model table, so this scan runs for
- *   minutes on a large archive with no other signal it hasn't hung). Omit
- *   for no reporting (the default; e.g. tests).
+ *   `image_items.id` scanned up to so far and the max id (`image_items` is
+ *   the largest write-model table, so this scan runs for minutes on a large
+ *   archive with no other signal it hasn't hung). Omit for no reporting (the
+ *   default; e.g. tests).
  * @yields {ImageInsertRow[]} One chunk's insert rows for `viewer_images`.
  * @throws {RangeError} If `chunkSize` is not positive.
  * @example

@@ -98,7 +98,7 @@ async function readInboundLinksWindow(
  * Lists which pages link to a target page — the read-model-backed,
  * cursor-paginated counterpart to `getPageDetail.outboundLinks`'s reverse
  * direction, split out of `getPageDetail` itself because a page's referrer
- * count can reach the hundreds of thousands on a large site (issue #235).
+ * count can reach the hundreds of thousands on a large site.
  *
  * Reads exclusively from `viewer_anchor_facts` (see `requireViewerReadModel`)
  * — there is no live fallback, unlike most `viewer_*`-backed queries:

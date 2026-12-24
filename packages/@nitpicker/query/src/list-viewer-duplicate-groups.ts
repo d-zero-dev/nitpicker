@@ -227,7 +227,7 @@ async function buildResult(
 /**
  * Lists duplicate-metadata groups from `viewer_duplicate_groups` — the
  * read-model-backed, cursor-paginated counterpart of `findDuplicates` that
- * powers `/api/duplicates`'s fast path (issue #115).
+ * powers `/api/duplicates`'s fast path.
  *
  * Groups are always most-duplicated-first (`count` descending, via the
  * `count_desc_key` keyset column). Each group's `pages` field is an inline

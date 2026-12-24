@@ -918,7 +918,7 @@ describe('computeAnchorFactRows — chunking', () => {
 		).rejects.toThrow(RangeError);
 	});
 
-	it('reports progress for every id range scanned, including empty ranges, ending at maxId (issue #294)', async () => {
+	it('reports progress for every id range scanned, including empty ranges, ending at maxId', async () => {
 		const knex = archive.getKnex();
 		const calls: { scannedUpToId: number; maxId: number }[] = [];
 		await knex.transaction(async (trx) => {

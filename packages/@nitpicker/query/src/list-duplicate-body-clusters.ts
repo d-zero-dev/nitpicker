@@ -13,7 +13,7 @@ const DEFAULT_SAMPLE_PAGES_LIMIT = 20;
 
 /**
  * Lists same-`body_hash` clusters filtered and ranked for the "is this a
- * same-cluster trap" question (issue #208), on top of
+ * same-cluster trap" question, on top of
  * {@link import('./find-duplicate-bodies.js').findDuplicateBodies}'s raw
  * grouping.
  *
@@ -22,9 +22,8 @@ const DEFAULT_SAMPLE_PAGES_LIMIT = 20;
  * consumers expecting every member URL back, so adding a `minCount` filter,
  * a title-uniformity requirement, and a trap-oriented sort there would be a
  * breaking change for them. This function reuses `body_hash` as-is for its
- * `signature` (issue #208 originally proposed defining a new hash for this —
- * unnecessary, since `body_hash` already is one) and needs no additional
- * JOIN beyond what `findDuplicateBodies` already uses: `title_text_id` and
+ * `signature` (a new hash would be redundant, since `body_hash` already is one) and needs
+ * no additional JOIN beyond what `findDuplicateBodies` already uses: `title_text_id` and
  * `og_url_id` are both already columns on `page_meta`.
  *
  * **Two-stage query, not one**: a single `GROUP_CONCAT` (as

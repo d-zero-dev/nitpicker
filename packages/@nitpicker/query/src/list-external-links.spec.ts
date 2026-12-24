@@ -573,7 +573,7 @@ describe('listExternalLinks — 未知の sortBy 値への耐性', () => {
 	});
 });
 
-describe('listExternalLinks: onSortProgress (issue #294)', () => {
+describe('listExternalLinks: onSortProgress', () => {
 	let archive: InstanceType<typeof Archive>;
 	const dir = path.resolve(__dirname, '__test_fixtures_list_external_links_progress__');
 	const archiveFilePath = path.resolve(

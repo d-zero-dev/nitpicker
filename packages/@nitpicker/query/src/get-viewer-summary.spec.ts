@@ -370,7 +370,7 @@ describe('getViewerSummary', () => {
 		});
 	});
 
-	describe('with non-empty exclude settings (issue #261)', () => {
+	describe('with non-empty exclude settings', () => {
 		const workingDir = path.resolve(
 			__dirname,
 			'__test_fixtures_get_viewer_summary_excludes__',

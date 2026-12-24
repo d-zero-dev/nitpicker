@@ -116,12 +116,11 @@ export interface ArchiveManagerOptions {
 	onWarn?: ArchiveManagerWarn;
 	/**
 	 * Called during a cold `open()`'s untar step with bytes read so far and
-	 * the archive's total size (issue #294) — a large archive's first open
-	 * (or an open with `NITPICKER_DISABLE_TAR_CACHE=1`) can take tens of
-	 * seconds with no other signal it isn't hung. Never called on a cache
-	 * hit or a concurrent `open()` for a path another caller is already
-	 * opening — see `extractArchiveToCache`'s docs for the underlying
-	 * cache-hit/miss and dedup contract this inherits.
+	 * the archive's total size — a large archive's first open (or an open with
+	 * `NITPICKER_DISABLE_TAR_CACHE=1`) can take tens of seconds with no other
+	 * signal it isn't hung. Never called on a cache hit or a concurrent `open()`
+	 * for a path another caller is already opening — see `extractArchiveToCache`'s
+	 * docs for the underlying cache-hit/miss and dedup contract this inherits.
 	 */
 	onExtractProgress?: (readBytes: number, totalBytes: number) => void;
 }
@@ -455,11 +454,10 @@ export class ArchiveManager {
 			const accessor = await Archive.openCached(realPath, this.#onExtractProgress);
 			// A read-only open never builds or writes anything — an on-open
 			// opportunistic read-model build would mutate an archive the
-			// viewer must treat as read-only (issue #177). Archives with a
-			// missing or stale read model simply stay on the legacy query
-			// path — `isViewerReadModelCurrent` is checked independently by
-			// each endpoint's fast-path dispatcher, not here. The only build
-			// paths are the crawl-completion hook and the explicit
+			// viewer must treat as read-only. Archives with a missing or stale read
+			// model simply stay on the legacy query path — `isViewerReadModelCurrent`
+			// is checked independently by each endpoint's fast-path dispatcher, not
+			// here. The only build paths are the crawl-completion hook and the explicit
 			// `nitpicker viewer-build` command.
 			return {
 				accessor,

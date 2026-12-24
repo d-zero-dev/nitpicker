@@ -150,7 +150,7 @@ describe('getMismatchesFastPath', () => {
 		);
 	});
 
-	it('forwards onSortProgress to the live findMismatches call (issue #294)', async () => {
+	it('forwards onSortProgress to the live findMismatches call', async () => {
 		vi.mocked(isViewerReadModelCurrent).mockResolvedValue(false);
 		vi.mocked(findMismatches).mockResolvedValue({
 			items: [],

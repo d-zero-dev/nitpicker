@@ -175,7 +175,7 @@ describe('getPageDetail', () => {
 		expect(result).toBeNull();
 	});
 
-	it('captured console logs are returned in ts order (issue #228)', async () => {
+	it('captured console logs are returned in ts order', async () => {
 		const result = await getPageDetail(archive, 'https://example.com/about');
 		expect(result!.consoleLogs.map((e) => ({ type: e.type, text: e.text }))).toEqual([
 			{ type: 'error', text: 'boom' },

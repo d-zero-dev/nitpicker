@@ -243,9 +243,9 @@ function buildReferrerNote(
  * @param trx - An open Knex transaction (a plain `Knex` instance also works, e.g. in tests).
  * @param chunkSize - Maximum `resource_items` rows read per chunk. Must be positive.
  * @param onProgress - Called after each keyset chunk with the
- *   `resource_items.id` scanned up to so far and the max id (issue #294: on
- *   a large archive this scan runs for a while with no other signal it
- *   hasn't hung). Omit for no reporting (the default; e.g. tests).
+ *   `resource_items.id` scanned up to so far and the max id (on a large archive this
+ *   scan runs for a while with no other signal it hasn't hung). Omit for no
+ *   reporting (the default; e.g. tests).
  * @returns Insert rows for `viewer_resource_groups`, sorted by canonical URL
  *   in natural order (matching the report-time predecessor's output order).
  * @throws {RangeError} If `chunkSize` is not positive.

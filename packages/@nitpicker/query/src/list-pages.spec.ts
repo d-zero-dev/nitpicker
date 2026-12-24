@@ -1042,7 +1042,7 @@ describe('listPages: urlPattern matches a redirect-source URL too', () => {
 	});
 });
 
-describe('listPages: onSortProgress (issue #294)', () => {
+describe('listPages: onSortProgress', () => {
 	const dir = path.resolve(__dirname, '__test_fixtures_list_pages_sort_progress__');
 	const archiveFilePath = path.resolve(dir, 'sort-progress-test.nitpicker');
 	let archive: InstanceType<typeof Archive>;

@@ -475,9 +475,9 @@ describe('ArchiveManager stub mode', () => {
 		// Read-only migration guard regression: the writer-side
 		// schema migration is gated on `accessor.readOnly === false`, so
 		// as long as Archive.connect reliably sets the flag, the DB-layer
-		// migration is skipped against the user's tmpDir. (Since #75 HTML
-		// reads are pure SELECTs and no longer touch the filesystem, so
-		// they need no equivalent guard.)
+		// migration is skipped against the user's tmpDir. (HTML reads are pure
+		// SELECTs that do not touch the filesystem, so they need no equivalent
+		// guard.)
 		const manager = new ArchiveManager();
 		const { accessor } = await manager.open(stubTmpDir);
 		expect(accessor.readOnly).toBe(true);

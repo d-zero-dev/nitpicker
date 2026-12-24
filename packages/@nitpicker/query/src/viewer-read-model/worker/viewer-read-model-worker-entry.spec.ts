@@ -165,7 +165,7 @@ describe('viewer-read-model-worker-entry', () => {
 		});
 	});
 
-	it('posts an AggregateError message when both the build AND the close fail (issue #294 code review)', async () => {
+	it('posts an AggregateError message when both the build AND the close fail', async () => {
 		// Regression test: a plain `finally { await accessor.close() }` would
 		// let the close failure mask the original build failure. Both must
 		// surface, not just whichever one happened to be caught last.

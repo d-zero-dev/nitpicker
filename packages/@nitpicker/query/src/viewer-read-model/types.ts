@@ -221,7 +221,7 @@ export interface ExternalLinkInsertRow {
 	 * the count of {@link AnchorFactInsertRow} rows sharing this
 	 * `dest_page_id`, since those rows are already deduplicated one-per-
 	 * `(source_page_id, dest_page_id)` pair. Must stay in the same counting
-	 * grain as `listInboundLinks`'s `total` (see that function's docs, #235)
+	 * grain as `listInboundLinks`'s `total` (see that function's docs)
 	 * — multiple anchors from the same page count once.
 	 */
 	referrer_count: number;
@@ -532,8 +532,8 @@ export interface TechnologyDirectoryStatsInsertRow {
 }
 
 /**
- * One row to insert into `viewer_images` (issue #113) — one row per
- * `images` row, produced by `computeImageInsertRows`. Deliberately excludes
+ * One row to insert into `viewer_images` — one row per `images` row, produced by
+ * `computeImageInsertRows`. Deliberately excludes
  * `src`/`currentSrc`/`alt`/`sourceCode`: those large text columns are never
  * duplicated onto the read model, and are resolved by joining back to
  * `images`/`pages` only after the id set is limit-bounded (see
