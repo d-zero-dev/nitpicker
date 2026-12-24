@@ -62,7 +62,7 @@ mod tests {
 	#[test]
 	fn hashes_an_astral_character_at_both_of_its_utf16_indices() {
 		// The TypeScript `fnv1a32` the stored samples were seeded with (a loop
-		// over `codePointAt(i)`, removed in #426) gave these.
+		// over `codePointAt(i)`) gave these.
 		assert_eq!(fnv1a32("path:\u{1F600}"), 793_062_020);
 		assert_eq!(fnv1a32("path:\u{1F600}x"), 1_709_353_652);
 	}
