@@ -9,7 +9,6 @@ import type { CrawlerError } from '@nitpicker/archive/utils/types/types';
 import path from 'node:path';
 
 import { Lanes, TaskList, TaskListStepError } from '@d-zero/dealer';
-import { readList } from '@d-zero/readtext/list';
 import { redactRequestHeaders } from '@nitpicker/archive/utils/object/redact-request-headers';
 import {
 	APPEND_SETUP_PHASES,
@@ -38,12 +37,13 @@ import { formatInvalidRecrawlUrlWarning } from '../crawl/format-invalid-recrawl-
 import { formatInventorySkipSummary } from '../crawl/format-inventory-skip-summary.js';
 import { formatMissingRequestHeaderWarning } from '../crawl/format-missing-request-header-warning.js';
 import { formatRecrawlSkipSummary } from '../crawl/format-recrawl-skip-summary.js';
-import { isValidUrl } from '../crawl/is-valid-url.js';
 import { mapFlagsToCrawlConfig } from '../crawl/map-flags-to-crawl-config.js';
 import { maskHeaderFlags } from '../crawl/mask-header-flags.js';
 import { parseCrawlConsoleCommand } from '../crawl/parse-crawl-console-command.js';
+import { resolvePageList } from '../crawl/resolve-page-list.js';
 import { resolveRequestHeaders } from '../crawl/resolve-request-headers.js';
 import { runPostCrawlTaskList } from '../crawl/run-post-crawl-task-list.js';
+import { validateUrls } from '../crawl/validate-urls.js';
 import { ExitCode } from '../exit-code.js';
 import { formatCliError } from '../format-cli-error.js';
 import { readUrlListFile } from '../read-url-list-file.js';
@@ -930,21 +930,6 @@ async function retryFailedCrawl(archivePath: string, flags: CrawlFlags) {
 }
 
 /**
- * Validates that all URLs in the list are parseable by the URL constructor.
- * @param urls - Array of URL strings to validate
- * @throws {Error} If any URL is invalid
- */
-function validateUrls(urls: readonly string[]) {
-	for (const url of urls) {
-		if (!isValidUrl(url)) {
-			throw new Error(
-				`Invalid URL: "${url}". Please provide a valid URL (e.g., https://example.com)`,
-			);
-		}
-	}
-}
-
-/**
  * Main entry point for the `crawl` CLI command.
  *
  * Dispatches to one of the following modes based on the flags
@@ -1230,21 +1215,13 @@ export async function crawl(args: string[], rawFlags: RawCrawlFlags) {
 			return;
 		}
 
-		if (flags.listFile) {
-			const list = await readList(path.resolve(process.cwd(), flags.listFile));
-			if (list.length === 0) {
-				throw new Error(`No URLs found in list file: ${flags.listFile}`);
-			}
-			validateUrls(list);
-			flags.list = list;
-			await startCrawl(list, flags);
-			return;
-		}
-
-		if (hasListFlag) {
-			const pageList = [...flags.list, ...args];
-			validateUrls(pageList);
-			await startCrawl(pageList, flags);
+		const pageList = await resolvePageList({
+			args,
+			list: flags.list,
+			listFile: flags.listFile,
+		});
+		if (pageList) {
+			await startCrawl(pageList, { ...flags, list: pageList });
 			return;
 		}
 

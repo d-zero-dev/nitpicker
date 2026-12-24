@@ -8,6 +8,7 @@ import {
 } from '@nitpicker/crawler';
 
 import { assertTemplateMemoryBudget } from '../crawl/assert-template-memory-budget.js';
+import { resolvePageList } from '../crawl/resolve-page-list.js';
 import { resolveRequestHeaders } from '../crawl/resolve-request-headers.js';
 import { ExitCode } from '../exit-code.js';
 import { formatCliError } from '../format-cli-error.js';
@@ -28,19 +29,27 @@ type PipelineFlags = InferFlags<typeof commandDef.flags>;
  *
  * When the crawl step encounters only external link errors and `--strict`
  * is not set, the pipeline exits with code 2 (warning).
- * @param args - Positional arguments; first argument is the root URL to crawl.
+ * @param args - Positional arguments; the first argument is the root URL to crawl.
+ *   It can be omitted with `--list` / `--list-file`, which name the pages to
+ *   crawl instead (see `resolvePageList` for how they combine with the
+ *   positional URLs).
  * @param flags - Parsed CLI flags from the `pipeline` command.
  * @returns Resolves when all pipeline steps complete.
  */
 export async function pipeline(args: string[], flags: PipelineFlags) {
-	const siteUrl = args[0];
+	const usesPageList = !!flags.listFile || !!flags.list?.length;
 
-	if (!siteUrl) {
+	if (!args[0] && !usesPageList) {
 		// oxlint-disable-next-line no-console
 		console.error('Error: No URL specified.');
 		// oxlint-disable-next-line no-console
 		console.error('Usage: npx @nitpicker/cli pipeline <URL> [options]');
 		process.exit(ExitCode.Fatal);
+	}
+
+	if (flags.single && usesPageList) {
+		// oxlint-disable-next-line no-console
+		console.warn('Warning: --single is ignored when --list or --list-file is specified.');
 	}
 
 	const silent = !!flags.silent;
@@ -66,7 +75,13 @@ export async function pipeline(args: string[], flags: PipelineFlags) {
 		await assertChromeIsInstalled();
 		assertPuppeteerSharedWithBeholder();
 
-		archivePath = await startCrawl([siteUrl], {
+		const pageList = await resolvePageList({
+			args,
+			list: flags.list,
+			listFile: flags.listFile,
+		});
+
+		archivePath = await startCrawl(pageList ?? args.slice(0, 1), {
 			interval: flags.interval,
 			image: flags.image,
 			fetchExternal: flags.fetchExternal,
@@ -81,7 +96,7 @@ export async function pipeline(args: string[], flags: PipelineFlags) {
 			maxExcludedDepth: flags.maxExcludedDepth,
 			retry: flags.retry,
 			maxAutoRetry: flags.maxAutoRetry,
-			list: flags.list,
+			list: pageList ?? flags.list,
 			listFile: flags.listFile,
 			userAgent: flags.userAgent,
 			requestHeaders,

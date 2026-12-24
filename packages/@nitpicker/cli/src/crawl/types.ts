@@ -101,6 +101,18 @@ export interface RequestHeaderFlags {
 }
 
 /**
+ * The CLI arguments that `resolvePageList` builds a page list from.
+ */
+export interface PageListFlags {
+	/** The positional URLs. */
+	readonly args: readonly string[];
+	/** Repeated `--list <URL>`. */
+	readonly list?: readonly string[];
+	/** `--list-file <path>`. */
+	readonly listFile?: string;
+}
+
+/**
  * CLI crawl flag names that need to be mapped to CrawlConfig properties.
  *
  * CLI flags use singular names (e.g., `exclude`) for better UX,

@@ -6,6 +6,7 @@
 
 ```sh
 npx @nitpicker/cli pipeline <URL> [options]
+npx @nitpicker/cli pipeline --list-file <urls.txt> [options]
 ```
 
 例：
@@ -13,7 +14,10 @@ npx @nitpicker/cli pipeline <URL> [options]
 ```sh
 npx @nitpicker/cli pipeline https://example.com
 npx @nitpicker/cli pipeline https://example.com --sheet <Google Sheets URL> --all
+npx @nitpicker/cli pipeline --list-file ./urls.txt --sheet <Google Sheets URL> --all
 ```
+
+`--list`か`--list-file`を指定したときは、リストのURLだけを取得します。このときは、`<URL>`を省略できます。
 
 `report`を実行するのは、`--sheet`を指定したときだけです。指定しないと、`crawl`だけを実行します。
 
