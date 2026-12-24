@@ -22,8 +22,8 @@ import { createSheets } from './sheets/create-sheets.js';
 
 /**
  * Every generatable sheet name, in **priority order** — the order
- * `createSheetList` is built in below, which `create-sheets.ts`'s Phase 2
- * treats as the cell-budget allocation priority (see that file's docs).
+ * `createSheetList` is built in below, which `create-sheets.ts`'s "Insert rows"
+ * steps treat as the cell-budget allocation priority (see that file's docs).
  * User-visible, more universally useful sheets first; the two relational
  * tables last since their row counts (one row per edge, not per page) are
  * the most likely to explode past the Google Sheets 10M-cell limit.
@@ -124,10 +124,9 @@ export interface ReportParams {
 	readonly sheets?: readonly SheetName[];
 	/**
 	 * Called during the archive-open untar step with bytes read so far and
-	 * the archive's total size (issue #294: a large archive's extraction can
-	 * take tens of seconds with no other signal it isn't hung). This
-	 * package stays UI-agnostic — the caller (the CLI's `report` command)
-	 * owns turning this into a display.
+	 * the archive's total size (a large archive's extraction can take tens of
+	 * seconds with no other signal it isn't hung). This package stays UI-agnostic —
+	 * the caller (the CLI's `report` command) owns turning this into a display.
 	 */
 	readonly onExtractProgress?: (readBytes: number, totalBytes: number) => void;
 }
@@ -274,8 +273,8 @@ export async function report(params: ReportParams) {
 	log('Chosen sheets: %O', selectedSheetNames);
 
 	// Priority order is the fixed SHEET_PRIORITY_ORDER, not the user's
-	// selection-click order — createSheets's Phase 2 treats array order as
-	// the cell-budget allocation priority (see that file's docs).
+	// selection-click order — the "Insert rows" steps of createSheets treat array
+	// order as the cell-budget allocation priority (see that file's docs).
 	const createSheetList: CreateSheet[] = [];
 	for (const name of SHEET_PRIORITY_ORDER) {
 		if (!selectedSheetNames.includes(name)) {

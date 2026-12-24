@@ -176,17 +176,17 @@ export async function createSheets(params: CreateSheetsParams) {
 	};
 
 	// Carries the remaining cell budget (in cells) between steps, threaded
-	// through the whole pipeline as a `number` — Phase 1's "Create sheet"
-	// steps and Phase 3's "Format" steps don't care about it and pass it
-	// through unchanged; only "Estimate cell budget" and Phase 2's "Insert rows"
-	// steps actually read/update it. A single consistent carried type avoids
-	// the `StepFn<T, R>` mismatches a per-phase type change would cause when
-	// reassigning back into one `let pipeline` across the loop below (see
-	// `cli`'s CLAUDE.md note on annotating `TaskList` step types explicitly).
+	// through the whole pipeline as a `number` — the "Create sheet" and "Format
+	// sheet" steps don't care about it and pass it through unchanged; only the
+	// "Estimate cell budget" and "Insert rows" steps actually read/update it. A
+	// single consistent carried type avoids the `StepFn<T, R>` mismatches a
+	// per-step type change would cause when reassigning back into one
+	// `let pipeline` across the loop below (see `cli`'s CLAUDE.md note on
+	// annotating `TaskList` step types explicitly).
 	let pipeline: TaskListPipeline<number> = TaskList.from(0);
 
-	// Phase 1: create every selected sheet and set its headers, unconditionally
-	// — regardless of whether the cell budget will later let it send any rows.
+	// Create every selected sheet and set its headers, unconditionally — regardless
+	// of whether the cell budget will later let it send any rows.
 	for (const setting of settings) {
 		pipeline = pipeline.pipe(
 			`Create sheet: ${setting.name}`,
@@ -234,8 +234,8 @@ export async function createSheets(params: CreateSheetsParams) {
 						`document limit. The following sheet(s) will be truncated:\n${summary}\n`,
 				);
 			}
-			// Header-row cost for every selected sheet is already spent in
-			// Phase 1, unconditionally — subtracted up front, mirroring
+			// Header-row cost for every selected sheet is already spent by the "Create
+			// sheet" steps, unconditionally — subtracted up front, mirroring
 			// estimate-cell-budget.ts's own up-front header deduction.
 			const headerCost = allocations.reduce((sum, a) => sum + a.columns, 0);
 			const remainingCells = Math.max(0, CELL_BUDGET_LIMIT - headerCost);
@@ -244,13 +244,13 @@ export async function createSheets(params: CreateSheetsParams) {
 		},
 	);
 
-	// Phase 2: run every sheet's `run()` in priority order (array order),
-	// sequentially — each sheet's actual sent-row count decrements the
-	// shared remaining-cell budget (carried as this step's input/output)
-	// before the next sheet starts, so an earlier sheet sending fewer rows
-	// than its allocation lets the remainder roll over to the next sheet.
+	// Run every sheet's `run()` in priority order (array order), sequentially
+	// — each sheet's actual sent-row count decrements the shared
+	// remaining-cell budget (carried as this step's input/output) before the
+	// next sheet starts, so an earlier sheet sending fewer rows than its
+	// allocation lets the remainder roll over to the next sheet.
 	//
-	// Every actual Sheets API access in this phase is one thing, repeated
+	// Every actual Sheets API access in these steps is one thing, repeated
 	// per 2500-row chunk: grow the grid, then `updateCells` it
 	// (`@d-zero/google-sheets`'s `Sheet#addRowData`, reached both by
 	// `appendRow()`'s own auto-flush and by the explicit `flush()` call
@@ -301,8 +301,8 @@ export async function createSheets(params: CreateSheetsParams) {
 				});
 
 				// Truncation is decided live, against this sheet's own maxRows as
-				// actually computed above — not against Phase 1.5's advisory
-				// `truncated` flag, which can go stale: an earlier sheet sending
+				// actually computed above — not against the advisory `truncated` flag of
+				// "Estimate cell budget", which can go stale: an earlier sheet sending
 				// more or fewer rows than *its own* estimate predicted shifts how
 				// much budget later sheets really get, so a sheet the advisory
 				// pass scored as "not truncated" can still be cut short for real.
@@ -343,7 +343,7 @@ export async function createSheets(params: CreateSheetsParams) {
 		);
 	}
 
-	// Phase 3: formatting.
+	// Format the sheets that implement `updateSheet`.
 	for (const setting of updateSheetSettings) {
 		pipeline = pipeline.pipe(
 			`Format sheet: ${setting.name}`,

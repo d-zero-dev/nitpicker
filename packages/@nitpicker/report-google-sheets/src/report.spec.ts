@@ -136,7 +136,7 @@ describe('report', () => {
 		expect(promptSpy).toHaveBeenCalledTimes(1);
 	});
 
-	it('forwards onExtractProgress to openReportArchive (issue #294)', async () => {
+	it('forwards onExtractProgress to openReportArchive', async () => {
 		vi.spyOn(enquirer, 'prompt').mockResolvedValue({ sheetName: ['Page List'] });
 		const { openReportArchive } = await import('./open-report-archive.js');
 		const onExtractProgress = vi.fn();
