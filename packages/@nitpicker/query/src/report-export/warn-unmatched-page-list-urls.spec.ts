@@ -32,6 +32,19 @@ describe('warnUnmatchedPageListUrls', () => {
 		expect(onWarn).toHaveBeenCalledWith(expect.stringContaining('query match-urls'));
 	});
 
+	it('does not give a redirect as a reason, because a redirect source has its own Page List row', async () => {
+		vi.mocked(findUnmatchedPageListUrls).mockResolvedValue([
+			'https://example.com/missing',
+		]);
+		const onWarn = vi.fn();
+
+		await warnUnmatchedPageListUrls(accessor, ['https://example.com/missing'], onWarn);
+
+		expect(onWarn).toHaveBeenCalledExactlyOnceWith(
+			"--urls: 1 of 1 URL(s) were not found in the report (not in the archive, not a crawl target, or outside the report's page set). Use `query match-urls` for details.",
+		);
+	});
+
 	it('does not warn when every URL matched', async () => {
 		vi.mocked(findUnmatchedPageListUrls).mockResolvedValue([]);
 		const onWarn = vi.fn();
