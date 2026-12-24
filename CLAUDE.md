@@ -59,6 +59,7 @@ npx @nitpicker/cli split <archive> <URL> [...] -o <out> # 指定スコープ配�
 
 ```sh
 yarn test                                          # ユニットテスト（Vitest）
+yarn clean:rust                                    # Rust のビルド成果物（target/）の削除（cargo clean）
 yarn test:rust                                     # Rust のユニットテスト（@nitpicker/core の crate、cargo test）
 yarn bench:smoke                                   # Rust 化の基準値ベンチを 2 ページ fixture で全ケース実行（値は検証しない。yarn build が必要、詳細は scripts/README.md）
 yarn vitest run --config vitest.e2e.config.ts      # E2E（maxWorkers: 1、test-server はOS割り当ての動的ポート）
@@ -67,7 +68,7 @@ yarn build                                         # 全パッケージビルド
 yarn lint                                          # oxlint（型情報あり。各パッケージの lib/*.d.ts を読むため yarn build 済みであること）+ viewer の web/ の型検査（lint:tsc-web。build の tsc は src/ だけ）+ oxfmt + stylelint + markuplint + textlint + rustfmt + clippy。スペルチェックは無い
 ```
 
-- **Rust ツールチェーン必須**: `@nitpicker/core`は Rust（napi-rs）のネイティブアドオンで、`yarn build`が`cargo build`を呼ぶ。バージョンはルートの`rust-toolchain.toml`で固定（rustup が自動取得）。セットアップは CONTRIBUTING.md。ローカルでは cargo も`yarn test:rust`/`yarn lint`経由で実行し、直接叩かない（CI の`rust-test`ジョブだけは`yarn install`を省くため`test:rust`と同じコマンドを直接実行しており、`test:rust`を変えたら`.github/workflows/ci.yml`も合わせる）
+- **Rust ツールチェーン必須**: `@nitpicker/core`は Rust（napi-rs）のネイティブアドオンで、`yarn build`が`cargo build`を呼ぶ。バージョンはルートの`rust-toolchain.toml`で固定（rustup が自動取得）。セットアップは CONTRIBUTING.md。ローカルでは cargo も`yarn test:rust`/`yarn lint`/`yarn clean:rust`経由で実行し、直接叩かない（CI の`rust-test`ジョブだけは`yarn install`を省くため`test:rust`と同じコマンドを直接実行しており、`test:rust`を変えたら`.github/workflows/checks.yml`も合わせる）
 - **ネイティブアドオンは prebuilt 配布のみ・フォールバックなし**: 対応は darwin-arm64 と linux-x64（glibc 2.28 以上）。ローカルビルドは`packages/@nitpicker/core/core.<platform>.node`（gitignore 済み）に置かれ、ローダーが優先的に読む
 
 - **1関数1ファイルにはユニットテスト必須**。バグ修正や仕様が明確な変更はテストファースト
