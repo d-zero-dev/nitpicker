@@ -160,7 +160,7 @@ yarn lint                                          # oxlint、viewerのweb/の�
 | Git             | `.claude/skills/git/SKILL.md`             | コミットの規約、コミットする前の内容の確認、破壊的変更の扱い                                                                                     |
 | PR              | `.claude/skills/pr/SKILL.md`              | PRの作成手順（baseブランチの変更の取り込み、本文の構成、CIの監視、マージの検知。pushはユーザーが実行する）                                       |
 | Merged          | `.claude/skills/merged/SKILL.md`          | マージ後の手順（外部の作者への完了コメント、Issueへの報告）                                                                                      |
-| Analyze issue   | `.claude/skills/analyze-issue/SKILL.md`   | Issueの種別、重大度、領域のラベルを判定する（Issueの分類が話題になると、自動で読み込まれる）                                                     |
+| Analyze issue   | `.claude/skills/analyze-issue/SKILL.md`   | Issueの種別、重大度、領域、系列のラベルを判定する（Issueの分類が話題になると、自動で読み込まれる）                                               |
 | Create issue    | `.claude/skills/create-issue/SKILL.md`    | 原因を調査してIssueを起票する（`impl`と`pr`で持ち越した問題も、このスキルで起票する）                                                            |
 | npm publish     | `.claude/skills/npm-publish/SKILL.md`     | リリースの手順（Release PRの確認とマージ、昇格の指示、公開の監視と確認、失敗したときの復旧）                                                     |
 | Major rotation  | `.claude/skills/major-rotation/SKILL.md`  | 系列の移行（次のメジャーバージョンの開始、正式版への移行、公開後の整理、旧系列の終了）                                                           |
