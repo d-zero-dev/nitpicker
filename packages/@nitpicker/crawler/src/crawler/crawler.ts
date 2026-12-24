@@ -154,7 +154,7 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	/**
 	 * Guards {@link #pendingReplayCapEvents}' drain so a second {@link start}
 	 * call on the same instance — the auto-retry continuation path
-	 * (`opts.isRetryContinuation`, issue #350) — does not re-emit the first
+	 * (`opts.isRetryContinuation`) — does not re-emit the first
 	 * call's already-drained events.
 	 */
 	#dedupeCapReplayDrained = false;
@@ -257,7 +257,7 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	/**
 	 * Protocol-agnostic keys of redirect destinations already rendered (and stored)
 	 * during this crawl. When many URLs redirect to one destination, only the first
-	 * renders it; the rest record the redirect edge and skip the browser (#73).
+	 * renders it; the rest record the redirect edge and skip the browser.
 	 * Keyed by {@link redirectDestKey}. Reset at the start of {@link #runDeal}.
 	 */
 	readonly #scrapedDestinations = new Set<string>();
@@ -428,7 +428,7 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	 *   for callers that don't need cross-session accuracy in the progress display.
 	 * @param metadataOnlyUrls - The subset of `pending` fated for a
 	 *   metadata-only scrape — see `LinkList#resume`'s `metadataOnlyUrls`
-	 *   doc (#369).
+	 *   doc.
 	 */
 	resume(
 		pending: string[],
@@ -467,7 +467,7 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	 * @param opts - Optional overrides.
 	 * @param opts.recursive - When `false`, disables recursive discovery and forces list-mode.
 	 *   Defaults to the constructor option's `recursive` value.
-	 * @param opts.isRetryContinuation - Forwarded to `#runDeal` (issue #350):
+	 * @param opts.isRetryContinuation - Forwarded to `#runDeal`:
 	 *   when `true`, this is `CrawlerOrchestrator`'s auto-retry loop
 	 *   re-invoking `start()` on the same `Crawler` instance after a prior
 	 *   pass ended with pages still pending, not an unrelated fresh
@@ -647,8 +647,8 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	}
 
 	/**
-	 * Emits captured console messages / page errors for a scrape (issue
-	 * #228), skipping the emit entirely when `entries` is empty.
+	 * Emits captured console messages / page errors for a scrape, skipping the
+	 * emit entirely when `entries` is empty.
 	 *
 	 * The empty-skip is deliberate, not an optimization: `replaceConsoleLogs`
 	 * replaces a page's rows wholesale (Scoped-Replace, like
@@ -1178,15 +1178,14 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 	 *   sessions, used to seed the per-session HTML-pages counter so the display
 	 *   remains accurate across resumes
 	 * @param isRetryContinuation - `true` when `CrawlerOrchestrator`'s
-	 *   auto-retry loop (issue #350) is re-invoking `start()` on this same
-	 *   `Crawler` instance after a prior pass ended with pages still
-	 *   pending, rather than an unrelated fresh session (a plain resume,
-	 *   append, etc.). Skips the four per-session resets below: retrying is
-	 *   specifically trying to avoid re-paying network-outage/host-burn
-	 *   detection cost against the same underlying network condition, so
-	 *   discarding what the prior attempt already learned would defeat the
-	 *   point. Defaults to `false` — every other caller of `start()` keeps
-	 *   the pre-#350 "always reset" behaviour.
+	 *   auto-retry loop is re-invoking `start()` on this same `Crawler` instance
+	 *   after a prior pass ended with pages still pending, rather than an unrelated
+	 *   fresh session (a plain resume, append, etc.). Skips the four per-session
+	 *   resets below: retrying is specifically trying to avoid re-paying
+	 *   network-outage/host-burn detection cost against the same underlying network
+	 *   condition, so discarding what the prior attempt already learned would defeat
+	 *   the point. Defaults to `false` — every other caller of `start()` resets them
+	 *   all.
 	 */
 
 	async #runDeal(
@@ -1380,7 +1379,7 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 								markBrowserScrape,
 							);
 
-							// Redirect convergence (#73): the destination was already
+							// Redirect convergence: the destination was already
 							// rendered during this crawl, so only the redirect edge is
 							// recorded and the browser was never launched. Mark the URL
 							// done and emit `redirect` (routed to `Archive.setRedirect`,
@@ -1471,10 +1470,9 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 									);
 								}
 								// The redirect-edge call path may INSERT a brand-new
-								// destination row (js-redirect rescue, #73
-								// convergence on first sight). Forward the
-								// originating page's inventory provenance so the
-								// destination + intermediate hops inherit the
+								// destination row (js-redirect rescue, redirect convergence on
+								// first sight). Forward the originating page's inventory
+								// provenance so the destination + intermediate hops inherit the
 								// chain's lineage instead of laundering to DB
 								// DEFAULT `'crawled'`. `inventoryMode === null`
 								// (resume / retry-failed) yields `undefined`,
@@ -1969,12 +1967,12 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 			};
 		}
 
-		// Redirect convergence (#73): `finalKey` is the destination this URL lands
+		// Redirect convergence: `finalKey` is the destination this URL lands
 		// on after following its redirect chain (or the URL itself when it does not
 		// redirect). When that destination has already been rendered and stored
 		// during this crawl, do NOT process this URL further — record the redirect
 		// edge only and skip everything below, regardless of content type. This is
-		// the root fix for the many-to-one redirect duplication (#70): every source
+		// the root fix for the many-to-one redirect duplication: every source
 		// URL that 301s to one destination otherwise re-renders/re-stores it. The
 		// check sits ABOVE the metadata-only and non-HTML branches on purpose — both
 		// route their HEAD/title result through `updatePage`, which would funnel a
@@ -2070,9 +2068,9 @@ export default class Crawler extends EventEmitter<CrawlerEventTypes> {
 			// destination unclaimed and a later source retries it. Concurrent
 			// in-flight sources to the same destination (bounded by the concurrency
 			// limit) may still each render before any claim lands; the storage-layer
-			// replace in `updatePage` (#70) keeps the resulting anchors / images
-			// correct (sub-resources may briefly duplicate, far below the pre-#73
-			// once-per-source blow-up).
+			// replace in `updatePage` keeps the resulting anchors / images
+			// correct (sub-resources may briefly duplicate, but far less than if
+			// every source rendered the destination).
 			const renderedKey = browserResult.pageData
 				? redirectDestKey(url, browserResult.pageData.redirectPaths)
 				: finalKey;

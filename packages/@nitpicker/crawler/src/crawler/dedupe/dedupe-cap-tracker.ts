@@ -14,18 +14,17 @@ import { isShapeCapped } from './is-shape-capped.js';
  * a plain observation count.
  *
  * **Why Misra-Gries (one slot per shape) instead of a multi-layer memory
- * design (issue #208's original proposal)**: a single `{ metaSig, count }`
- * slot per shape can never overcount — `count` is a lower bound on the true
- * number of matching observations, so false-positive cap firing is
- * structurally impossible regardless of how many unrelated legit pages
- * share a shape (e.g. `/product/{id}` with thousands of genuinely distinct
- * pages). This makes most of that original proposal's eviction machinery
- * unnecessary: age-based eviction and "parent-path bucket completion"
- * eviction both exist there only to bound memory for a naive
- * `Map<sig, count>`, which this design never needs since it holds at most
- * one slot per *shape* (not per signature-per-shape). Only "cap-reached
- * sticky migration" (`#sticky`) and "hard map cap with LRU eviction"
- * (`mapCap`) remain relevant here.
+ * design**: a single `{ metaSig, count }` slot per shape can never
+ * overcount — `count` is a lower bound on the true number of matching
+ * observations, so false-positive cap firing is structurally impossible
+ * regardless of how many unrelated legit pages share a shape (e.g.
+ * `/product/{id}` with thousands of genuinely distinct pages). This makes
+ * most of that original proposal's eviction machinery unnecessary:
+ * age-based eviction and "parent-path bucket completion" eviction both
+ * exist there only to bound memory for a naive `Map<sig, count>`, which
+ * this design never needs since it holds at most one slot per *shape* (not
+ * per signature-per-shape). Only "cap-reached sticky migration" (`#sticky`)
+ * and "hard map cap with LRU eviction" (`mapCap`) remain relevant here.
  *
  * **Known limitation (accepted, not fixed)**: Misra-Gries (k=1) can only
  * detect a *strict majority* signature. If a trap alternates between two

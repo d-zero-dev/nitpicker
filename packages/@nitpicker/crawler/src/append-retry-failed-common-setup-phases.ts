@@ -4,7 +4,7 @@
  * actually doing (`'Repromoting external pages'` vs `'Resetting failed
  * pages'`) — split into a `prefix` (before that step) and `suffix` (after
  * it). Single source of truth for `APPEND_SETUP_PHASES` /
- * `RETRY_FAILED_SETUP_PHASES` (issue #294): the two were previously
+ * `RETRY_FAILED_SETUP_PHASES`: the two were previously
  * hand-written as independent nine-entry literal arrays sharing eight of
  * nine entries verbatim, with nothing to catch one drifting from the other
  * if a shared phase were added, renamed, or reordered in only one place.

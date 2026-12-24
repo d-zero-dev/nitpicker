@@ -691,13 +691,13 @@ describe('Crawler', () => {
 		});
 	});
 
-	describe('resume(): metadataOnly restoration (#369)', () => {
-		// Regression guard for issue #369: `LinkList#resume` used to re-add every
-		// restored pending URL with no options, silently promoting a URL that
-		// was queued as metadata-only (title-only) before an interruption into
-		// a full-scrape target once the crawl resumed. `resume()`'s 5th
-		// argument (`metadataOnlyUrls`, threaded from `getCrawlingState`'s
-		// `pendingMetadataOnly`) is what restores the original flag.
+	describe('resume(): metadataOnly restoration', () => {
+		// Regression guard: if `LinkList#resume` re-added every restored pending URL
+		// with no options, it would silently promote a URL that was queued as
+		// metadata-only (title-only) before an interruption into a full-scrape target
+		// once the crawl resumed. `resume()`'s 5th argument (`metadataOnlyUrls`,
+		// threaded from `getCrawlingState`'s `pendingMetadataOnly`) is what restores
+		// the original flag.
 		it('scrapes a resumed URL as metadata-only (title-only, no browser launch) when passed in metadataOnlyUrls', async () => {
 			await driveDeal();
 			const { default: Crawler } = await import('./crawler.js');
@@ -797,8 +797,7 @@ describe('Crawler', () => {
 			crawler.on('page', ({ result }) => {
 				emitted.push({ isTarget: result.isTarget });
 			});
-			// No 5th argument — every restored URL defaults to a full-scrape
-			// target, same as before #369's fix.
+			// No 5th argument — every restored URL defaults to a full-scrape target.
 			crawler.resume(['https://example.com/child'], [], []);
 			crawler.start([], { recursive: true });
 
@@ -1702,7 +1701,7 @@ describe('Crawler', () => {
 		});
 	});
 
-	describe('predicted-page content-duplicate discard (always-on, issue #208)', () => {
+	describe('predicted-page content-duplicate discard (always-on)', () => {
 		/**
 		 * Minimal non-HTML PageData builder — a non-HTML `contentType` makes
 		 * `#scrapePage` return the HEAD pre-flight result verbatim, skipping
@@ -1796,7 +1795,7 @@ describe('Crawler', () => {
 		});
 	});
 
-	describe('same-cluster cap gate 2: JS-redirect direct enqueue (issue #208)', () => {
+	describe('same-cluster cap gate 2: JS-redirect direct enqueue', () => {
 		it('JS-redirectの着地先URLのshapeが既にcapped済みなら、addUrlクロージャ（gate 1）を経由せずにenqueueをブロックし拒否数を記録する', async () => {
 			await driveDeal();
 			const { default: Crawler } = await import('./crawler.js');
@@ -1878,7 +1877,7 @@ describe('Crawler', () => {
 		});
 	});
 
-	describe('paginationState is scoped per page (issue #208 regression guard)', () => {
+	describe('paginationState is scoped per page (regression guard)', () => {
 		it('別ページ由来の連番URL同士を比較して予測URLを生成しない', async () => {
 			const { unshift } = await driveDeal();
 			const { default: Crawler } = await import('./crawler.js');
@@ -2575,7 +2574,7 @@ describe('Crawler', () => {
 		});
 	});
 
-	describe('start(): isRetryContinuation preserves per-session state (issue #350)', () => {
+	describe('start(): isRetryContinuation preserves per-session state', () => {
 		/**
 		 * Builds a `fetchDestination` mock: `successUrl` resolves as a plain
 		 * 200 image (no puppeteer launch needed), any other URL on the host
@@ -2611,15 +2610,14 @@ describe('Crawler', () => {
 		}
 
 		it('does not re-burn a host whose earlier attempt already proved it alive when isRetryContinuation is true', async () => {
-			// Auto-retry (issue #350) re-invokes start() on the SAME Crawler
-			// instance after a session ends with pages still pending.
-			// Without `isRetryContinuation`, `#runDeal` clears
-			// `#successfulHosts` at the top of every call, discarding "this
-			// host is known-good" memory the FIRST attempt already earned —
-			// a DNS hiccup on the retry would then burn the host outright
-			// instead of being treated as a transient blip (see "does NOT
-			// burn a host whose earlier URL responded in this session"
-			// above, which pins the same guard within a single call).
+			// Auto-retry re-invokes start() on the SAME Crawler instance after a
+			// session ends with pages still pending. Without `isRetryContinuation`,
+			// `#runDeal` clears `#successfulHosts` at the top of every call, discarding
+			// "this host is known-good" memory the FIRST attempt already earned — a DNS
+			// hiccup on the retry would then burn the host outright instead of being
+			// treated as a transient blip (see "does NOT burn a host whose earlier URL
+			// responded in this session" above, which pins the same guard within a
+			// single call).
 			await driveDeal();
 			const { default: Crawler } = await import('./crawler.js');
 			const { dnsBurnedHostCache } = await import('./dns-burned-host-cache.js');
@@ -2688,9 +2686,9 @@ describe('Crawler', () => {
 				expect(crawlEnded).toBe(true);
 			});
 
-			// No `isRetryContinuation` — the pre-#350 "always reset"
-			// behaviour every OTHER caller of `start()` still gets (append,
-			// resume, retryFailed, etc. never pass this flag).
+			// No `isRetryContinuation` — the "always reset" behaviour every OTHER
+			// caller of `start()` gets (append, resume, retryFailed, etc. never pass
+			// this flag).
 			crawler.start([failUrl]);
 			await vi.waitFor(() => {
 				expect(errors).toHaveLength(1);
@@ -2833,9 +2831,8 @@ describe('Crawler', () => {
 		});
 
 		it('skips scope-add whenever inventoryMode is non-null, regardless of seedUrls contents', async () => {
-			// F10: the existing skip test seeds an EMPTY `seedUrls`,
-			// which leaves the door open for a future regression where
-			// the skip condition is tightened to e.g.
+			// The other skip test seeds an EMPTY `seedUrls`, which leaves the door open
+			// for a future regression where the skip condition is tightened to e.g.
 			// `inventoryMode?.seedUrls?.size > 0` and would silently
 			// continue passing. Run the same scope-skip observation with
 			// a NON-empty seedUrls to discriminate: the skip must fire
@@ -2942,17 +2939,15 @@ describe('Crawler', () => {
 	});
 
 	describe('sub-resource lineage propagation', () => {
-		// Repro for the bug surfaced during dogfooding: in `--resume` /
-		// `--retry-failed` mode `inventoryMode` is `null` (it is not
-		// persisted across sessions), and the previous implementation
-		// computed the sub-resource `source` from `inventoryMode` alone.
-		// That made every sub-resource captured during the re-render of an
-		// inventory-labelled page fall back to the DB DEFAULT `'crawled'`,
-		// losing the `'inventory-discovered'` provenance.
+		// In `--resume` / `--retry-failed` mode `inventoryMode` is `null` (it
+		// is not persisted across sessions). Computing the sub-resource
+		// `source` from `inventoryMode` alone would make every sub-resource
+		// captured during the re-render of an inventory-labelled page fall back
+		// to the DB DEFAULT `'crawled'`, losing the `'inventory-discovered'`
+		// provenance.
 		//
-		// The fix injects a `lookupPageSource` callback so the Crawler can
-		// resolve the parent's stored source. These tests pin the wire-up
-		// from both directions:
+		// The `lookupPageSource` callback lets the Crawler resolve the parent's
+		// stored source. These tests pin the wire-up from both directions:
 		//
 		// - resume mode (inventoryMode = null, callback returns
 		//   `inventory-seed`) → response emit carries `inventory-discovered`
@@ -2966,10 +2961,9 @@ describe('Crawler', () => {
 		// the public `#handleResources` path via the existing dealer-driven
 		// scrape and read back the emitted `response` payload.
 		it('emits `response` with `source === "inventory-discovered"` when the parent is `inventory-seed` (resume path, end-to-end pin)', async () => {
-			// F6: previous shape only asserted that `lookupPageSource` was
-			// called — never that an emitted `response.source` actually
-			// carried `'inventory-discovered'`. This test drives a real
-			// scrape that yields a sub-resource (via the
+			// Asserting only that `lookupPageSource` was called would not show that an
+			// emitted `response.source` actually carries `'inventory-discovered'`. This
+			// test drives a real scrape that yields a sub-resource (via the
 			// `_launchBrowserAndScrape` spy) and asserts the emit's
 			// `source` matches the parent's lineage. A mutation that
 			// breaks the wire-up between `#resolveParentSource` and

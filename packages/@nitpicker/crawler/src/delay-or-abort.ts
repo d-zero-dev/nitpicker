@@ -1,8 +1,8 @@
 /**
  * Waits `ms` milliseconds, or returns immediately if `signal` aborts first
- * (issue #350's auto-retry backoff — up to 5 minutes, which a library
- * consumer calling `CrawlerOrchestrator#abort()` must be able to cut short
- * immediately rather than waiting out).
+ * (the auto-retry backoff — up to 5 minutes, which a library consumer calling
+ * `CrawlerOrchestrator#abort()` must be able to cut short immediately rather than
+ * waiting out).
  *
  * WHY NOT `Promise.race([delay(ms), abortPromise])`: `@d-zero/shared`'s
  * `delay()` takes no `AbortSignal` and cannot cancel its own internal

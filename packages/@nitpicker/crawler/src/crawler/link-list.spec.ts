@@ -421,7 +421,7 @@ describe('LinkList', () => {
 			expect(afterAdd).not.toContain(protocolAgnosticKey(doneUrl.withoutHashAndAuth));
 		});
 
-		it('restores the metadataOnly flag for URLs in metadataOnlyUrls (#369)', () => {
+		it('restores the metadataOnly flag for URLs in metadataOnlyUrls', () => {
 			const list = new LinkList();
 			list.resume(
 				['https://example.com/lightweight', 'https://example.com/full'],
