@@ -185,7 +185,9 @@ async function main() {
 		}
 
 		console.log(`[3/3] tar -> ${outputPath}`);
-		await tar.c({ file: outputPath, cwd: workDir, portable: true }, [innerDirName]);
+		await tar.c({ file: outputPath, cwd: workDir, portable: true, strict: true }, [
+			innerDirName,
+		]);
 
 		console.log('Done.');
 	} catch (error) {

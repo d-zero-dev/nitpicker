@@ -82,6 +82,38 @@ describe('tar', () => {
 		).rejects.toThrow();
 	});
 
+	it('rejects when the directory does not exist, with and without onProgress', async () => {
+		const missingDir = path.join(testDir, 'no-such-dir');
+		const tarPath = path.join(testDir, 'archive.tar');
+
+		await expect(tar(missingDir, tarPath)).rejects.toMatchObject({ code: 'ENOENT' });
+		await expect(
+			tar(missingDir, tarPath, () => {
+				// no-op: only the rejection matters here
+			}),
+		).rejects.toMatchObject({ code: 'ENOENT' });
+	});
+
+	it('rejects when files disappear while the directory is archived', async () => {
+		// `Archive.write()` deletes the directory once this resolves, so an archive
+		// that silently lacks a file would lose that file for good.
+		const files = Array.from({ length: 200 }, (_, i) => path.join(srcDir, `${i}.txt`));
+		for (const file of files) {
+			writeFileSync(file, 'hello tar');
+		}
+
+		let removed = false;
+		await expect(
+			tar(srcDir, path.join(testDir, 'archive.tar'), () => {
+				if (removed) return;
+				removed = true;
+				for (const file of files) {
+					rmSync(file);
+				}
+			}),
+		).rejects.toMatchObject({ code: 'ENOENT' });
+	});
+
 	it('does not count files behind a nested symbolic link in the estimated total', async () => {
 		writeFileSync(path.join(srcDir, 'inside.txt'), 'a'.repeat(100));
 		const outsideDir = path.join(testDir, 'outside');

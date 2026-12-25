@@ -221,10 +221,6 @@
 			"matchPackageNames": ["fs-extra", "@types/fs-extra"]
 		},
 		{
-			"groupName": "tar",
-			"matchPackageNames": ["tar", "@types/tar"]
-		},
-		{
 			"groupName": "follow-redirects",
 			"matchPackageNames": ["follow-redirects", "@types/follow-redirects"]
 		},

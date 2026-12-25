@@ -186,6 +186,7 @@ try {
 			file: outputPath,
 			cwd: workDir,
 			portable: true,
+			strict: true,
 			filter: (entry) => !entry.endsWith('-shm') && !entry.endsWith('-wal'),
 		},
 		[innerDirName],
