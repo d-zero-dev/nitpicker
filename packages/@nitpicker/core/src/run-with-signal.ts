@@ -18,7 +18,9 @@ function isCancelled(error: unknown): boolean {
  * its next check (between snapshots, between mebibytes of a snapshot's
  * decompression, or when it leaves the queue) and rejects
  * with code `Cancelled`; that rejection, and only that one, is replaced by
- * the signal's reason, so an abort reads as the caller's own abort. The
+ * the signal's reason, so an abort reads as the caller's own abort. A call
+ * that finished before it saw the token rejects with that reason too, so
+ * whether an abort is reported does not depend on how fast the call was. The
  * addon reports a cancellation over a decode failure of the same batch (the
  * caller asked to stop); a batch whose failure came before any snapshot saw
  * the abort still rejects with that failure, which is passed on unchanged.
@@ -47,7 +49,11 @@ export async function runWithSignal<T>(
 	const onAbort = () => token.cancel();
 	signal.addEventListener('abort', onAbort, { once: true });
 	try {
-		return await run(token);
+		const result = await run(token);
+		// The call runs on its own thread, so it can finish before it sees the
+		// token: the abort then has to be read from the signal itself.
+		signal.throwIfAborted();
+		return result;
 	} catch (error) {
 		if (signal.aborted && isCancelled(error)) {
 			throw signal.reason;
