@@ -306,9 +306,9 @@ pub fn assignment_tokens(
 	let prepared = &landmarks.remainder;
 	let document = parse(prepared);
 	let spans = match max_depth {
-		Some(max_depth) => find_content_root(prepared, &document, hint)
-			.map(|content| collect_deep_spans(prepared, content, &[max_depth]).remove(0))
-			.unwrap_or_default(),
+		Some(max_depth) => find_content_root(prepared, &document, hint).map_or_default(|content| {
+			collect_deep_spans(prepared, content, &[max_depth]).remove(0)
+		}),
 		None => Vec::new(),
 	};
 	let mut tokens = tokens_without(
