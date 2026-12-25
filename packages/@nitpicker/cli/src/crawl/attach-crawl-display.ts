@@ -140,9 +140,9 @@ interface ActiveRow {
  * long after {@link CrawlDisplayHandle.finish}/{@link CrawlDisplayHandle.fail}
  * have already run: it's emitted by `[Symbol.asyncDispose]`'s recovery
  * write, which only happens if `orchestrator.write()` itself (called from
- * the post-crawl task list's own `'Write archive'` row) threw before
- * finishing — a case where that row's own `TaskList` has already torn down
- * too. Reported as a plain `console.error` line rather than through the (by
+ * the post-crawl task list's own `'Write archive'` row) threw before it
+ * created the file — a case where that row's own `TaskList` has already torn
+ * down too. Reported as a plain `console.error` line rather than through the (by
  * then long-closed) task list, so a recovery write that takes a while
  * doesn't look hung with no explanation.
  *

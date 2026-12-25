@@ -32,6 +32,7 @@ import { diff } from '../crawl/diff.js';
 import { findMissingRequestHeaderNames } from '../crawl/find-missing-request-header-names.js';
 import { formatCrawlConsoleHelp } from '../crawl/format-crawl-console-help.js';
 import { formatCrawlConsoleResult } from '../crawl/format-crawl-console-result.js';
+import { formatIncompleteWriteNotice } from '../crawl/format-incomplete-write-notice.js';
 import { formatInvalidInventoryUrlWarning } from '../crawl/format-invalid-inventory-url-warning.js';
 import { formatInvalidRecrawlUrlWarning } from '../crawl/format-invalid-recrawl-url-warning.js';
 import { formatInventorySkipSummary } from '../crawl/format-inventory-skip-summary.js';
@@ -524,7 +525,8 @@ function toError(value: unknown): Error {
 /**
  * Runs the post-crawl task list and tears down the per-mode lifecycle
  * shared by every crawl mode: finishes the crawl display's task list, runs
- * `runPostCrawlTaskList`, releases the signal handlers, and throws a single
+ * `runPostCrawlTaskList`, releases the signal handlers, disposes the
+ * orchestrator, and throws a single
  * {@link CrawlAggregateError} covering both the crawl body's own errors
  * (`errStack`, collected by `attachCrawlDisplay`) and a post-crawl task-list
  * failure (unwrapped via {@link unwrapTaskListStepError}) if either
@@ -533,7 +535,12 @@ function toError(value: unknown): Error {
  * running out of disk) can never silently swallow crawl-time page errors
  * that were already sitting in `errStack` (the two used to be
  * reported through separate, mutually-exclusive paths).
- * @param orchestrator - The orchestrator returned by the completed crawl.
+ *
+ * If the archive could not be written, also prints where the crawled data is and
+ * how to write it again ({@link formatIncompleteWriteNotice}): the summary only
+ * has the number of errors.
+ * @param orchestrator - The orchestrator returned by the completed crawl. Callers
+ *   do not dispose it.
  * @param crawlLifecycle - The handles `createCrawlInitializedCallback` filled in.
  * @param flags - Parsed CLI flags from the `crawl` command.
  * @param errStack - Crawl-time errors collected by `attachCrawlDisplay`.
@@ -546,28 +553,47 @@ async function finishCrawlMode(
 	flags: CrawlFlags,
 	errStack: (CrawlerError | Error)[],
 ): Promise<void> {
-	crawlLifecycle.display?.finish();
-	await crawlLifecycle.display?.taskListDone.catch(() => {});
-
+	let postCrawlError: Error | null = null;
 	try {
-		await runPostCrawlTaskList(orchestrator, {
-			verbose: !!flags.verbose,
-			silent: !!flags.silent,
-			skipTechnologyJsScan: !!flags.skipTechnologyJsScan,
-			skipTemplates: !!flags.skipTemplates,
-			templateMemoryBudget: flags.templateMemoryBudget,
-		});
-	} catch (error) {
-		errStack.push(toError(unwrapTaskListStepError(error)));
-	} finally {
-		crawlLifecycle.unregisterSignalHandlers?.();
-	}
+		await using openOrchestrator = orchestrator;
+		crawlLifecycle.display?.finish();
+		await crawlLifecycle.display?.taskListDone.catch(() => {});
 
-	if (errStack.length > 0) {
-		const error = new CrawlAggregateError(errStack);
-		// oxlint-disable-next-line no-console
-		console.error(`\n${error.message}`);
-		throw error;
+		try {
+			await runPostCrawlTaskList(openOrchestrator, {
+				verbose: !!flags.verbose,
+				silent: !!flags.silent,
+				skipTechnologyJsScan: !!flags.skipTechnologyJsScan,
+				skipTemplates: !!flags.skipTemplates,
+				templateMemoryBudget: flags.templateMemoryBudget,
+			});
+		} catch (error) {
+			postCrawlError = toError(unwrapTaskListStepError(error));
+			errStack.push(postCrawlError);
+		} finally {
+			crawlLifecycle.unregisterSignalHandlers?.();
+		}
+
+		if (errStack.length > 0) {
+			const error = new CrawlAggregateError(errStack);
+			// oxlint-disable-next-line no-console
+			console.error(`\n${error.message}`);
+			throw error;
+		}
+	} finally {
+		// Only now, after the orchestrator is disposed: closing the archive writes it
+		// again if the file does not exist, and then deletes the working directory.
+		const { filePath, isWriteIncomplete, tmpDir } = orchestrator.archive;
+		if (postCrawlError && isWriteIncomplete) {
+			// oxlint-disable-next-line no-console
+			console.error(
+				formatIncompleteWriteNotice({
+					filePath,
+					stubPath: tmpDir,
+					reason: postCrawlError.message,
+				}),
+			);
+		}
 	}
 }
 
@@ -599,7 +625,7 @@ export async function startCrawl(siteUrl: string[], flags: CrawlFlags): Promise<
 	const lanes = prepareCrawlDisplay(crawlLifecycle, logType);
 
 	const isList = !!flags.list?.length;
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		null,
 		crawlLifecycle,
 		() =>
@@ -648,7 +674,7 @@ async function resumeCrawl(stubFilePath: string, flags: CrawlFlags) {
 		RESUME_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -695,7 +721,7 @@ async function appendCrawl(archivePath: string, newUrls: string[], flags: CrawlF
 		APPEND_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -778,7 +804,7 @@ async function inventoryCrawl(archivePath: string, listFile: string, flags: Craw
 		INVENTORY_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -847,7 +873,7 @@ async function recrawlCrawl(archivePath: string, listFile: string, flags: CrawlF
 		RECRAWL_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -895,7 +921,7 @@ async function retryFailedCrawl(archivePath: string, flags: CrawlFlags) {
 		RETRY_FAILED_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>

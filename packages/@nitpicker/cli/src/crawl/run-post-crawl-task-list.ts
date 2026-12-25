@@ -58,9 +58,9 @@ export interface RunPostCrawlTaskListOptions {
  * the crawl body is driven by `@nitpicker/crawler`'s internal `deal()` call,
  * a parallel worker pool with its own `Lanes`-based rendering that a
  * sequential `TaskList` cannot represent. This task list only starts once
- * the caller's `await using orchestrator = await CrawlerOrchestrator.*(...)`
- * has resolved — i.e. after the crawl body's own `Lanes` has already closed
- * — so the two never render at once.
+ * the caller's `await CrawlerOrchestrator.*(...)` has resolved — i.e. after
+ * the crawl body's own `Lanes` has already closed — so the two never render
+ * at once.
  *
  * The `'Write archive'` row subscribes to `orchestrator`'s `writeFileStart` /
  * `writeStep` / `writeTarProgress` / `writeFileEnd` events for the duration

@@ -324,7 +324,8 @@ export async function viewerBuild(
 			// `process.exit()` terminates the process immediately, before a sibling
 			// `finally` block gets to run — a `finally` here would never actually
 			// release the handle.
-			await lifecycle.archive?.close().catch(() => {});
+			// `discard`: the backup has the data, so the extracted copy is not needed.
+			await lifecycle.archive?.close({ discard: true }).catch(() => {});
 			formatCliError(
 				new AggregateError(
 					[cause, restoreCause],
@@ -334,7 +335,9 @@ export async function viewerBuild(
 			);
 			process.exit(ExitCode.Fatal);
 		}
-		await lifecycle.archive?.close().catch(() => {});
+		// `discard`: the restored archive has the data. Without it, `close()` keeps
+		// the extracted copy after a failed `write()`.
+		await lifecycle.archive?.close({ discard: true }).catch(() => {});
 		formatCliError(cause, false);
 		process.exit(ExitCode.Fatal);
 	}

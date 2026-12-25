@@ -683,6 +683,33 @@ describe('viewerBuild command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
+	it('discards the extracted copy after a failed write, because the backup has the data', async () => {
+		mockArchiveWrite.mockRejectedValue(new Error('disk full'));
+		const { viewerBuild } = await import('./viewer-build.js');
+
+		await expect(viewerBuild(['/tmp/existing.nitpicker'], {} as never)).rejects.toThrow(
+			ExitError,
+		);
+
+		expect(mockArchiveClose).toHaveBeenCalledExactlyOnceWith({ discard: true });
+	});
+
+	it('discards the extracted copy when the restore fails too, because the backup stays', async () => {
+		mockArchiveWrite.mockRejectedValue(new Error('disk full'));
+		mockCopyFileWithProgress.mockImplementationOnce(() => Promise.resolve()); // backup succeeds
+		mockCopyFileWithProgress.mockImplementationOnce(() =>
+			Promise.reject(new Error('restore disk full')),
+		);
+		const { viewerBuild } = await import('./viewer-build.js');
+
+		await expect(viewerBuild(['/tmp/existing.nitpicker'], {} as never)).rejects.toThrow(
+			ExitError,
+		);
+
+		expect(mockArchiveClose).toHaveBeenCalledExactlyOnceWith({ discard: true });
+		expect(mockUnlink).not.toHaveBeenCalled();
+	});
+
 	it('does not throw when the backup was already removed out-of-band (ENOENT on success-path unlink)', async () => {
 		const enoent = Object.assign(new Error('no such file'), { code: 'ENOENT' });
 		mockUnlink.mockRejectedValueOnce(enoent);

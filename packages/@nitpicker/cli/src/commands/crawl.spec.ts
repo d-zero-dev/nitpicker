@@ -611,6 +611,104 @@ describe('startCrawl', () => {
 		expect(fake.garbageCollect).toHaveBeenCalledOnce();
 	});
 
+	describe('アーカイブの書き込みに失敗したとき', () => {
+		/**
+		 * Runs a crawl whose `write()` fails, as it does on a full disk.
+		 * @param options - What happens to the crawled data.
+		 * @param options.isWriteIncomplete - Whether the data is only in the working
+		 *   directory after the failure.
+		 * @param options.onClose - Stands in for what `Archive.close()` does.
+		 * @param options.flags - Flags of the crawl.
+		 * @returns What the crawl rejects with, and what it prints.
+		 */
+		async function crawlWithFailedWrite(options: {
+			isWriteIncomplete: boolean;
+			onClose?: (archive: { isWriteIncomplete: boolean }) => void;
+			flags?: Partial<CrawlFlags>;
+		}): Promise<{ error: unknown; printed: string }> {
+			const fake = setupFakeOrchestrator();
+			const archive = Object.assign(fake.archive, {
+				tmpDir: '/tmp/._nitpicker-test',
+				isWriteIncomplete: options.isWriteIncomplete,
+			});
+			(fake.write as unknown as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+				new Error('disk full'),
+			);
+			(fake.archive.close as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(
+				async () => {
+					await Promise.resolve();
+					options.onClose?.(archive);
+				},
+			);
+			const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const { startCrawl } = await import('./crawl.js');
+
+			try {
+				const error = await startCrawl(
+					['https://example.com'],
+					createFlags(options.flags),
+				).then(
+					() => null,
+					(error_: unknown) => error_,
+				);
+				const printed = consoleErrorSpy.mock.calls.map(([line]) => String(line));
+				return { error, printed: printed.join('\n') };
+			} finally {
+				consoleErrorSpy.mockRestore();
+			}
+		}
+
+		it.each([{ silent: undefined }, { silent: true }])(
+			'データの場所と再開のコマンドを表示する（--silent: $silent）',
+			async (flags) => {
+				const { error, printed } = await crawlWithFailedWrite({
+					isWriteIncomplete: true,
+					flags,
+				});
+
+				expect(error).toMatchObject({
+					message: 'Crawl completed with 1 error(s) (1 internal).',
+				});
+				expect(printed).toContain('Could not write /tmp/test.nitpicker: disk full');
+				expect(printed).toContain('crawl --resume "/tmp/._nitpicker-test"');
+			},
+		);
+
+		it('作業ディレクトリにデータが残っていないときは、再開のコマンドを表示しない', async () => {
+			const { printed } = await crawlWithFailedWrite({ isWriteIncomplete: false });
+
+			expect(printed).toContain('Crawl completed with 1 error(s)');
+			expect(printed).not.toContain('crawl --resume');
+		});
+
+		it('閉じるときの書き直しが成功したときは、もうない作業ディレクトリを案内しない', async () => {
+			const { printed } = await crawlWithFailedWrite({
+				isWriteIncomplete: true,
+				onClose: (archive) => {
+					archive.isWriteIncomplete = false;
+				},
+			});
+
+			expect(printed).toContain('Crawl completed with 1 error(s)');
+			expect(printed).not.toContain('crawl --resume');
+		});
+
+		it('閉じるときの書き直しも失敗したときは、両方のエラーを伝え、再開のコマンドを表示する', async () => {
+			const { error, printed } = await crawlWithFailedWrite({
+				isWriteIncomplete: true,
+				onClose: () => {
+					throw new Error('disk is still full');
+				},
+			});
+
+			expect(error).toMatchObject({
+				error: { message: 'disk is still full' },
+				suppressed: { errors: [{ message: 'disk full' }] },
+			});
+			expect(printed).toContain('crawl --resume "/tmp/._nitpicker-test"');
+		});
+	});
+
 	it('クロール中のページエラーと post-crawl 失敗が両方あっても、両方とも CrawlAggregateError に含める（片方が他方を握り潰さない）', async () => {
 		const fake = setupFakeOrchestrator();
 		simulateCrawlTimeError(new Error('scrape failed'));
