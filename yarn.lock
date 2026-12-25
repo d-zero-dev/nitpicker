@@ -1931,6 +1931,7 @@ __metadata:
     react-router: "npm:8.5.5"
     sigma: "npm:4.1.4"
     storybook: "npm:11.1.0"
+    typescript: "npm:6.0.3"
     vite: "npm:8.4.5"
     vitest: "npm:5.1.2"
   languageName: unknown
