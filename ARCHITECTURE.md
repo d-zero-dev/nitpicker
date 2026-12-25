@@ -1379,6 +1379,7 @@ Astro/Next.js/Vue/Nuxt/Svelte/SvelteKit/Remix/Gatsby/Angularなど、ページ�
   - CIでは、`.github/workflows/checks.yml`の`e2e`ジョブが、すべてのファイルを実行する。新しい`*.e2e.ts`は、`vitest.e2e.config.ts`の`include`に含まれるので、ワークフローを変えなくてよい。
 - **viewerのE2Eテスト**：`yarn workspace @nitpicker/viewer test:e2e`（Playwright）。fixtureを作成してCLIでviewerを起動し、ブラウザで検証する。
 - **ベンチマークの動作確認**：`yarn bench:smoke`。`scripts/bench-suite.mjs`のすべてのケースを、リポジトリにある2ページのfixtureで実行する。確認するのは、各ケースが結果を出力することだけで、値は検証しない。`yarn build`が必要である。CIでは`bench-smoke`ジョブが実行する。実際のアーカイブで計測する方法は、`scripts/README.md`に書いてある。
+- **Storybookのビルドの確認**：`yarn workspace @nitpicker/viewer build-storybook`。`.storybook/`の設定とストーリーをビルドできることだけを確認し、ストーリーは開かない。`yarn build`が必要である。CIでは`storybook`ジョブが実行する。
 
 ### CLIの終了コード
 

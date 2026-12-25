@@ -25,7 +25,7 @@
 
 ## 開発
 
-`web/components/*`の汎用UIコンポーネントは、Storybookで単独で表示して確認できます（`web/routes/*`の画面は対象外です）。
+`web/components/*`の汎用UIコンポーネントは、Storybookで単独で表示して確認できます（`web/routes/*`の画面は対象外です）。`web/`は`@nitpicker/query`のビルド成果物（`lib/`）を読み込むので、先に`yarn build`を実行してください。
 
 ```sh
 yarn workspace @nitpicker/viewer storybook
