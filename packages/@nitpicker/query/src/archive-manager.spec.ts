@@ -1,4 +1,11 @@
-import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 
 import { tryParseUrl as parseUrl } from '@d-zero/shared/parse-url';
@@ -676,6 +683,7 @@ describe('ArchiveManager lifecycle races and partial-failure recovery', () => {
 		}
 	});
 
+	// Behavior change: `Archive.write()` does not rename tmpDir. `renamedDir` is tmpDir, and the directory at filePathWithoutExt is not removed.
 	it('archive-mode で close が throw した場合、tmpDir と filePathWithoutExt の両方が rmSync される', async () => {
 		// Orphaned-renamedDir regression: `Archive.write()`
 		// renames tmpDir to filePathWithoutExt before tar. If tar fails,
@@ -707,7 +715,12 @@ describe('ArchiveManager warning sink (onWarn)', () => {
 		__dirname,
 		'__test_fixtures_archive_manager_warn__',
 	);
-	const warnLeakedLockBasenames = ['routed', 'default-sink', 'non-error'] as const;
+	const warnLeakedLockBasenames = [
+		'routed',
+		'default-sink',
+		'non-error',
+		'same-name',
+	] as const;
 
 	beforeAll(() => {
 		cleanupLeakedLocksInCwd(warnLeakedLockBasenames);
@@ -754,6 +767,25 @@ describe('ArchiveManager warning sink (onWarn)', () => {
 		await archive.close();
 		return filePath;
 	}
+
+	it('close に失敗しても、アーカイブと同じ名前の利用者のディレクトリは残す', async () => {
+		const filePath = await buildFreshArchive('same-name');
+		const userDir = path.join(warnWorkingDir, 'same-name');
+		mkdirSync(userDir);
+		writeFileSync(path.join(userDir, 'notes.txt'), 'mine');
+		const manager = new ArchiveManager({ onWarn: () => {} });
+		const { archiveId, archive } = await manager.open(filePath);
+		const failingClose = vi
+			.spyOn(archive!, 'close')
+			.mockRejectedValue(new Error('simulated close failure'));
+
+		try {
+			await manager.close(archiveId);
+			expect(readFileSync(path.join(userDir, 'notes.txt'), 'utf8')).toBe('mine');
+		} finally {
+			failingClose.mockRestore();
+		}
+	});
 
 	it('カスタム onWarn を渡すと close 失敗時の警告がそこに routed される（MCP 側の stderr 専用化の根拠）', async () => {
 		const filePath = await buildFreshArchive('routed');
