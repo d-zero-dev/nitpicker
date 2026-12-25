@@ -3,6 +3,33 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+* refactor(viewer)!: drop the unused max-excluded-depth from the summary ([3af3d0d](https://github.com/d-zero-dev/nitpicker/commit/3af3d0d75a212c6473c34bffe1f3dd390ac4b570))
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to v2.1.13 ([ed5b64d](https://github.com/d-zero-dev/nitpicker/commit/ed5b64d86a48bd6d94c95b7951e1cb171768d030))
+* **deps:** update dependency @tanstack/react-table to v9.3.4 ([764a9d0](https://github.com/d-zero-dev/nitpicker/commit/764a9d0b21500ad1e528f02a815d2e874fccd64f))
+* **deps:** update dependency @tanstack/react-table to v9.3.5 ([f6a9cb7](https://github.com/d-zero-dev/nitpicker/commit/f6a9cb7bb03b58a15098234e3ab63f1a552e05e4))
+* **deps:** update dependency @tanstack/react-virtual to v3.14.32 ([5460ca5](https://github.com/d-zero-dev/nitpicker/commit/5460ca5e2e9ba2da0e09bf4cc1801ac046196159))
+* **deps:** update dependency hono to v4.13.26 [security] ([ab6f100](https://github.com/d-zero-dev/nitpicker/commit/ab6f100063fb26457387fe4bc3698136bc546b28))
+* **deps:** update dependency hono to v4.13.27 ([5949822](https://github.com/d-zero-dev/nitpicker/commit/59498229e9ba09a0529d9e672218d01946498dbf))
+* **deps:** update dependency hono to v4.13.28 ([48695da](https://github.com/d-zero-dev/nitpicker/commit/48695daf582386b0bcadaaeb1a8efa2fc47e6b5d))
+* **deps:** update dependency sigma to v4.1.2 ([a813e32](https://github.com/d-zero-dev/nitpicker/commit/a813e32c241e5a7ecc7cc1a020c3fa38e5441704))
+* **deps:** update dependency sigma to v4.1.3 ([11f01b4](https://github.com/d-zero-dev/nitpicker/commit/11f01b4f1cb2dd151e61844d0afcf8cb72b9f66e))
+* **deps:** update react ([0f699d6](https://github.com/d-zero-dev/nitpicker/commit/0f699d6ad684b5e325478ff28767834e150aea37))
+* **deps:** update tanstack ([7d73eb7](https://github.com/d-zero-dev/nitpicker/commit/7d73eb7fae97d13f6da7148c04a3e618ba56b8f8))
+* **viewer:** call the counts of the main content characters ([c078fa0](https://github.com/d-zero-dev/nitpicker/commit/c078fa0131985ae7624838cd4646c22df6c65583))
+* **viewer:** use common terms in the messages of the viewer ([858c3cf](https://github.com/d-zero-dev/nitpicker/commit/858c3cf3b8b84c06e5abae40300f115117da1c96))
+
+### BREAKING CHANGES
+
+* the response of `/api/summary` has no `maxExcludedDepth` anymore,
+  and the summary view does not show it. No replacement is needed, because the value
+  never had an effect.
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes

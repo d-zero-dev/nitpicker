@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+* refactor(crawler)!: remove the two options that never had an effect ([36ebd98](https://github.com/d-zero-dev/nitpicker/commit/36ebd98a9c35ed0aa5b964fc87af854a6b06106b))
+
+### Bug Fixes
+
+* **crawler:** accept response headers up to 256KB in outbound requests ([cf76932](https://github.com/d-zero-dev/nitpicker/commit/cf76932156d4b37c3c680ebd75897318add309d2))
+* **crawler:** invalidate the viewer read model when a re-crawl starts ([fffbc38](https://github.com/d-zero-dev/nitpicker/commit/fffbc38de8eeeddf6ab6bc9ee355db425401f5f4))
+* **crawler:** resume a crawl to the directory of its archive ([d4a8e99](https://github.com/d-zero-dev/nitpicker/commit/d4a8e9970bf99353030994c19ed575ed0235169f))
+* **crawler:** retry failed pages of list-mode archives without recursion ([705a5db](https://github.com/d-zero-dev/nitpicker/commit/705a5db2d2258f127397e88cb30ad19294f5c317))
+* **crawler:** show a resume command that the cli accepts ([0a182f3](https://github.com/d-zero-dev/nitpicker/commit/0a182f301c0329c0b2d4831819f18666bfcacf96))
+* **crawler:** treat an unreachable robots.txt as a full disallow ([ebcf16d](https://github.com/d-zero-dev/nitpicker/commit/ebcf16dc85393d23d8e522f73bae6e134c842904))
+
+### BREAKING CHANGES
+
+* `maxExcludedDepth` and `imageFileSizeThreshold` are no longer
+  part of the crawl options. Remove them from the calls; the crawl does not change.
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes

@@ -3,6 +3,30 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+* fix(cli)!: keep the crawled data when the archive cannot be written ([88e0d23](https://github.com/d-zero-dev/nitpicker/commit/88e0d2381b06425083fcfe9f71db47e1fea1c65d))
+* refactor(cli)!: remove the two options that never had an effect ([977f93d](https://github.com/d-zero-dev/nitpicker/commit/977f93dd9f418139c4fdc154ef302b6fd00621db))
+
+### Bug Fixes
+
+* **cli:** accept a directory with the name of the output in concat and split ([0651271](https://github.com/d-zero-dev/nitpicker/commit/0651271421c58f267ad49b08fc97af1a51d3f68a))
+* **cli:** count found-but-not-scraped URLs in the match-urls summary ([31126f8](https://github.com/d-zero-dev/nitpicker/commit/31126f855bb4b57c8efdd9f4f7bd545d9249262f))
+* **cli:** crawl the page list that pipeline receives ([708c92d](https://github.com/d-zero-dev/nitpicker/commit/708c92ddb448b44a57a5e28936ca53aeddeefe0e))
+* **cli:** drop the issue number from the help of viewer-build ([01ff2e9](https://github.com/d-zero-dev/nitpicker/commit/01ff2e9bc0711b049acf9a3d16e74eb68fa31d7c))
+* **cli:** point list-mode transfer warnings at --retry-failed ([693b0cf](https://github.com/d-zero-dev/nitpicker/commit/693b0cf24bfcfba28bc681486581dda76e42af5e))
+
+### BREAKING CHANGES
+
+* `--max-excluded-depth` and `--image-file-size-threshold` are gone
+  from `crawl` and `pipeline`. A command that still passes them runs as before,
+  because unknown options are ignored together with their value.
+* `crawl`, `pipeline` and `viewer-build` stop if the data of an unfinished session
+  with the same name is in the current directory. A crawl mixed that data into its archive, and the
+  commands that update an archive deleted it. Run the `crawl --resume` command in the message, or
+  delete the directory if you do not need the data.
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 **Note:** Version bump only for package @nitpicker/cli
