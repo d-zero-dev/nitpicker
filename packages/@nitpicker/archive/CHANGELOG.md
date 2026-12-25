@@ -3,6 +3,31 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+* fix(archive)!: stop deleting the directory that has the name of the archive ([434b697](https://github.com/d-zero-dev/nitpicker/commit/434b697a0f6293f211fb78bff885b2faa6fb1494))
+* refactor(archive)!: make the unused max-excluded-depth setting optional ([1efaffe](https://github.com/d-zero-dev/nitpicker/commit/1efaffe1f6a7b8e866510653d9c7b7d450d9ba3d))
+
+### Bug Fixes
+
+* **archive:** invalidate the viewer read model before the crawl data changes ([e28e79c](https://github.com/d-zero-dev/nitpicker/commit/e28e79cc7301ebfb98cb7d8c8d05d7512532c709))
+* **archive:** refuse statements of a transaction after an automatic rollback ([a6f5254](https://github.com/d-zero-dev/nitpicker/commit/a6f525489973c4af638af3e13a3e31d9a05e56ba)), closes [#576](https://github.com/d-zero-dev/nitpicker/issues/576)
+* **archive:** stop following nested symbolic links when totaling a directory ([e8980bc](https://github.com/d-zero-dev/nitpicker/commit/e8980bc0c242fb82b6e941fbe7066ea3ec9e4036)), closes [#577](https://github.com/d-zero-dev/nitpicker/issues/577)
+* **archive:** update tar to v8 ([d4077d8](https://github.com/d-zero-dev/nitpicker/commit/d4077d885402ba99f2754ae0e6c4475652064d19))
+
+### Features
+
+* **archive:** make robots.txt-unreachable skips resettable ([2fe63ef](https://github.com/d-zero-dev/nitpicker/commit/2fe63ef3b106a038814b3f32bf6eda532180dfa0))
+
+### BREAKING CHANGES
+
+* `Archive.create()` and `Archive.open()` throw if `._nitpicker-<name>` has the data
+  of an unfinished session. `create()` mixed that data into the new archive, and `open()` deleted it.
+  Continue the session with `Archive.resume()`, or delete the directory if you do not need the data.
+* `Config.maxExcludedDepth` is now `number | undefined`. Code that
+  reads it must handle `undefined`; the value never had an effect.
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes
