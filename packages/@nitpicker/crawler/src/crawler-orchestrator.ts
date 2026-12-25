@@ -464,8 +464,8 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	}
 
 	/**
-	 * Enables `await using orchestrator = ...`. Closes the archive (write
-	 * or remove tmpDir + release the lock, per {@link Archive.close}) and
+	 * Enables `await using orchestrator = ...`. Closes the archive (write,
+	 * remove or keep tmpDir + release the lock, per {@link Archive.close}) and
 	 * then reaps any zombie Chromium processes via {@link garbageCollect} —
 	 * the same two-step teardown every CLI crawl command previously
 	 * repeated by hand in a `finally` block.
@@ -474,7 +474,7 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * `recoveringArchiveWrite`/`writeStep`/`writeTarProgress` — the same
 	 * events `write()` emits — for the rare case where the file doesn't
 	 * exist on disk yet at dispose time (e.g. an explicit `write()` call
-	 * threw partway through). A CLI listener whose display is still open at
+	 * threw before it created the file). A CLI listener whose display is still open at
 	 * that point (it hadn't yet seen `writeFileEnd`) picks these up for
 	 * free; one that already tore down after the earlier failure silently
 	 * drops them, same as any other post-close display update.
@@ -924,6 +924,10 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 	 * per-step (`writeStep`) and tar-byte (`writeTarProgress`) progress
 	 * — tarring a 15 GB+ archive can take minutes, and without
 	 * these events a CLI listener has no way to show it isn't hung.
+	 *
+	 * If it rejects, the crawled data stays in `archive.tmpDir`
+	 * (`archive.isWriteIncomplete` is `true`), and
+	 * {@link CrawlerOrchestrator.resume} can write it again.
 	 */
 	async write() {
 		void this.emit('writeFileStart', { filePath: this.#archive.filePath });
@@ -1259,7 +1263,9 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 			mainContentSelector: options?.mainContentSelector ?? null,
 			// Names only — the values are credentials and never reach the archive.
 			requestHeaderNames: Object.keys(options?.requestHeaders ?? {}),
-			...buildCreatedCwdPatch(cwd),
+			// `Archive.resume` writes the archive here. `cwd` would be wrong for
+			// `-o out/site`: a file of the same name in `cwd` would be overwritten.
+			createdCwd: path.dirname(filePath),
 		});
 		const orchestrator = new CrawlerOrchestrator(archive, {
 			...options,
@@ -1385,11 +1391,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 						...Object.keys(options?.requestHeaders ?? {}),
 					]),
 				],
-				// Stamped for `Archive.resume` — this session's cwd, not `options.cwd`
-				// (already spread above and dropped by `updateConfig`'s allowlist): a
-				// stub left behind by THIS append should resume back to where THIS
-				// command ran, not wherever the original crawl happened to run from.
-				...buildCreatedCwdPatch(cwd),
 			};
 
 			const backupPath = absFilePath + '.bak';
@@ -1656,10 +1657,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					'Cannot run inventory on a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
 				);
 			}
-			// Stamped for `Archive.resume` — a stub left behind by THIS inventory run
-			// should resume back to where THIS command ran, independent of `--resume`'s
-			// own invocation directory.
-			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
 			setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_PRE);
 			const { pending } = await archive.getCrawlingState();
@@ -2070,9 +2067,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					'Cannot recrawl a list-mode archive: this archive was created with --list/--list-file and contains metadata-only pages. Create a fresh archive instead.',
 				);
 			}
-			// Stamped for `Archive.resume` — same rationale as
-			// `inventory`'s identical call.
-			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
 			setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_PRE);
 			const { pending } = await archive.getCrawlingState();
@@ -2624,9 +2618,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		try {
 			setupProgress?.onPhase?.(PHASE_LOADING_CONFIG);
 			const archived = await archive.getConfig();
-			// Stamped for `Archive.resume` — same rationale as
-			// `inventory`'s identical call.
-			await archive.updateConfig(buildCreatedCwdPatch(cwd));
 
 			const rootsParsed = sortUrl(archived.roots, archived);
 			if (rootsParsed.length === 0) {
@@ -3079,38 +3070,6 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 		clearDestinationCache();
 		clearDnsBurnedHostCache();
 	}
-}
-
-/**
- * Resolves a `CrawlConfig.cwd` value to an absolute path before it is
- * stamped as `Config.createdCwd`. `cwd` is trusted as an absolute base everywhere
- * else in this file (`path.resolve(cwd, ...)` for `absFilePath`/tmpDir), so a
- * caller-supplied relative `cwd` already resolves against `process.cwd()`
- * implicitly for archive placement — this makes that same resolution explicit for
- * the value `Archive.resume` will later read back, so a relative `createdCwd` can
- * never silently reintroduce the cwd-dependent resume path this column exists to
- * fix. `path.resolve` is a no-op when `cwd` is already absolute.
- * @param cwd - The `CrawlConfig.cwd` value (defaults to `process.cwd()` at each call site).
- * @returns An absolute path.
- */
-function resolveAbsoluteCwd(cwd: string): string {
-	return path.resolve(process.cwd(), cwd);
-}
-
-/**
- * Builds the `Config` patch that stamps `createdCwd` — the one
- * field every stub-creating static factory (`crawling`/`append`/`inventory`/
- * `recrawl`/`retryFailed`; `resume` deliberately excluded, it only reads
- * this value) must set. Centralised so a future stub-creating mode spreads
- * this into its `setConfig`/`updateConfig` call instead of hand-rolling
- * `{ createdCwd: resolveAbsoluteCwd(cwd) }` and risking a forgotten
- * `resolveAbsoluteCwd` wrap (see that function's JSDoc for why the
- * resolution itself matters).
- * @param cwd - The `CrawlConfig.cwd` value for this session.
- * @returns A one-field `Partial<Config>` patch.
- */
-function buildCreatedCwdPatch(cwd: string): Pick<Config, 'createdCwd'> {
-	return { createdCwd: resolveAbsoluteCwd(cwd) };
 }
 
 /**

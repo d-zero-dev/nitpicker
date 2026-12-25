@@ -2,9 +2,10 @@ import type Archive from '@nitpicker/archive/archive';
 import type { CrawlerError } from '@nitpicker/archive/utils/types/types';
 
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 import { CrawlerOrchestrator } from './crawler-orchestrator.js';
 import { robotsUnreachableOrigins } from './crawler/robots-unreachable-origins.js';
@@ -4634,6 +4635,7 @@ describe('CrawlerOrchestrator: auto-retry', () => {
 });
 
 describe('CrawlerOrchestrator: createdCwd is always stamped as an absolute path', () => {
+	// Behavior change: the name is about `cwd`, which `createdCwd` does not come from. It is the directory of the archive.
 	it('resolves a relative cwd against process.cwd() before stamping info.createdCwd', async () => {
 		// A relative `cwd` already resolves against `process.cwd()`
 		// implicitly for every OTHER path this file derives from it
@@ -4676,7 +4678,63 @@ describe('CrawlerOrchestrator: createdCwd is always stamped as an absolute path'
 		expect(setConfig).toHaveBeenCalledTimes(1);
 		const config = setConfig.mock.calls[0]?.[0] as { createdCwd?: string };
 		expect(path.isAbsolute(config.createdCwd!)).toBe(true);
-		expect(config.createdCwd).toBe(path.resolve(process.cwd(), 'relative/nested/dir'));
+		// Behavior change: `createdCwd` is the directory of the archive, so that a resumed crawl writes the archive there
+		expect(config.createdCwd).toBe('/tmp');
+		// expect(config.createdCwd).toBe(path.resolve(process.cwd(), 'relative/nested/dir')); // previous
+	});
+
+	it('resolves a relative cwd against process.cwd() when the archive is in cwd', async () => {
+		const setConfig = vi.fn(() => Promise.reject(new Error('stop-here')));
+		const archiveModule = await import('@nitpicker/archive/archive');
+		vi.spyOn(archiveModule.default, 'create').mockResolvedValueOnce({
+			setConfig,
+		} as unknown as Archive);
+
+		await expect(
+			CrawlerOrchestrator.crawling(['https://example.com/'], {
+				cwd: 'relative/nested/dir',
+			}),
+		).rejects.toThrow('stop-here');
+
+		expect(setConfig).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({
+				createdCwd: path.resolve(process.cwd(), 'relative/nested/dir'),
+			}),
+		);
+	});
+});
+
+describe('CrawlerOrchestrator: createdCwd is the directory of the archive, not the working directory', () => {
+	// `Archive.resume` writes to this directory. With the working directory, a
+	// resumed session would write over an unrelated archive that has the same
+	// name there, and leave the one the user asked for as it was.
+
+	const urls = ['https://example.com/'];
+	let cwd: string;
+
+	beforeEach(async () => {
+		cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'nitpicker-created-cwd-'));
+		await fs.mkdir(path.join(cwd, 'out'));
+	});
+
+	afterEach(async () => {
+		await fs.rm(cwd, { recursive: true, force: true });
+	});
+
+	it('CrawlerOrchestrator.crawling', async () => {
+		const setConfig = vi.fn(() => Promise.reject(new Error('stop-here')));
+		const archiveModule = await import('@nitpicker/archive/archive');
+		vi.spyOn(archiveModule.default, 'create').mockResolvedValueOnce({
+			setConfig,
+		} as unknown as Archive);
+
+		await expect(
+			CrawlerOrchestrator.crawling(urls, { cwd, filePath: 'out/site' }),
+		).rejects.toThrow('stop-here');
+
+		expect(setConfig).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ createdCwd: path.join(cwd, 'out') }),
+		);
 	});
 });
 
