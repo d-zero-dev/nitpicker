@@ -103,7 +103,7 @@ export function VirtualTable<T extends RowData>(props: VirtualTableProps<T>) {
 
 	// Reset the scroll position whenever the dataset shrinks (filter/sort change).
 	useEffect(() => {
-		if (parentRef.current && data.length <= 0) {
+		if (parentRef.current && data.length === 0) {
 			parentRef.current.scrollTop = 0;
 		}
 	}, [data.length]);

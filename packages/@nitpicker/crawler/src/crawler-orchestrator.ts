@@ -1824,16 +1824,16 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					// behaviour here, unlike `append`/`retryFailed`/`resume`,
 					// which already dedicate a phase to it. Independent reads
 					// — run concurrently (see `append`'s identical pair).
-					[
-						orchestratorOptions.preloadedStickyShapeKeys,
-						orchestratorOptions.preloadedDedupeObservations,
-					] = await Promise.all([
-						archive.listDedupeCapShapeKeys(),
-						CrawlerOrchestrator.#preloadDedupeCapObservations(
-							archive,
-							orchestratorOptions.dedupeCap ?? null,
-						),
-					]);
+					const [preloadedStickyShapeKeys, preloadedDedupeObservations] =
+						await Promise.all([
+							archive.listDedupeCapShapeKeys(),
+							CrawlerOrchestrator.#preloadDedupeCapObservations(
+								archive,
+								orchestratorOptions.dedupeCap ?? null,
+							),
+						]);
+					orchestratorOptions.preloadedStickyShapeKeys = preloadedStickyShapeKeys;
+					orchestratorOptions.preloadedDedupeObservations = preloadedDedupeObservations;
 					const orchestrator = new CrawlerOrchestrator(archive, orchestratorOptions);
 					// Re-read pending *after* the pre-insert so the strict-
 					// pending set includes the freshly inserted
@@ -2201,16 +2201,16 @@ export class CrawlerOrchestrator extends EventEmitter<CrawlEvent> {
 					// preload calls (sticky shapes + prior observation
 					// replay, run concurrently), silent for the same reason
 					// — see that method's comment.
-					[
-						orchestratorOptions.preloadedStickyShapeKeys,
-						orchestratorOptions.preloadedDedupeObservations,
-					] = await Promise.all([
-						archive.listDedupeCapShapeKeys(),
-						CrawlerOrchestrator.#preloadDedupeCapObservations(
-							archive,
-							orchestratorOptions.dedupeCap ?? null,
-						),
-					]);
+					const [preloadedStickyShapeKeys, preloadedDedupeObservations] =
+						await Promise.all([
+							archive.listDedupeCapShapeKeys(),
+							CrawlerOrchestrator.#preloadDedupeCapObservations(
+								archive,
+								orchestratorOptions.dedupeCap ?? null,
+							),
+						]);
+					orchestratorOptions.preloadedStickyShapeKeys = preloadedStickyShapeKeys;
+					orchestratorOptions.preloadedDedupeObservations = preloadedDedupeObservations;
 					const orchestrator = new CrawlerOrchestrator(archive, orchestratorOptions);
 					setupProgress?.onPhase?.(PHASE_LOADING_CRAWL_STATE_POST);
 					// `archived.fromList` is rejected above, so no

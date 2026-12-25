@@ -160,6 +160,12 @@ export default {
 			rules: {
 				'jsx-a11y/no-redundant-roles': 'off',
 				'jsx-a11y/no-interactive-element-to-noninteractive-role': 'off',
+				// The column resizers are separators with a value, which WAI-ARIA defines
+				// as widgets: they take focus and react to the arrow keys.
+				'jsx-a11y/no-noninteractive-tabindex': [
+					'error',
+					{ roles: ['tabpanel', 'separator'] },
+				],
 			},
 		},
 	],

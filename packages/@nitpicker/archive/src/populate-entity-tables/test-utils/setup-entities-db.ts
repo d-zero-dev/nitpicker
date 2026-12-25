@@ -1,3 +1,5 @@
+import type { Knex } from 'knex';
+
 import knex from 'knex';
 
 import { createAdjunctTables } from '../../create-adjunct-tables.js';
@@ -33,7 +35,7 @@ import { LibsqlDialect } from '../../libsql-dialect.js';
  * bare inserts would trip the FK immediately.
  * @returns Connected Knex instance.
  */
-export async function setupMigrationDb(): Promise<ReturnType<typeof knex>> {
+export async function setupMigrationDb(): Promise<Knex> {
 	const db = knex({
 		client: LibsqlDialect,
 		connection: { filename: ':memory:' },
