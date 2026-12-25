@@ -2189,7 +2189,7 @@ __metadata:
     "@storybook/addon-a11y": "npm:10.6.11"
     "@storybook/react-vite": "npm:10.6.11"
     "@tanstack/react-query": "npm:5.108.9"
-    "@tanstack/react-table": "npm:9.3.3"
+    "@tanstack/react-table": "npm:9.3.4"
     "@tanstack/react-virtual": "npm:3.15.4"
     "@testing-library/dom": "npm:10.4.2"
     "@testing-library/jest-dom": "npm:8.0.0"
@@ -3766,15 +3766,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-table@npm:9.3.3":
-  version: 9.3.3
-  resolution: "@tanstack/react-table@npm:9.3.3"
+"@tanstack/react-table@npm:9.3.4":
+  version: 9.3.4
+  resolution: "@tanstack/react-table@npm:9.3.4"
   dependencies:
     "@tanstack/react-store": "npm:^0.11.4"
-    "@tanstack/table-core": "npm:9.3.3"
+    "@tanstack/table-core": "npm:9.3.4"
   peerDependencies:
     react: ">=18"
-  checksum: 10c0/6e96dfa4ddc7b37dc2065c452418f9701e05604a57ebf18d8df9282f296e36f7118870114208b101275c1af5f4ec527baff256281e1ac1a4a779e4e4644cb41d
+  checksum: 10c0/e2f1917b5106c1a3fe3e1d0e165857d26c73058988c2499f17433b3af1b00e11dc03ef02bb40618869e9b9d5cf9beea085d9d9cb922b86a5367b2039deaaedf1
   languageName: node
   linkType: hard
 
@@ -3797,12 +3797,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/table-core@npm:9.3.3":
-  version: 9.3.3
-  resolution: "@tanstack/table-core@npm:9.3.3"
+"@tanstack/table-core@npm:9.3.4":
+  version: 9.3.4
+  resolution: "@tanstack/table-core@npm:9.3.4"
   dependencies:
     "@tanstack/store": "npm:^0.11.3"
-  checksum: 10c0/b54663de2a33e4b82c3cc77e4b56c09fffa25da2631ee3a4a6029b9c6d207e0df614564848c1eb14a94dafc59636bcaca466f0f3483b49543f9f8796d642168e
+  checksum: 10c0/1f1f17002ad44df5c2bd43417b013123b350aa87455124bfd6fc18d72d83b3120a0da12c040a4c5a2cc8925e88b4958dec2b8776fc62a0dbfa2d14072a028bfc
   languageName: node
   linkType: hard
 
