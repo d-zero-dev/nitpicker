@@ -24,9 +24,11 @@ import { extract } from 'tar';
  * @param options.fileList - An array of specific file paths within the archive
  *   to extract. If omitted, all files in the archive are extracted.
  * @param options.onProgress - Called as archive bytes are consumed, with the
- *   bytes read so far and the archive's total size. Omit for the original
- *   silent, tar-managed-file extraction.
+ *   bytes read so far and the archive's total size; the last call reports the
+ *   whole archive. Omit for the original silent, tar-managed-file extraction.
  * @returns A promise that resolves when extraction is complete.
+ * @throws {Error} If the archive cannot be read, is cut off, or has no valid
+ *   header. The entries before that point are already extracted.
  */
 export async function untar(
 	tarFilePath: string,
@@ -40,64 +42,30 @@ export async function untar(
 	},
 ) {
 	const { cwd, fileList, onProgress } = options ?? {};
+	const extractOptions = {
+		newer: true,
+		cwd,
+		preservePaths: false,
+		noMtime: true,
+	};
 	if (!onProgress) {
-		await extract(
-			{
-				file: tarFilePath,
-				newer: true,
-				cwd,
-				preservePaths: false,
-				noMtime: true,
-			},
-			fileList ?? [],
-		);
+		await extract({ ...extractOptions, file: tarFilePath }, fileList);
 		return;
 	}
 
 	const { size: totalBytes } = await stat(tarFilePath);
-	await new Promise<void>((resolve, reject) => {
-		const source = createReadStream(tarFilePath);
-		let readBytes = 0;
-		source.on('data', (chunk) => {
+	let readBytes = 0;
+	const input = (async function* () {
+		for await (const chunk of createReadStream(tarFilePath)) {
 			readBytes += chunk.length;
 			onProgress(readBytes, totalBytes);
-		});
-		const sink = extract(
-			{
-				newer: true,
-				cwd,
-				preservePaths: false,
-				noMtime: true,
-			},
-			fileList ?? [],
-		);
-		// .pipe() does not destroy the other side on error, so an error on
-		// either stream would otherwise leave the write side dangling open.
-		// `Unpack` (`extends Parser extends EE`, a plain `EventEmitter`, NOT
-		// a Minipass/stream base class despite behaving like a writable
-		// stream) has no `destroy()` — `abort()` is its own equivalent:
-		// idempotent (guarded internally), and it emits its own 'error'
-		// (confirmed via `tar`'s `warnMethod` with `recoverable: false`),
-		// which re-enters the `sink.on('error', ...)` handler below —
-		// harmless, since `source.destroy()`/`reject()` are already
-		// idempotent no-ops on a second call.
-		source.on('error', (error: unknown) => {
-			const err = error instanceof Error ? error : new Error(String(error));
-			sink.abort(err);
-			reject(err);
-		});
-		sink.on('error', (error: unknown) => {
-			const err = error instanceof Error ? error : new Error(String(error));
-			source.destroy(err);
-			reject(err);
-		});
-		// node-tar's Unpack stream signals completion via 'close' (all entry
-		// writes flushed), not 'finish' (input fully consumed) — resolving on
-		// 'finish' could hand the caller a tmpDir whose db.sqlite is still
-		// being written.
-		sink.on('close', () => {
-			resolve();
-		});
-		source.pipe(sink);
-	});
+			yield chunk;
+		}
+	})();
+	await extract({ ...extractOptions, input }, fileList);
+	// tar stops reading at the end-of-archive marker, which can leave the last
+	// blocks of the file unread.
+	if (readBytes < totalBytes) {
+		onProgress(totalBytes, totalBytes);
+	}
 }

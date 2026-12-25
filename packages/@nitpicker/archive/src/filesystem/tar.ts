@@ -1,6 +1,7 @@
 import { createWriteStream } from 'node:fs';
 import { lstat, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 import { create } from 'tar';
 
@@ -29,6 +30,8 @@ import { listRegularFilesNoFollow } from './list-regular-files-no-follow.js';
  *   written so far (clamped to the estimate) and the estimated total. Omit
  *   to let tar write the file itself, without progress callbacks.
  * @returns A promise that resolves when the TAR archive has been created.
+ * @throws {Error} If a file cannot be read, or disappears before it is archived.
+ *   The incomplete archive stays at `outputPath`.
  * @example
  * ```ts
  * await tar('/tmp/work/site', '/tmp/site.nitpicker', (written, total) => {
@@ -43,16 +46,16 @@ export async function tar(
 ) {
 	const baseDir = path.dirname(dir);
 	const targetDir = path.relative(baseDir, dir);
+	const options = {
+		gzip: false,
+		cwd: baseDir,
+		preservePaths: false,
+		// By default tar only warns about a path that does not exist and leaves it
+		// out. Callers delete `dir` afterwards, so a gap has to fail instead.
+		strict: true,
+	};
 	if (!onProgress) {
-		await create(
-			{
-				gzip: false,
-				cwd: baseDir,
-				file: outputPath,
-				preservePaths: false,
-			},
-			[targetDir],
-		);
+		await create({ ...options, file: outputPath }, [targetDir]);
 		return;
 	}
 
@@ -67,37 +70,14 @@ export async function tar(
 		}
 	}
 
-	await new Promise<void>((resolve, reject) => {
-		const source = create(
-			{
-				gzip: false,
-				cwd: baseDir,
-				preservePaths: false,
-			},
-			[targetDir],
-		);
-		const sink = createWriteStream(outputPath);
+	const archive = create(options, [targetDir]);
+	await pipeline(async function* () {
 		let writtenBytes = 0;
-		source.on('data', (chunk: Buffer) => {
+		for await (const chunk of archive) {
 			writtenBytes += chunk.length;
 			onProgress(Math.min(writtenBytes, totalBytes), totalBytes);
-		});
-		// .pipe() does not destroy the other side on error, so an error on
-		// either stream would otherwise leave the write side dangling open.
-		source.on('error', (error: unknown) => {
-			const err = error instanceof Error ? error : new Error(String(error));
-			sink.destroy(err);
-			reject(err);
-		});
-		sink.on('error', (error: unknown) => {
-			const err = error instanceof Error ? error : new Error(String(error));
-			source.destroy(err);
-			reject(err);
-		});
-		sink.on('close', () => {
-			onProgress(totalBytes, totalBytes);
-			resolve();
-		});
-		source.pipe(sink);
-	});
+			yield chunk;
+		}
+	}, createWriteStream(outputPath));
+	onProgress(totalBytes, totalBytes);
 }

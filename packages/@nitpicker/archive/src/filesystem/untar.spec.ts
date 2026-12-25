@@ -1,7 +1,17 @@
-import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import {
+	writeFileSync,
+	readFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	truncateSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { create, WriteEntry } from 'tar';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { tar } from './tar.js';
@@ -61,6 +71,66 @@ describe('untar', () => {
 		expect(calls.at(-1)![0]).toBe(tarSize);
 		// And the extraction itself still completed.
 		expect(existsSync(path.join(extractDir, 'source', 'a.txt'))).toBe(true);
+	});
+
+	it('reports the whole archive in the last call when tar stops before the last chunk', async () => {
+		// The archive ends with two null blocks, and tar stops at the first one.
+		// This size puts the second one into a chunk (64 KiB) of its own.
+		const tarPath = path.join(testDir, 'archive.tar');
+		writeFileSync(path.join(srcDir, 'a.txt'), '');
+		await tar(srcDir, tarPath);
+		const contentSize = 64 * 1024 + 512 - statSync(tarPath).size;
+		writeFileSync(path.join(srcDir, 'a.txt'), 'a'.repeat(contentSize));
+		await tar(srcDir, tarPath);
+		const tarSize = statSync(tarPath).size;
+		expect(tarSize).toBe(64 * 1024 + 512);
+
+		const calls: [number, number][] = [];
+		await untar(tarPath, {
+			cwd: extractDir,
+			onProgress: (readBytes, totalBytes) => {
+				calls.push([readBytes, totalBytes]);
+			},
+		});
+
+		expect(calls).toEqual([
+			[64 * 1024, tarSize],
+			[tarSize, tarSize],
+		]);
+		expect(statSync(path.join(extractDir, 'source', 'a.txt')).size).toBe(contentSize);
+	});
+
+	it('rejects when the archive is cut off, with and without onProgress', async () => {
+		writeFileSync(path.join(srcDir, 'a.txt'), 'a'.repeat(100_000));
+		const tarPath = path.join(testDir, 'archive.tar');
+		await tar(srcDir, tarPath);
+		truncateSync(tarPath, 50_000);
+
+		await expect(untar(tarPath, { cwd: extractDir })).rejects.toThrow('TAR_BAD_ARCHIVE');
+		await expect(
+			untar(tarPath, {
+				cwd: extractDir,
+				onProgress: () => {
+					// no-op: only the rejection matters here
+				},
+			}),
+		).rejects.toThrow('TAR_BAD_ARCHIVE');
+	});
+
+	it('skips a symbolic link that leaves cwd through another link', async () => {
+		const tarPath = path.join(testDir, 'archive.tar');
+		await create({ file: tarPath }, [
+			new WriteEntry({ path: 'source/sub/up', type: 'SymbolicLink', linkpath: '..' }),
+			new WriteEntry({
+				path: 'source/escape',
+				type: 'SymbolicLink',
+				linkpath: 'sub/up/../..',
+			}),
+		]);
+
+		await untar(tarPath, { cwd: extractDir });
+
+		expect(readdirSync(path.join(extractDir, 'source'))).toEqual(['sub']);
 	});
 
 	it('rejects (without hanging) when the source stream errors mid-read', async () => {

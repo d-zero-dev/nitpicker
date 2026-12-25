@@ -2041,13 +2041,12 @@ __metadata:
     "@nitpicker/core": "npm:0.25.2"
     "@types/debug": "npm:4.1.13"
     "@types/fs-extra": "npm:11.0.4"
-    "@types/tar": "npm:7.0.87"
     "@types/unzipper": "npm:0.10.11"
     debug: "npm:4.4.3"
     fs-extra: "npm:11.4.1"
     knex: "npm:3.3.0"
     libsql: "npm:0.5.29"
-    tar: "npm:7.5.24"
+    tar: "npm:8.1.12"
   languageName: unknown
   linkType: soft
 
@@ -4415,15 +4414,6 @@ __metadata:
   dependencies:
     "@types/node": "npm:*"
   checksum: 10c0/a58ba341cb9e7d74f71810a88862da7b2a6fa42e2a1fc0ce40498f6ea1d44382f0640117057da779f74c47039f7166bf48fad02dc876f94e005c7afa50f5e129
-  languageName: node
-  linkType: hard
-
-"@types/tar@npm:7.0.87":
-  version: 7.0.87
-  resolution: "@types/tar@npm:7.0.87"
-  dependencies:
-    tar: "npm:*"
-  checksum: 10c0/23243d293a9ae2cae647f39d56587f24bca947409d75afe9d44987d07dabca9e64ef2f5cb6cb561e14b6c2e1990c420f9d67ba27c9f73d0becd33595ec6464a5
   languageName: node
   linkType: hard
 
@@ -12527,7 +12517,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:*, tar@npm:7.5.22, tar@npm:^7.4.3, tar@npm:^7.5.2, tar@npm:^7.5.7":
+"tar@npm:7.5.22, tar@npm:^7.4.3, tar@npm:^7.5.2, tar@npm:^7.5.7":
   version: 7.5.22
   resolution: "tar@npm:7.5.22"
   dependencies:
@@ -12540,16 +12530,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:7.5.24":
-  version: 7.5.24
-  resolution: "tar@npm:7.5.24"
-  dependencies:
-    "@isaacs/fs-minipass": "npm:^4.0.0"
-    chownr: "npm:^3.0.0"
-    minipass: "npm:^7.1.2"
-    minizlib: "npm:^3.1.0"
-    yallist: "npm:^5.0.0"
-  checksum: 10c0/6e9b955e6af05fdabf0400cd166f45795c7595657906a9afb1a86fe94a491936e1a7c1d068ec9ab8145db0fea66f0294db0a23f2e0183124d110df450f154275
+"tar@npm:8.1.12":
+  version: 8.1.12
+  resolution: "tar@npm:8.1.12"
+  checksum: 10c0/1468caaa2414da3e98290f83872dc4c45823a0c930a8509938ef5a836e43f2f267488ad319f5dc641615c555b93970fc77ad6dd23710d92238e1df0bf011febf
   languageName: node
   linkType: hard
 

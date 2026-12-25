@@ -32,9 +32,8 @@ const MAX_EXTENDED_PAYLOAD_SIZE = 1_000_000;
  *
  * Parses raw tar headers directly (ustar fixed fields, PAX extended headers,
  * GNU longname/longlink) instead of using the `tar` package's `list()` —
- * `list()` reads the entire archive stream to completion even after
- * `onReadEntry` has found what it needs (no internal early-abort), so on a
- * 15 GB+ archive it was a second full read on top of `untar()`'s own read.
+ * `list()` goes through every entry of the archive even after `onEntry` has
+ * found what it needs (no internal early-abort).
  * The fast path here stops at the first top-level directory entry, typically
  * reading well under 1 KB. Falls back to the original `list()`-based scan on
  * anything it doesn't recognize (unknown typeflag sequence, truncated read,
@@ -204,10 +203,10 @@ async function peekTarTopDirFast(tarFilePath: string): Promise<string | null> {
 
 /**
  * Exhaustive fallback for {@link peekTarTopDir}: scans the tar's entry list
- * via the `tar` package. Reads the archive to completion regardless of when
- * a match is found (no early-abort in the `tar` package's `list()` API),
- * which is exactly the cost {@link peekTarTopDirFast} exists to avoid — this
- * path only runs when the fast path can't make sense of the header stream.
+ * via the `tar` package. Goes through every entry regardless of when a match
+ * is found (no early-abort in the `tar` package's `list()` API), which is
+ * exactly the cost {@link peekTarTopDirFast} exists to avoid — this path only
+ * runs when the fast path can't make sense of the header stream.
  * @param tarFilePath - Path to the `.nitpicker` tar file.
  * @returns The first top-level directory name found in the archive.
  * @throws {Error} When the tar contains no top-level directory entry.
@@ -216,7 +215,7 @@ async function peekTarTopDirViaList(tarFilePath: string): Promise<string> {
 	let found: string | null = null;
 	await list({
 		file: tarFilePath,
-		onReadEntry: (entry) => {
+		onEntry: (entry) => {
 			if (found !== null) return;
 			// Only Directory entries count. Files at the tar root would
 			// otherwise win — and macOS BSD tar embeds AppleDouble (`._*`)
