@@ -525,16 +525,12 @@ describe('Inventory scrape-phase failure leaves ingested state in the stub, unpa
 		await fs.rm(cwd, { recursive: true, force: true });
 	});
 
-	// NOTE on ordering: the two stub-reading tests below run BEFORE "leaves
-	// the original .nitpicker untouched". `Archive.open({ filePath, cwd })`
-	// computes its tmpDir deterministically from `TMP_DIR_PREFIX +
-	// basename(filePath)` under `cwd` — the SAME path the failed
-	// `inventory()` call's stub already occupies (same `filePath`/`cwd`).
-	// Opening it re-extracts the baseline into that path (clobbering the
-	// stub's ingested rows) and closing that `Archive` (unlike an
-	// `ArchiveAccessor` from `Archive.connect`) removes tmpDir entirely on
-	// `close()`. Reading the stub first avoids racing that destructive
-	// reuse of the same on-disk path.
+	// NOTE on `cwd`: `Archive.open({ filePath, cwd })` computes its tmpDir
+	// deterministically from `TMP_DIR_PREFIX + basename(filePath)` under
+	// `cwd` — the SAME path the failed `inventory()` call's stub already
+	// occupies (same `filePath`/`cwd`). It rejects rather than replace the
+	// stub's ingested rows, so "leaves the original .nitpicker untouched"
+	// opens the archive in another directory.
 	it('persists pre-inserted inventory-seed rows in the stub tmpDir despite the scrape throw', async () => {
 		// The ingested state is not lost — it survives in the STUB
 		// (tmpDir), which `releaseHandle()` leaves on disk with its lock
@@ -591,10 +587,11 @@ describe('Inventory scrape-phase failure leaves ingested state in the stub, unpa
 		// archive (a pre-inventory baseline with no `/inventory/*` routes)
 		// must NOT show the seed rows this inventory pass ingested. If
 		// `write()` were called here, this archive would gain them and the
-		// invariant would not hold. Runs LAST in this describe (see the
-		// ordering note above the stub tests) — `Archive.open` here reuses the
-		// stub's tmpDir path and destroys it on close.
-		const accessor = await Archive.open({ filePath, cwd });
+		// invariant would not hold.
+		const openCwd = await fs.mkdtemp(path.join(cwd, 'open-'));
+		// Behavior change: `Archive.open` rejects a `cwd` that has the stub, instead of replacing the stub with the archive.
+		const accessor = await Archive.open({ filePath, cwd: openCwd });
+		// const accessor = await Archive.open({ filePath, cwd }); // previous
 		try {
 			const knex = accessor.getKnex();
 			const rows = (await knex('content_items as ci')

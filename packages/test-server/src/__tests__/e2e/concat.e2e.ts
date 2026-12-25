@@ -188,6 +188,22 @@ describe('concat', () => {
 		expect(() => JSON.parse(summary.stdout)).not.toThrow();
 	}, 60_000);
 
+	it('keeps a directory that has the name of the output', async () => {
+		const userFile = path.join(cwd, 'same-name', 'notes.txt');
+		await fs.mkdir(path.dirname(userFile));
+		await fs.writeFile(userFile, 'mine');
+
+		const result = await runCli(
+			['concat', archiveAPath, archiveBPath, '-o', 'same-name'],
+			cwd,
+		);
+
+		expect(result.exitCode, result.stderr).toBe(0);
+		expect(await fs.readFile(userFile, 'utf8')).toBe('mine');
+		const summary = await runCli(['query', 'same-name.nitpicker', 'summary'], cwd);
+		expect(JSON.parse(summary.stdout)).toMatchObject({ internalPages: 5 });
+	}, 60_000);
+
 	it('refuses to overwrite an existing output path', async () => {
 		const outputPath = path.join(cwd, 'preexisting.nitpicker');
 		await fs.writeFile(outputPath, '');
