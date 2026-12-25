@@ -52,7 +52,7 @@ jobs:
           fi
           files="$(git diff --name-only "$base" HEAD)"
           printf '%s\n' "$files"
-          common='package\.json$|yarn\.lock$|\.yarnrc\.yml$|rust-toolchain\.toml$|\.github/workflows/checks\.yml$'
+          common='package\.json$|yarn\.lock$|\.yarnrc\.yml$|rust-toolchain\.toml$|\.cargo/config\.toml$|\.github/workflows/checks\.yml$'
           e2e="^(packages/@nitpicker/(archive|cli|core|crawler|query|report-google-sheets|report-html|viewer)/|packages/test-server/|vitest\.e2e\.config\.ts$|$common)"
           viewer="^(packages/@nitpicker/(viewer|query|archive|core|cli)/|$common)"
           if printf '%s\n' "$files" | grep -Eq "$e2e"; then echo "e2e=true"; else echo "e2e=false"; fi >> "$GITHUB_OUTPUT"
