@@ -100,6 +100,22 @@ describe('peekTarTopDir', () => {
 		expect(await peekTarTopDir(tarPath)).toBe(longName);
 	});
 
+	it('skips "." and "..", which do not name a directory of the archive', async () => {
+		await fs.mkdir(workingDir, { recursive: true });
+		const { create, WriteEntry } = await import('tar');
+		const outside = new WriteEntry({ path: '../outside/', type: 'Directory' });
+		const current = new WriteEntry({ path: '././', type: 'Directory' });
+		const site = new WriteEntry({ path: 'site/', type: 'Directory' });
+		const tarPath = path.resolve(workingDir, 'dots-first.nitpicker');
+		const dotsOnlyPath = path.resolve(workingDir, 'dots-only.nitpicker');
+		created.push(tarPath, dotsOnlyPath);
+		await create({ file: tarPath }, [outside, current, site]);
+		await create({ file: dotsOnlyPath }, [outside, current]);
+
+		expect(await peekTarTopDir(tarPath)).toBe('site');
+		await expect(peekTarTopDir(dotsOnlyPath)).rejects.toThrow(/no top-level directory/);
+	});
+
 	it('throws the same not-found error as the list()-based path for a directory-less tar', async () => {
 		// A tar containing only a file at the root (no directory entry) must
 		// fail identically whichever path handles it — the fast path returns

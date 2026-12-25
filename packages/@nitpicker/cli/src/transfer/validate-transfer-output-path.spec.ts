@@ -34,11 +34,12 @@ describe('validateTransferOutputPath', () => {
 		);
 	});
 
+	// Behavior change: the name is about the directory that `Archive.write()` replaced. It does not use that directory, so the output is accepted.
 	it('throws when the sibling write-target directory already exists', async () => {
 		await fs.mkdir(siblingDir, { recursive: true });
-		expect(() => validateTransferOutputPath('validate-output', workingDir)).toThrow(
-			/directory already exists/,
-		);
+		// Behavior change: a directory with the name of the output is not refused
+		expect(validateTransferOutputPath('validate-output', workingDir)).toBe(outputFile);
+		// expect(() => validateTransferOutputPath('validate-output', workingDir)).toThrow(/directory already exists/); // previous
 	});
 
 	it('throws when a stale tmpDir already exists', async () => {
@@ -46,5 +47,20 @@ describe('validateTransferOutputPath', () => {
 		expect(() => validateTransferOutputPath('validate-output', workingDir)).toThrow(
 			/stale working directory/,
 		);
+	});
+
+	it('looks for the stale tmpDir in the working directory when the output is in another one', async () => {
+		await fs.mkdir(tmpDir, { recursive: true });
+		await fs.mkdir(siblingDir, { recursive: true });
+		expect(() =>
+			validateTransferOutputPath('validate-output/validate-output', workingDir),
+		).toThrow(`A stale working directory already exists: ${tmpDir}`);
+	});
+
+	it('accepts the output when only the directory of the output has a tmpDir of that name', async () => {
+		await fs.mkdir(path.join(siblingDir, path.basename(tmpDir)), { recursive: true });
+		expect(
+			validateTransferOutputPath('validate-output/validate-output', workingDir),
+		).toBe(path.join(siblingDir, 'validate-output.nitpicker'));
 	});
 });

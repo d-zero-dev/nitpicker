@@ -3,9 +3,8 @@ import path from 'node:path';
 
 import { acquireArchiveLock, ArchiveLockError } from '../archive-lock.js';
 import { Database } from '../database.js';
-import { peekTarTopDir } from '../filesystem/peek-tar-top-dir.js';
 import { rename } from '../filesystem/rename.js';
-import { untar } from '../filesystem/untar.js';
+import { withExtractedArchive } from '../filesystem/with-extracted-archive.js';
 import { IncompatibleArchiveError } from '../meta/types.js';
 
 import { computeArchiveCacheKey } from './compute-archive-cache-key.js';
@@ -175,37 +174,29 @@ async function runExtraction(
 		// OS-level temp cleanup.
 		await quarantineHalfPopulatedCacheDir(cacheDir);
 
-		const stagingDir = `${cacheDir}.staging`;
-		// Stage clean: a previous crashed run may have left
-		// `<cacheDir>.staging/` around. `untar` would happily merge into
-		// it (with `newer:true` cherrypicking entries) so wipe first.
-		await fs.rm(stagingDir, { recursive: true, force: true });
-		await fs.mkdir(stagingDir, { recursive: true });
-
-		await untar(archivePath, { cwd: stagingDir, onProgress: onExtractProgress });
-
-		// Concurrent-writer detection: if the source archive changed
-		// during our untar, the contents we just landed do NOT match the
-		// `cacheKey` that named the directory. Drop the staging dir and
-		// surface as an error so the caller (or a retry) can pick up the
-		// new key.
-		const postKey = await computeArchiveCacheKey(archivePath);
-		if (postKey !== cacheKey) {
-			await fs.rm(stagingDir, { recursive: true, force: true });
-			throw new Error(
-				`Archive changed during cache extraction (key ${cacheKey} -> ${postKey}); ` +
-					`refusing to land mismatched contents at ${cacheDir}.`,
-			);
-		}
-
-		const innerDirName = await peekTarTopDir(archivePath);
-		const extractedInner = path.resolve(stagingDir, innerDirName);
-		// Move the inner directory into the cache slot. Any old quarantine
-		// is already aside, so the target is guaranteed empty.
-		await rename(extractedInner, cacheDir, true);
-		// The empty `stagingDir` wrapper is no longer useful — best effort
-		// remove (ignore errors, OS cleanup catches stragglers).
-		await fs.rm(stagingDir, { recursive: true, force: true }).catch(() => {});
+		await withExtractedArchive(
+			{
+				archivePath,
+				stagingDir: `${cacheDir}.staging`,
+				onProgress: onExtractProgress,
+			},
+			async (extractedDir) => {
+				// Concurrent-writer detection: if the source archive changed
+				// during our untar, the contents we just landed do NOT match the
+				// `cacheKey` that named the directory. Surface as an error so the
+				// caller (or a retry) can pick up the new key.
+				const postKey = await computeArchiveCacheKey(archivePath);
+				if (postKey !== cacheKey) {
+					throw new Error(
+						`Archive changed during cache extraction (key ${cacheKey} -> ${postKey}); ` +
+							`refusing to land mismatched contents at ${cacheDir}.`,
+					);
+				}
+				// Move the inner directory into the cache slot. Any old quarantine
+				// is already aside, so the target is guaranteed empty.
+				await rename(extractedDir, cacheDir, true);
+			},
+		);
 
 		// Validate + migrate: open in WRITER mode so the full migration
 		// stack runs (initSchema / migrate*). On failure (db.sqlite

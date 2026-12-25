@@ -6,29 +6,29 @@
 
 コードに出てくる名前のうち、名前だけでは意味が分かりにくいものをまとめる。
 
-| 用語                   | 意味                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| アーカイブ             | クロール結果を保存した`.nitpicker`ファイル                                                                                                             |
-| stub                   | クロール中のデータを保存する作業ディレクトリ。クロールが完了すると`.nitpicker`にまとめる。中断したときは削除されずに残り、`crawl --resume`で再開できる |
-| stub mode              | stubをviewerなどで直接開いて参照する状態                                                                                                               |
-| write model            | クロール結果を保存するテーブル。entityテーブルとrefテーブルが中心になる                                                                                |
-| entityテーブル         | ページ・リソース・リンク・画像を保存するテーブル（`content_items`、`anchor_edges`など）                                                                |
-| refテーブル            | URLや文字列のように繰り返し現れる値を、1つの値につき1行で保存するテーブル（`url_refs`、`text_refs`など）                                               |
-| adjunctテーブル        | ページに付随するデータ（エラー、技術スタック、JSON-LDなど）と、実行履歴を保存するテーブル（`create-adjunct-tables.ts`）                                |
-| legacyテーブル         | 0.13より前の形式のテーブル（`pages`、`anchors`など）                                                                                                   |
-| read model             | viewerの表示用に、write modelから事前に集計したテーブル（`viewer_*`）                                                                                  |
-| fast path              | read modelを参照して結果を返す処理                                                                                                                     |
-| live path              | read modelを使用せず、write modelをその場で集計して結果を返す処理                                                                                      |
-| `fromList`のアーカイブ | `crawl --list`/`--list-file`で作成したアーカイブ（`config.fromList`が`true`）                                                                          |
-| ExURL                  | `@d-zero/shared/parse-url`がURLを解析して返すオブジェクト                                                                                              |
-| body hash              | 本文（`<body>`の中）が同じページを検出するためのハッシュ（`page_meta.body_hash`）                                                                      |
-| URL alias              | 表記は違うが、同じページとみなすURL（`content_items.alias_of_id`）。判定の条件には、Tier AとTier Bの2種類がある                                        |
-| URL形状                | URLのうち、数字を含むパスの階層を`{n}`に、クエリの値を`{v}`に置き換えたもの（`computeShapeKey`）。形が同じURLをまとめて扱うために使用する              |
-| 孤立集合               | 通常のクロールでは見つからず、`--inventory`で見つかったページのうち、互いにリンクでつながっている2ページ以上のまとまり。viewerの画面名と同じ           |
-| クロール抑制           | 同じ内容のページを際限なく生成するURL形状を検出し、それ以上クロールしない機能（`--dedupe-cap`）。viewerの画面名と同じ                                  |
-| golden                 | 以前の出力を記録したファイル。変更後の出力がこれと一致するかをテストで検証する                                                                         |
-| oracle                 | 出力が正しいかを検証するためだけに残した別の実装。ビルドの対象に含めない                                                                               |
-| parityテスト           | 2つの実装の出力が一致するかを検証するテスト（`*.parity.spec.ts`）                                                                                      |
+| 用語                   | 意味                                                                                                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| アーカイブ             | クロール結果を保存した`.nitpicker`ファイル                                                                                                                                                     |
+| stub                   | クロール中のデータを保存する作業ディレクトリ。クロールが完了すると`.nitpicker`にまとめる。中断したときと、`.nitpicker`を書き込めなかったときは、削除されずに残り、`crawl --resume`で再開できる |
+| stub mode              | stubをviewerなどで直接開いて参照する状態                                                                                                                                                       |
+| write model            | クロール結果を保存するテーブル。entityテーブルとrefテーブルが中心になる                                                                                                                        |
+| entityテーブル         | ページ・リソース・リンク・画像を保存するテーブル（`content_items`、`anchor_edges`など）                                                                                                        |
+| refテーブル            | URLや文字列のように繰り返し現れる値を、1つの値につき1行で保存するテーブル（`url_refs`、`text_refs`など）                                                                                       |
+| adjunctテーブル        | ページに付随するデータ（エラー、技術スタック、JSON-LDなど）と、実行履歴を保存するテーブル（`create-adjunct-tables.ts`）                                                                        |
+| legacyテーブル         | 0.13より前の形式のテーブル（`pages`、`anchors`など）                                                                                                                                           |
+| read model             | viewerの表示用に、write modelから事前に集計したテーブル（`viewer_*`）                                                                                                                          |
+| fast path              | read modelを参照して結果を返す処理                                                                                                                                                             |
+| live path              | read modelを使用せず、write modelをその場で集計して結果を返す処理                                                                                                                              |
+| `fromList`のアーカイブ | `crawl --list`/`--list-file`で作成したアーカイブ（`config.fromList`が`true`）                                                                                                                  |
+| ExURL                  | `@d-zero/shared/parse-url`がURLを解析して返すオブジェクト                                                                                                                                      |
+| body hash              | 本文（`<body>`の中）が同じページを検出するためのハッシュ（`page_meta.body_hash`）                                                                                                              |
+| URL alias              | 表記は違うが、同じページとみなすURL（`content_items.alias_of_id`）。判定の条件には、Tier AとTier Bの2種類がある                                                                                |
+| URL形状                | URLのうち、数字を含むパスの階層を`{n}`に、クエリの値を`{v}`に置き換えたもの（`computeShapeKey`）。形が同じURLをまとめて扱うために使用する                                                      |
+| 孤立集合               | 通常のクロールでは見つからず、`--inventory`で見つかったページのうち、互いにリンクでつながっている2ページ以上のまとまり。viewerの画面名と同じ                                                   |
+| クロール抑制           | 同じ内容のページを際限なく生成するURL形状を検出し、それ以上クロールしない機能（`--dedupe-cap`）。viewerの画面名と同じ                                                                          |
+| golden                 | 以前の出力を記録したファイル。変更後の出力がこれと一致するかをテストで検証する                                                                                                                 |
+| oracle                 | 出力が正しいかを検証するためだけに残した別の実装。ビルドの対象に含めない                                                                                                                       |
+| parityテスト           | 2つの実装の出力が一致するかを検証するテスト（`*.parity.spec.ts`）                                                                                                                              |
 
 ## 全体構成
 
@@ -235,7 +235,8 @@ napiに依存するクレートは、公開関数を置く`nitpicker_napi`だけ
   - 読み取りは`query/src/find-duplicate-bodies.ts`と`list-duplicate-body-clusters.ts`が行う。どちらもread modelを使用せず、アーカイブ全体をその場で集計する。titleとdescriptionの重複を検出する`find-duplicates.ts`とは、判定の基準が異なる。
 - **info（クロールの設定。1行だけのテーブル）**
   - 起点とスコープは`roots`だけで表す（`baseUrl` = `roots[0]`）。
-  - `createdCwd`（Issue #350）は、stubを作成したときの`process.cwd()`を記録する列である。`crawling`/`append`/`inventory`/`recrawl`/`retryFailed`が記録し、`resume`は参照するだけで記録しない。`Archive.resume`は、この値から、完成した`.nitpicker`の出力先を決定する（値がなければ、`resume`を実行したときの`process.cwd()`を使用する）。
+  - `createdCwd`（Issue #350）は、完成した`.nitpicker`を書き込むディレクトリを記録する列である。新しいアーカイブでは`CrawlerOrchestrator.crawling`が、既存のアーカイブを更新するときは`Archive.open({ openPluginData: true })`が記録する。`Archive.write()`は、書き込みに失敗すると記録し直す。`Archive.resume`は、参照するだけで記録しない。
+  - `Archive.resume`は、`createdCwd`とstubの名前から、完成した`.nitpicker`の出力先を決定する（`createdCwd`の値がなければ、`resume`を実行したときの`process.cwd()`を使用する）。`info.name`は、stubの名前が`._nitpicker-`で始まらないときにだけ使用する。コピーして名前を変えたアーカイブでも元の名前のままなので、コピー元を上書きしてしまう。
   - `.nitpicker`はほかの人と共有されるので、ローカルの絶対パスを残さない。`Archive.write()`が、tarにまとめる直前（checkpointの直前）に、この列を必ず`null`に戻す。
 - **page_errors、crawl_errors（失敗の記録）**
   - `page_errors`にはスクレイプの失敗、`crawl_errors`にはクローラーで起きた失敗を記録する。エラーの種類は保存せず、読み取るときに`classifyErrorKind`で判定する。
@@ -412,6 +413,20 @@ napiに依存するクレートは、公開関数を置く`nitpicker_napi`だけ
   - **既知の制限**：起点やリストのURLをスクレイプする前に、別のページからのリンクとして、この列に`1`が書き込まれることがある。起点は`processAnchors`を通らずに直接キューに入るので、本来はこの式の対象ではないが、列の値だけでは区別できない。
     - `crawler-orchestrator.ts`の`#crawlUntilPendingClears`/`CrawlerOrchestrator.resume`/`CrawlerOrchestrator.append`/`CrawlerOrchestrator.retryFailed`は、再開する直前に、`list`/`config.roots`のURLを`pendingMetadataOnly`から除外する。`fromList`のアーカイブの`retryFailed`は常に非再帰だが、失敗した起点はページ全体を再取得する。`append`では、それまで外部ページだったURLが新しい起点になることがあるので、既存と新規の起点をすべて除外する。
     - `inventory`/`recrawl`は、`fromList`のアーカイブを受け付けず、必ず再帰的にクロールするので、除外しなくても問題ない。
+- **作業用のファイルは、nitpicker専用の場所だけに置く**
+  - 専用の場所は、stub（`._nitpicker-<名前>`）、そのロックのディレクトリ（`._nitpicker-<名前>.lock`）、展開キャッシュ（`<os.tmpdir>/nitpicker/cache/`）の3つである。ほかには、更新する前のバックアップを、`<名前>.nitpicker.bak`として保存するだけである。
+  - `<名前>.nitpicker`と同じ場所にある`<名前>`ディレクトリは、利用者のものである。`crawl -o archives/`なら`archives/`が、`-o .`なら現在のディレクトリが該当する。作業用に使うと、中のファイルごと削除してしまう。
+  - tarの最上位のディレクトリ名は、`filesystem/tar.ts`の`topDirName`で指定する。そのために、stubの名前を変更しない。
+  - tarは、専用の場所の中（`Archive.open()`では`._nitpicker-<名前>.lock/staging`）に展開し、最後まで展開できてからstubやキャッシュに移動する（`filesystem/with-extracted-archive.ts`）。
+- **stubがすでにあれば、`create()`と`open()`は例外を投げる**（`archive/src/assert-no-unfinished-session.ts`）
+  - 中断したクロールのデータと、書き込みに失敗したアーカイブのデータは、stubにしかない。`create()`が同じstubを使うと、前のページが新しいアーカイブに混ざる。`open()`がそこに展開すると、前のデータを確認せずに削除することになる。
+  - 例外のメッセージでは、`crawl --resume`で再開するか、データが不要なことを確かめてからstubを削除するように案内する。
+  - 準備に失敗したとき（展開の失敗、対応していないバージョンなど）は、作りかけのstubを削除する。残すと、次に開くときに、前のセッションのデータとして扱ってしまう。
+- **`write()`が失敗したら、stubを残す**
+  - 書き始めた後に失敗すると、`.nitpicker`は空になる。既存のアーカイブを更新していたときも、すべてのデータがそろっているのは、stubだけである。`.bak`は、書き込む前に削除している（`viewer-build`を除く）。
+  - `filesystem/tar.ts`は、失敗すると、途中まで書いた内容を消す。ディスクがいっぱいになったときに、空きを元に戻すためである。空きがないと、`resume`が使用する`createdCwd`をstubに記録できない。
+  - `close()`は、`Archive#isWriteIncomplete`が`true`なら、stubを削除しない（`.nitpicker`がまだなければ、もう一度書き込む）。再開したセッションでは、書き込みが完了するまで`true`になる。`crawl`は、stubの場所と、書き込みをやり直すためのコマンド（`crawl --resume <stub>`）を表示する（`cli/src/crawl/format-incomplete-write-notice.ts`）。
+  - 同じデータがほかにもあるときは、stubを削除する。`viewer-build`は、`.bak`があるので`close({ discard: true })`を使用する。`concat`/`split`は、元のアーカイブがあるので`cleanupFailedTransfer`が削除する。
 - **`write()`を呼び出す処理では、必ず`Archive.open({ openPluginData: true })`で開く**
   - `openPluginData`は、名前と違って、tarに入っている`db.sqlite`以外のすべてのファイルを対象にする。
   - `open()`は、既定では`db.sqlite`だけをtmpDirに展開する。一方、`write()`は、tmpDirの中身だけを使用してtarを再作成する。`openPluginData`を指定せずに再クロール（`append`/`inventory`/`recrawl`/`retryFailed`）すると、`db.sqlite`以外のファイル（保存済みのURLリストなど）は展開されず、書き込んだときにエラーも出ないまま失われる（`crawler-orchestrator.ts`の各staticメソッド、`cli/src/commands/viewer-build.ts`）。

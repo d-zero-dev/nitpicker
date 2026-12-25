@@ -1,3 +1,5 @@
+import type { ReadEntry, WarnData } from 'tar';
+
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 
@@ -29,6 +31,16 @@ import { extract } from 'tar';
  * @returns A promise that resolves when extraction is complete.
  * @throws {Error} If the archive cannot be read, is cut off, or has no valid
  *   header. The entries before that point are already extracted.
+ * @throws {Error} If a file cannot be written, for example because the disk is
+ *   full. The message has the path of the first file that failed, and `cause`
+ *   has the original error. The other entries are extracted.
+ * @example
+ * ```ts
+ * await untar('/work/site.nitpicker', {
+ * 	cwd: '/work/staging',
+ * 	fileList: ['site/db.sqlite'],
+ * });
+ * ```
  */
 export async function untar(
 	tarFilePath: string,
@@ -42,30 +54,53 @@ export async function untar(
 	},
 ) {
 	const { cwd, fileList, onProgress } = options ?? {};
+	const writeErrors: { path: string; error: Error }[] = [];
 	const extractOptions = {
 		newer: true,
 		cwd,
 		preservePaths: false,
 		noMtime: true,
+		// tar sets the owner in the archive when it runs as root. Some disks refuse
+		// that even to root, and it would count as a file that cannot be written.
+		preserveOwner: false,
+		// tar only reports a file that it could not write, and extracts the rest.
+		// `strict` would make this an error, but also the entries that tar leaves
+		// out on purpose, such as a link that leaves `cwd`.
+		onwarn: (code: string, _message: string, data: WarnData) => {
+			if (
+				code === 'TAR_ENTRY_ERROR' &&
+				data instanceof Error &&
+				data.name !== 'SymlinkError'
+			) {
+				writeErrors.push({ path: (data.entry as ReadEntry).path, error: data });
+			}
+		},
 	};
-	if (!onProgress) {
+	if (onProgress) {
+		const { size: totalBytes } = await stat(tarFilePath);
+		let readBytes = 0;
+		const input = (async function* () {
+			for await (const chunk of createReadStream(tarFilePath)) {
+				readBytes += chunk.length;
+				onProgress(readBytes, totalBytes);
+				yield chunk;
+			}
+		})();
+		await extract({ ...extractOptions, input }, fileList);
+		// tar stops reading at the end-of-archive marker, which can leave the last
+		// blocks of the file unread.
+		if (readBytes < totalBytes) {
+			onProgress(totalBytes, totalBytes);
+		}
+	} else {
 		await extract({ ...extractOptions, file: tarFilePath }, fileList);
-		return;
 	}
 
-	const { size: totalBytes } = await stat(tarFilePath);
-	let readBytes = 0;
-	const input = (async function* () {
-		for await (const chunk of createReadStream(tarFilePath)) {
-			readBytes += chunk.length;
-			onProgress(readBytes, totalBytes);
-			yield chunk;
-		}
-	})();
-	await extract({ ...extractOptions, input }, fileList);
-	// tar stops reading at the end-of-archive marker, which can leave the last
-	// blocks of the file unread.
-	if (readBytes < totalBytes) {
-		onProgress(totalBytes, totalBytes);
+	const [first] = writeErrors;
+	if (first) {
+		throw new Error(
+			`Could not extract ${first.path} from ${tarFilePath}: ${first.error.message}`,
+			{ cause: first.error },
+		);
 	}
 }

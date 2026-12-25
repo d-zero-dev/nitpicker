@@ -328,7 +328,7 @@ export class Database extends EventEmitter<DatabaseEvent> {
 	/**
 	 * Retrieves the `info.createdCwd` value stamped at stub-creation time.
 	 * Delegates to {@link getCreatedCwdOp}.
-	 * @returns The recorded cwd, or `null` if never stamped.
+	 * @returns The recorded directory, or `null` if never stamped.
 	 */
 	async getCreatedCwd(): Promise<string | null> {
 		return emitErrorAndRetry(

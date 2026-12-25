@@ -20,6 +20,7 @@ import path from 'node:path';
 
 import { ArchiveAccessor } from './archive-accessor.js';
 import { acquireArchiveLock } from './archive-lock.js';
+import { assertNoUnfinishedSession } from './assert-no-unfinished-session.js';
 import { computeArchiveCacheKey } from './cache/compute-archive-cache-key.js';
 import { extractArchiveToCache } from './cache/extract-archive-to-cache.js';
 import { getArchiveCacheRoot } from './cache/get-archive-cache-root.js';
@@ -30,11 +31,11 @@ import { appendText } from './filesystem/append-text.js';
 import { exists } from './filesystem/exists.js';
 import { isDir } from './filesystem/is-dir.js';
 import { outputBinary } from './filesystem/output-binary.js';
-import { peekTarTopDir } from './filesystem/peek-tar-top-dir.js';
 import { remove } from './filesystem/remove.js';
 import { rename } from './filesystem/rename.js';
 import { tar } from './filesystem/tar.js';
-import { untar } from './filesystem/untar.js';
+import { toTarTopDirName } from './filesystem/to-tar-top-dir-name.js';
+import { withExtractedArchive } from './filesystem/with-extracted-archive.js';
 import { safePath } from './safe-path.js';
 import { redactRequestHeaders } from './utils/object/redact-request-headers.js';
 
@@ -78,6 +79,8 @@ export default class Archive extends ArchiveAccessor {
 	#releaseLock: () => Promise<void>;
 	/** Absolute path to the temporary working directory containing the SQLite DB. */
 	#tmpDir: string;
+	/** See {@link Archive.isWriteIncomplete}. */
+	#writeIncomplete = false;
 
 	/**
 	 * The absolute file path of the archive (`.nitpicker` file).
@@ -87,17 +90,33 @@ export default class Archive extends ArchiveAccessor {
 	}
 
 	/**
-	 * The intermediate directory `Archive.write()` produces by renaming
-	 * `tmpDir` before tarring (`{cwd}/{archiveName}`). Exposed so the
-	 * manager can include it in its cleanup-on-failure path: if `tar()`
-	 * fails after the rename, this directory is orphaned and would
-	 * otherwise be invisible to a `rmSync(tmpDir)` recovery.
+	 * Whether the working directory (`tmpDir`) has data that the archive file does
+	 * not have: {@link Archive.write} has started and has not completed the file,
+	 * or the session was resumed and has not been written yet. While it is `true`,
+	 * {@link Archive.close} does not delete that directory, and
+	 * `crawl --resume <tmpDir>` can write the file.
+	 * @example
+	 * ```ts
+	 * try {
+	 * 	await archive.write();
+	 * } catch (error) {
+	 * 	if (archive.isWriteIncomplete) {
+	 * 		console.error(`The data is still in ${archive.tmpDir}`);
+	 * 	}
+	 * 	throw error;
+	 * }
+	 * ```
+	 */
+	get isWriteIncomplete(): boolean {
+		return this.#writeIncomplete;
+	}
+
+	/**
+	 * The same directory as `tmpDir`. {@link Archive.write} does not move it.
+	 * @deprecated Use `tmpDir`.
 	 */
 	get renamedDir(): string {
-		return path.resolve(
-			path.dirname(this.#filePath),
-			path.basename(this.#filePath, path.extname(this.#filePath)),
-		);
+		return this.#tmpDir;
 	}
 
 	private constructor(
@@ -213,9 +232,9 @@ export default class Archive extends ArchiveAccessor {
 		return this.#db.getCrawlingState();
 	}
 	/**
-	 * Retrieves the `info.createdCwd` value stamped when this stub was
-	 * created — see {@link Archive.resume} for how it is used.
-	 * @returns The recorded cwd, or `null` if never stamped.
+	 * Retrieves the `info.createdCwd` value recorded in this stub — see
+	 * {@link Archive.resume} for how it is used.
+	 * @returns The recorded directory, or `null` if never stamped.
 	 */
 	async getCreatedCwd(): Promise<string | null> {
 		return this.#db.getCreatedCwd();
@@ -709,8 +728,8 @@ export default class Archive extends ArchiveAccessor {
 	 * Writes the archive to disk as a `.nitpicker` tar file.
 	 *
 	 * Checkpoints the SQLite WAL so the database is self-contained inside
-	 * `db.sqlite`, renames the temporary working directory to the archive's
-	 * basename, and tars the **entire tmpDir**. `db.sqlite` is normally the
+	 * `db.sqlite`, tars the **entire tmpDir** under the archive's basename,
+	 * and deletes tmpDir. `db.sqlite` is normally the
 	 * only entry (HTML lives as BLOBs in the DB, not a `snapshot-html.zip`),
 	 * but `saveInventorySourceList` (a saved `--inventory` source list) adds
 	 * extra files under tmpDir that get tarred right alongside it.
@@ -720,6 +739,15 @@ export default class Archive extends ArchiveAccessor {
 	 * `db.sqlite`, so a re-crawl (`append` / `inventory` / `retryFailed`)
 	 * opened without it would tar back a tmpDir missing those extra files,
 	 * silently dropping them from the rewritten archive.
+	 *
+	 * tmpDir must not be renamed to the archive's basename to give the tar its
+	 * top-level directory: a directory with that name next to the archive
+	 * belongs to the user (`crawl -o archives/`, or `-o .` for the current
+	 * directory).
+	 *
+	 * If the file cannot be completed, tmpDir keeps the data, and
+	 * {@link isWriteIncomplete} is `true`. Call this method again, or resume
+	 * from tmpDir with {@link Archive.resume}.
 	 * @param options - Optional write settings.
 	 * @param options.onTarProgress - Called as archive bytes are written
 	 *   during the tar step, with the bytes written so far and the estimated
@@ -731,16 +759,22 @@ export default class Archive extends ArchiveAccessor {
 	 *   single synchronous PRAGMA, no countable progress) and `remove`
 	 *   (deleting the tarred-away tmpDir) have no progress signal of their
 	 *   own, so without this a large archive's write looks frozen between
-	 *   the `tar` step's byte updates and completion. `rename` is nearly
-	 *   instant (same-filesystem directory move) but included for
-	 *   completeness — a caller displaying phase labels shouldn't have a
-	 *   gap where the operation is silently between named steps.
+	 *   the `tar` step's byte updates and completion. `rename` has no work:
+	 *   the tar gets the name of its top-level directory without moving
+	 *   anything. It is reported because callers have a label for each of
+	 *   the four steps.
+	 * @throws {Error} If the archive cannot be written, for example because
+	 *   the disk is full, or if it was already written and tmpDir is deleted.
 	 */
 	async write(options?: {
 		onTarProgress?: (writtenBytes: number, totalBytes: number) => void;
 		onStep?: (step: 'checkpoint' | 'rename' | 'tar' | 'remove') => void;
 	}) {
 		saveLog('Starts: %s', this.#filePath);
+		if (!exists(this.#tmpDir)) {
+			throw new Error(`No data to write to ${this.#filePath}: ${this.#tmpDir} is gone`);
+		}
+		this.#writeIncomplete = true;
 		// `.nitpicker` files are routinely shared between users — scrub the
 		// stub-local `createdCwd` (see `Config.createdCwd`'s JSDoc) before it
 		// gets folded into `db.sqlite` and tarred, so a packaged archive never
@@ -750,21 +784,31 @@ export default class Archive extends ArchiveAccessor {
 		// reporting them separately would add a phase label for no visible
 		// wait.
 		await this.#db.updateConfig({ createdCwd: null });
-		options?.onStep?.('checkpoint');
-		await this.#db.checkpoint();
-		const filePathWithoutExt = path.resolve(
-			path.dirname(this.#filePath),
-			path.basename(this.#filePath, path.extname(this.#filePath)),
-		);
-		saveLog('Rename temporary dir: %s to %s', this.#tmpDir, filePathWithoutExt);
-		options?.onStep?.('rename');
-		await rename(this.#tmpDir, filePathWithoutExt, true);
-		saveLog('Tar temporary dir to file: %s to %s', filePathWithoutExt, this.#filePath);
-		options?.onStep?.('tar');
-		await tar(filePathWithoutExt, this.#filePath, options?.onTarProgress);
-		saveLog('Remove temporary dir: %s', filePathWithoutExt);
+		try {
+			options?.onStep?.('checkpoint');
+			await this.#db.checkpoint();
+			options?.onStep?.('rename');
+			saveLog('Tar temporary dir to file: %s to %s', this.#tmpDir, this.#filePath);
+			options?.onStep?.('tar');
+			await tar(
+				{ dir: this.#tmpDir, topDirName: toTarTopDirName(this.#filePath) },
+				this.#filePath,
+				options?.onTarProgress,
+			);
+		} catch (error) {
+			// `Archive.resume` reads the directory of the archive from it. This can
+			// fail for the same reason as the write, and must not hide that reason.
+			await this.#db
+				.updateConfig({ createdCwd: path.dirname(this.#filePath) })
+				.catch((recordError: unknown) => {
+					saveLog('Could not record the directory of the archive: %O', recordError);
+				});
+			throw error;
+		}
+		this.#writeIncomplete = false;
+		saveLog('Remove temporary dir: %s', this.#tmpDir);
 		options?.onStep?.('remove');
-		await remove(filePathWithoutExt);
+		await remove(this.#tmpDir);
 		saveLog('Done: %s', this.#filePath);
 	}
 	/**
@@ -774,25 +818,30 @@ export default class Archive extends ArchiveAccessor {
 	 * partial failure.
 	 * @param options - See {@link close}.
 	 * @param options.timeoutMs
+	 * @param options.discard
 	 * @param options.onRecoveryStart
 	 * @param options.onTarProgress
 	 * @param options.onStep
 	 */
 	async #runFullClose(options?: {
 		timeoutMs?: number;
+		discard?: boolean;
 		onRecoveryStart?: () => void;
 		onTarProgress?: (writtenBytes: number, totalBytes: number) => void;
 		onStep?: (step: 'checkpoint' | 'rename' | 'tar' | 'remove') => void;
 	}): Promise<void> {
 		log('Closing');
 		try {
-			if (!exists(this.#filePath)) {
+			if (!options?.discard && !exists(this.#filePath)) {
 				log("Save the file because it doesn't exist");
 				options?.onRecoveryStart?.();
 				await this.write(options);
+			} else if (!options?.discard && this.#writeIncomplete) {
+				log('Keep temporary dir because the file is incomplete');
 			} else if (exists(this.#tmpDir)) {
 				log('Remove temporary dir');
 				await remove(this.#tmpDir);
+				this.#writeIncomplete = false;
 			}
 			await super.close({ timeoutMs: options?.timeoutMs });
 		} finally {
@@ -941,6 +990,8 @@ export default class Archive extends ArchiveAccessor {
 	 * Initializes a temporary working directory and a fresh SQLite database.
 	 * @param options - Options including the file path and optional working directory.
 	 * @returns A new Archive instance ready for writing crawl data.
+	 * @throws {Error} If the working directory has the data of an unfinished
+	 *   session. See {@link assertNoUnfinishedSession}.
 	 */
 	static async create(options: ArchiveOptions & ParseURLOptions) {
 		const { filePath } = options;
@@ -951,13 +1002,9 @@ export default class Archive extends ArchiveAccessor {
 		});
 		const fileName = path.basename(filePath, path.extname(filePath));
 		const tmpDir = path.resolve(cwd, Archive.TMP_DIR_PREFIX + fileName);
-		const releaseLock = await acquireArchiveLock(tmpDir);
-		try {
-			return await Archive.#init(filePath, tmpDir, releaseLock);
-		} catch (error) {
-			await releaseLock();
-			throw error;
-		}
+		return await Archive.#inNewTmpDir(tmpDir, (releaseLock) =>
+			Archive.#init(filePath, tmpDir, releaseLock),
+		);
 	}
 	/**
 	 * Joins path segments into an absolute path.
@@ -973,6 +1020,10 @@ export default class Archive extends ArchiveAccessor {
 	 *                  whether to extract non-db tar entries, and whether to
 	 *                  invalidate the viewer read model.
 	 * @returns An Archive instance with the extracted data loaded.
+	 * @throws {Error} If the archive cannot be read, is cut off, or has no
+	 *   `db.sqlite`, or if an extracted file cannot be written.
+	 * @throws {Error} If the working directory has the data of an unfinished
+	 *   session. See {@link assertNoUnfinishedSession}.
 	 */
 	static async open(options: ArchiveOptions & ArchiveOpenOptions) {
 		const {
@@ -989,46 +1040,58 @@ export default class Archive extends ArchiveAccessor {
 			openPluginData,
 			invalidateViewerReadModel,
 		});
-		// Read the tar's actual top-level directory name instead of deriving
-		// it from the outer file's basename. `.nitpicker` files are plain
-		// tar archives and users routinely rename them (`mv X.nitpicker
-		// Y.nitpicker`) — that operation must not break `open`. The inner
-		// directory keeps whatever name `Archive.write()` baked in at write
-		// time, and `tmpDir` mirrors the OUTER basename (so concurrent
+		// `.nitpicker` files are plain tar archives and users routinely rename
+		// them (`mv X.nitpicker Y.nitpicker`) — that operation must not break
+		// `open`. The inner directory keeps whatever name `Archive.write()`
+		// baked in at write time (`withExtractedArchive` reads it from the
+		// tar), and `tmpDir` mirrors the OUTER basename (so concurrent
 		// crawls on differently-named copies of the same archive don't
 		// collide on the lockfile).
 		const outerBasename = path.basename(filePath, path.extname(filePath));
-		const innerDirName = await peekTarTopDir(filePath);
 		const tmpDir = path.resolve(cwd, Archive.TMP_DIR_PREFIX + outerBasename);
-		const releaseLock = await acquireArchiveLock(tmpDir);
-		try {
-			const openFiles: string[] = [];
-			if (!openPluginData) {
-				const relDdPath = path.join(innerDirName, Archive.SQLITE_DB_FILE_NAME);
-				openFiles.push(relDdPath);
-			}
-			log('Unzip file: %s (%O)', filePath, openFiles);
-			await untar(filePath, {
-				cwd,
-				fileList: openFiles.length > 0 ? openFiles : undefined,
-				onProgress: onExtractProgress,
-			});
-			const extractedDir = path.resolve(cwd, innerDirName);
-			log('Move directory: %s to %s', extractedDir, tmpDir);
-			await rename(extractedDir, tmpDir, true);
+		return await Archive.#inNewTmpDir(tmpDir, async (releaseLock) => {
+			await withExtractedArchive(
+				{
+					archivePath: filePath,
+					// In the lock directory: only the holder of the lock uses it, and
+					// what a killed process leaves is deleted with the stale lock.
+					stagingDir: path.join(`${tmpDir}.lock`, 'staging'),
+					fileNames: openPluginData ? undefined : [Archive.SQLITE_DB_FILE_NAME],
+					onProgress: onExtractProgress,
+				},
+				async (extractedDir) => {
+					// Connecting to a missing database would create an empty one.
+					if (!exists(path.join(extractedDir, Archive.SQLITE_DB_FILE_NAME))) {
+						throw new Error(
+							`No ${Archive.SQLITE_DB_FILE_NAME} in the archive: ${filePath}`,
+						);
+					}
+					log('Move directory: %s to %s', extractedDir, tmpDir);
+					await rename(extractedDir, tmpDir);
+				},
+			);
 			const archive = await Archive.#init(filePath, tmpDir, releaseLock, onLog);
+			if (openPluginData) {
+				// Every session that is going to write the archive opens it this way. If
+				// it is interrupted, `Archive.resume` has to write to the same place.
+				await archive.#db.updateConfig({
+					createdCwd: path.dirname(path.resolve(filePath)),
+				});
+			}
 			if (invalidateViewerReadModel) {
 				await archive.#db.invalidateViewerReadModel();
 			}
 			return archive;
-		} catch (error) {
-			await releaseLock();
-			throw error;
-		}
+		});
 	}
 	/**
-	 * Resumes an archive from an existing temporary directory
-	 * (e.g., after an interrupted crawl session).
+	 * Resumes an archive from an existing temporary directory, after an
+	 * interrupted crawl session or a failed {@link write}.
+	 *
+	 * The archive is written to the directory recorded in `Config.createdCwd`,
+	 * with the name of the temporary directory without its prefix. Until
+	 * {@link write} completes, {@link close} does not delete the temporary
+	 * directory ({@link isWriteIncomplete}).
 	 *
 	 * Always invalidates the viewer read model, as
 	 * {@link ArchiveOpenOptions.invalidateViewerReadModel} does: resuming means
@@ -1038,31 +1101,43 @@ export default class Archive extends ArchiveAccessor {
 	 *   {@link ArchiveOpenOptions.onLog}'s docs (this writable reconnect
 	 *   runs the same self-healing migrations `Archive.open` does).
 	 * @returns An Archive instance reconnected to the existing data.
-	 * @throws {Error} If the specified path is not a directory.
+	 * @throws {Error} If the specified path is not a directory, or the directory has
+	 *   no session.
 	 */
 	static async resume(targetPath: string, onLog?: (message: string) => void) {
 		log('Resume: %s', targetPath);
 		if (await isDir(targetPath)) {
-			const tmpDir = targetPath;
+			// A path that ends with `/` would put the lock inside the directory.
+			const tmpDir = path.resolve(targetPath);
 			const releaseLock = await acquireArchiveLock(tmpDir);
 			try {
 				const db = await Archive.#connectDB(tmpDir, { onLog });
 				await db.invalidateViewerReadModel();
-				const name =
-					(await db.getName()) ||
-					path.basename(targetPath).replace(Archive.TMP_DIR_PREFIX, '');
-				// Reconstruct the output path from the cwd the interrupted
-				// session was originally started from (see `Config.createdCwd`),
+				// Throws if the directory has no session, whatever its name is.
+				// Otherwise `close()` would write an empty archive and delete the
+				// directory with the files in it.
+				const recordedName = await db.getName();
+				// The name of the directory comes first, because it is the name of the
+				// file that the session opened. A copy of an archive has the name of
+				// the original in `info`, so the original would be overwritten.
+				const dirName = path.basename(tmpDir);
+				const name = dirName.startsWith(Archive.TMP_DIR_PREFIX)
+					? dirName.slice(Archive.TMP_DIR_PREFIX.length)
+					: recordedName || dirName;
+				// Reconstruct the output path from the directory of the archive that
+				// the interrupted session writes (see `Config.createdCwd`),
 				// not this invocation's own `process.cwd()` — `crawl --resume
 				// <stub>` is routinely run from a different directory than the
 				// original `crawl`/`--append`/etc. call. Falls back to this
-				// invocation's cwd for a stub that predates this column.
+				// invocation's cwd for a stub that has no record.
 				const createdCwd = await db.getCreatedCwd();
 				const filePath = path.resolve(
 					createdCwd ?? process.cwd(),
 					name + '.' + Archive.FILE_EXTENSION,
 				);
-				return new Archive(filePath, tmpDir, db, releaseLock);
+				const archive = new Archive(filePath, tmpDir, db, releaseLock);
+				archive.#writeIncomplete = true;
+				return archive;
 			} catch (error) {
 				await releaseLock();
 				throw error;
@@ -1113,6 +1188,35 @@ export default class Archive extends ArchiveAccessor {
 		});
 	}
 	/**
+	 * Sets up a session in a working directory that no other session uses.
+	 *
+	 * If the setup fails, the directory is deleted. It has no data that the archive
+	 * file does not have, and {@link assertNoUnfinishedSession} would stop the next
+	 * session because of it.
+	 * @param tmpDir - Temporary working directory path
+	 * @param setUp - Fills the directory and connects to its database. The archive
+	 *   that it returns releases the lock when it is closed.
+	 * @returns The archive that `setUp` returns.
+	 */
+	static async #inNewTmpDir(
+		tmpDir: string,
+		setUp: (releaseLock: () => Promise<void>) => Promise<Archive>,
+	): Promise<Archive> {
+		const releaseLock = await acquireArchiveLock(tmpDir);
+		try {
+			assertNoUnfinishedSession(tmpDir);
+			try {
+				return await setUp(releaseLock);
+			} catch (error) {
+				await remove(tmpDir).catch(() => {});
+				throw error;
+			}
+		} catch (error) {
+			await releaseLock();
+			throw error;
+		}
+	}
+	/**
 	 * Initializes an Archive instance by connecting to the database.
 	 *
 	 * The advisory lock must already be acquired by the caller; this helper just
@@ -1137,7 +1241,8 @@ export default class Archive extends ArchiveAccessor {
 	/**
 	 * Closes the archive. If the archive file does not yet exist on disk,
 	 * it writes the archive first. If the temporary directory still exists,
-	 * it is removed. The database connection is then closed via
+	 * it is removed, unless it has the only copy of the data
+	 * ({@link isWriteIncomplete}). The database connection is then closed via
 	 * {@link ArchiveAccessor.close} (the base class owns the SQLite handle),
 	 * and finally the archive's advisory lock is released.
 	 *
@@ -1146,8 +1251,9 @@ export default class Archive extends ArchiveAccessor {
 	 * orchestrator paths) await the same promise instead of re-entering
 	 * the destructive prologue on a half-mutated state. If the first
 	 * close fails (e.g. ENOSPC during tar), the rejection propagates to
-	 * all awaiters and the archive stays latched closed — there is no
-	 * safe way to retry `write()` once `tmpDir` has been renamed.
+	 * all awaiters and the archive stays latched closed. The lock is
+	 * released by then, so another process can already own `tmpDir`: use
+	 * {@link Archive.resume} to write the archive again.
 	 *
 	 * **Read-only consumers must not reach this override.** Anything that
 	 * obtains an archive view via {@link Archive.connect} receives an
@@ -1161,10 +1267,14 @@ export default class Archive extends ArchiveAccessor {
 	 *   up taking the recovery-write branch (the archive file doesn't exist
 	 *   yet).
 	 * @param options.timeoutMs - See {@link ArchiveAccessor.close}.
+	 * @param options.discard - Set to `true` to remove the temporary directory
+	 *   without writing the archive, even after a failed {@link write}. For a
+	 *   caller that has another copy of the data, such as a backup of the
+	 *   archive file.
 	 * @param options.onRecoveryStart - Called once, only when this `close()`
 	 *   is about to write the archive because the file doesn't exist on
-	 *   disk yet — e.g. a caller's own explicit `write()` threw before
-	 *   finishing, or was never called at all. Without this, a listener
+	 *   disk yet — e.g. a caller's own explicit `write()` threw before it
+	 *   created the file, or was never called at all. Without this, a listener
 	 *   that already tore down its display after that earlier failure has
 	 *   no way to know a second, recovery write is happening.
 	 * @param options.onTarProgress - See {@link write}.
@@ -1172,6 +1282,7 @@ export default class Archive extends ArchiveAccessor {
 	 */
 	override async close(options?: {
 		timeoutMs?: number;
+		discard?: boolean;
 		onRecoveryStart?: () => void;
 		onTarProgress?: (writtenBytes: number, totalBytes: number) => void;
 		onStep?: (step: 'checkpoint' | 'rename' | 'tar' | 'remove') => void;
@@ -1217,6 +1328,10 @@ type ArchiveOpenOptions = {
 	 * re-crawl (`append` / `inventory` / `retryFailed`) opened with the
 	 * default would tar back a tmpDir missing those extra files, silently
 	 * dropping them from the rewritten archive.
+	 *
+	 * With `true`, the directory of the archive is also recorded in tmpDir
+	 * (`Config.createdCwd`), so that {@link Archive.resume} writes to the same
+	 * place if the session is interrupted.
 	 */
 	openPluginData?: boolean;
 	/**

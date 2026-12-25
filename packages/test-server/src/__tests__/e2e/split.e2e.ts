@@ -169,6 +169,28 @@ describe('split', () => {
 		expect(summary.exitCode).toBe(0);
 	}, 60_000);
 
+	it('keeps a directory that has the name of the output', async () => {
+		const userFile = path.join(cwd, 'same-name', 'notes.txt');
+		await fs.mkdir(path.dirname(userFile));
+		await fs.writeFile(userFile, 'mine');
+
+		const result = await runCli(
+			[
+				'split',
+				combinedArchivePath,
+				`http://localhost:${TEST_SERVER_PORT}/scope/admin/`,
+				'-o',
+				'same-name',
+			],
+			cwd,
+		);
+
+		expect(result.exitCode, result.stderr).toBe(0);
+		expect(await fs.readFile(userFile, 'utf8')).toBe('mine');
+		const summary = await runCli(['query', 'same-name.nitpicker', 'summary'], cwd);
+		expect(JSON.parse(summary.stdout)).toMatchObject({ internalPages: 2 });
+	}, 60_000);
+
 	it('rejects a scope URL outside the source archive entirely', async () => {
 		const result = await runCli(
 			['split', combinedArchivePath, 'http://localhost:1/nonexistent/', '-o', 'nope'],

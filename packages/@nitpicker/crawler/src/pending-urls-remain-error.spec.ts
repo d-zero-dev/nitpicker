@@ -47,4 +47,20 @@ describe('PendingUrlsRemainError', () => {
 		expect(error.message).toContain('no progress');
 		expect(error.message).not.toContain('exhausted');
 	});
+
+	it('gives a resume command that the CLI accepts', () => {
+		const error = new PendingUrlsRemainError({
+			pendingCount: 10,
+			attemptsMade: 3,
+			maxAutoRetry: 3,
+			reason: 'exhausted',
+			stubPath: '/tmp/my site/._nitpicker-example',
+		});
+
+		// `--resume` takes the directory as its value: after the directory, it has no
+		// value, and the directory is read as a URL.
+		expect(error.message).toContain(
+			'`crawl --resume "/tmp/my site/._nitpicker-example"`',
+		);
+	});
 });

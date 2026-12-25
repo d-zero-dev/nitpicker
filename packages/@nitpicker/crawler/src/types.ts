@@ -220,11 +220,12 @@ export interface CrawlEvent {
 	 * Emitted once, only when `[Symbol.asyncDispose]`'s call to
 	 * `Archive.close()` discovers the archive file doesn't exist on disk
 	 * yet and falls back to writing it there — e.g. the caller's own explicit
-	 * `CrawlerOrchestrator.write()` threw partway through (network/disk error
-	 * during tar) before finishing. Emitted before the
-	 * `writeStep`/`writeTarProgress` events this recovery write reuses, so a
-	 * listener knows why a fresh write is starting after one already appeared to
-	 * fail.
+	 * `CrawlerOrchestrator.write()` threw before it created the file. Not emitted
+	 * when it threw later (a full disk during tar): the incomplete file exists
+	 * then, and the data stays in the stub (`Archive.isWriteIncomplete`). Emitted
+	 * before the `writeStep`/`writeTarProgress` events this recovery write
+	 * reuses, so a listener knows why a fresh write is starting after one already
+	 * appeared to fail.
 	 */
 	recoveringArchiveWrite: Record<string, never>;
 

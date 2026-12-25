@@ -7,12 +7,13 @@ import {
 	rmSync,
 	statSync,
 	truncateSync,
+	utimesSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { create, WriteEntry } from 'tar';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { tar } from './tar.js';
 import { untar } from './untar.js';
@@ -117,6 +118,68 @@ describe('untar', () => {
 		).rejects.toThrow('TAR_BAD_ARCHIVE');
 	});
 
+	it('rejects when a file cannot be written, with and without onProgress', async () => {
+		writeFileSync(path.join(srcDir, 'db.sqlite'), 'data');
+		const tarPath = path.join(testDir, 'archive.tar');
+		await tar(srcDir, tarPath);
+		// A directory that is not empty takes the place of the file, so that writing
+		// this one file fails, as it does on a full disk.
+		const blockedPath = path.join(extractDir, 'source', 'db.sqlite');
+		mkdirSync(blockedPath, { recursive: true });
+		writeFileSync(path.join(blockedPath, 'keep.txt'), 'keep');
+		utimesSync(blockedPath, new Date(0), new Date(0));
+
+		const failure = {
+			message: expect.stringContaining('source/db.sqlite'),
+			cause: { code: 'ENOTEMPTY' },
+		};
+		await expect(untar(tarPath, { cwd: extractDir })).rejects.toMatchObject(failure);
+		await expect(
+			untar(tarPath, {
+				cwd: extractDir,
+				onProgress: () => {
+					// no-op: only the rejection matters here
+				},
+			}),
+		).rejects.toMatchObject(failure);
+	});
+
+	it('extracts the other files when one cannot be written, and says why it could not', async () => {
+		for (const name of ['a.txt', 'b.txt', 'c.txt']) {
+			writeFileSync(path.join(srcDir, name), name);
+		}
+		const tarPath = path.join(testDir, 'archive.tar');
+		await tar(srcDir, tarPath);
+		const blockedPath = path.join(extractDir, 'source', 'a.txt');
+		mkdirSync(blockedPath, { recursive: true });
+		writeFileSync(path.join(blockedPath, 'keep.txt'), 'keep');
+		utimesSync(blockedPath, new Date(0), new Date(0));
+
+		await expect(untar(tarPath, { cwd: extractDir })).rejects.toThrow(
+			/^Could not extract source\/a\.txt from .*ENOTEMPTY/,
+		);
+
+		expect(readFileSync(path.join(extractDir, 'source', 'b.txt'), 'utf8')).toBe('b.txt');
+		expect(readFileSync(path.join(extractDir, 'source', 'c.txt'), 'utf8')).toBe('c.txt');
+	});
+
+	it('does not give the files to the owner in the archive, which can be refused, when it runs as root', async () => {
+		const tarPath = path.join(testDir, 'archive.tar');
+		const entry = new WriteEntry({ path: 'db.sqlite', uid: 12_345, gid: 12_345 }, 'data');
+		await create({ file: tarPath }, [entry]);
+		// This process is not really root, so that a change of the owner fails, as
+		// it does for root on a network drive.
+		const getuid = vi.spyOn(process, 'getuid').mockReturnValue(0);
+
+		try {
+			await untar(tarPath, { cwd: extractDir });
+		} finally {
+			getuid.mockRestore();
+		}
+
+		expect(readFileSync(path.join(extractDir, 'db.sqlite'), 'utf8')).toBe('data');
+	});
+
 	it('skips a symbolic link that leaves cwd through another link', async () => {
 		const tarPath = path.join(testDir, 'archive.tar');
 		await create({ file: tarPath }, [
@@ -131,6 +194,19 @@ describe('untar', () => {
 		await untar(tarPath, { cwd: extractDir });
 
 		expect(readdirSync(path.join(extractDir, 'source'))).toEqual(['sub']);
+	});
+
+	it('skips a file below a symbolic link, which could be outside of cwd', async () => {
+		const tarPath = path.join(testDir, 'archive.tar');
+		await create({ file: tarPath }, [
+			new WriteEntry({ path: 'source/sub/a.txt' }, 'a'),
+			new WriteEntry({ path: 'source/link', type: 'SymbolicLink', linkpath: 'sub' }),
+			new WriteEntry({ path: 'source/link/b.txt' }, 'b'),
+		]);
+
+		await untar(tarPath, { cwd: extractDir });
+
+		expect(readdirSync(path.join(extractDir, 'source', 'sub'))).toEqual(['a.txt']);
 	});
 
 	it('rejects (without hanging) when the source stream errors mid-read', async () => {

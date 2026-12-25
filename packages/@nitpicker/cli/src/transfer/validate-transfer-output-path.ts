@@ -8,20 +8,22 @@ import { resolveOutputPath } from '@nitpicker/crawler';
  *
  * Reuses {@link resolveOutputPath} (the exact same normalisation
  * `crawl --output`/`pipeline` apply: relative → absolute, `.nitpicker`
- * appended if missing, parent directory must exist) and adds three
+ * appended if missing, parent directory must exist) and adds two
  * refusals specific to a command that CREATES a brand-new archive rather
  * than resuming/appending an existing one — `concat`/`split` never
  * overwrite:
  *
  * - The resolved path must not already exist (a stale `.nitpicker` file).
- * - Its sibling extension-less directory (`Archive.write()`'s rename
- *   target — see `filesystem/rename.ts`) must not already exist, or
- *   `write()` would silently `rm -rf` it.
- * - Its `._nitpicker-<basename>` tmpDir must not already exist (a stale
- *   stub from an unrelated interrupted session, or `Archive.create`'s
- *   lock would collide).
+ * - The `._nitpicker-<basename>` tmpDir that `Archive.create` is going to
+ *   make in `cwd`, not next to the output, must not already exist (a stale
+ *   stub from an unrelated interrupted session). `Archive.create` rejects it
+ *   too, but only after every source has been extracted.
+ *
+ * A directory with the output's extension-less name (`merged/` for
+ * `-o merged`) is not refused: nothing writes to it.
  * @param output - The raw `-o/--output` flag value.
- * @param cwd - Working directory relative paths are resolved against.
+ * @param cwd - Working directory relative paths are resolved against, and where
+ *   the tmpDir is going to be.
  * @returns The resolved absolute output path.
  * @throws {Error} On any of the checks above, with an operator-facing message.
  * @example
@@ -36,16 +38,8 @@ export function validateTransferOutputPath(output: string, cwd: string): string 
 		throw new Error(`Output already exists: ${resolved}`);
 	}
 
-	const dir = path.dirname(resolved);
 	const basename = path.basename(resolved, path.extname(resolved));
-	const siblingDir = path.join(dir, basename);
-	if (existsSync(siblingDir)) {
-		throw new Error(
-			`A directory already exists at the output's write target: ${siblingDir} — remove it or choose a different output path.`,
-		);
-	}
-
-	const tmpDir = path.join(dir, `._nitpicker-${basename}`);
+	const tmpDir = path.resolve(cwd, `._nitpicker-${basename}`);
 	if (existsSync(tmpDir)) {
 		throw new Error(
 			`A stale working directory already exists: ${tmpDir} — remove it or choose a different output path.`,

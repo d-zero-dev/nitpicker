@@ -103,13 +103,16 @@ export interface Config extends Required<Pick<ParseURLOptions, 'disableQueries'>
 	requestHeaderNames?: string[];
 
 	/**
-	 * The `process.cwd()` recorded when this session's stub (tmpDir) was
-	 * created by `CrawlerOrchestrator.crawling` / `.append` / `.inventory` /
-	 * `.recrawl` / `.retryFailed` — NOT written by `.resume` itself, which
-	 * only reads it. `Archive.resume` uses this (falling back to its own
-	 * `process.cwd()` for a stub that predates this column) to reconstruct
-	 * the completed archive's output path independent of the directory
-	 * `crawl --resume` happens to be invoked from.
+	 * The directory of the archive that this session writes, recorded in the
+	 * stub (tmpDir) by `CrawlerOrchestrator.crawling`, by `Archive.open` with
+	 * `openPluginData` (every session that changes an archive), and by
+	 * `Archive.write` when it fails — NOT by `Archive.resume`, which only reads
+	 * it to reconstruct the completed archive's output path independent of the
+	 * directory `crawl --resume` happens to be invoked from. A stub can have no
+	 * record, for example when it predates this column or when the process was
+	 * killed during `Archive.write`; `Archive.resume` then uses its own
+	 * `process.cwd()`. The value is the working directory, as the name says,
+	 * unless the archive is in another one (`crawl -o out/site`).
 	 *
 	 * `.nitpicker` files are routinely shared between users, and this local
 	 * absolute path (which can embed a username / project layout) has no

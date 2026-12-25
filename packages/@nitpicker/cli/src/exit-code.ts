@@ -12,7 +12,7 @@ export const ExitCode = {
 	 * The crawl ended without finishing — pages remain pending and
 	 * `--max-auto-retry` was exhausted (or made no progress), or auto-retry
 	 * was disabled outright. This is an expected, recoverable outcome
-	 * (`crawl <stub> --resume` / `--retry-failed`), not a crash — distinct from
+	 * (`crawl --resume <stub>` / `--retry-failed`), not a crash — distinct from
 	 * `Fatal` so a caller (CI, an orchestration script) can tell "try again later"
 	 * apart from "something is broken."
 	 */

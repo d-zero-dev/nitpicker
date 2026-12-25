@@ -482,8 +482,9 @@ export class ArchiveManager {
 		// Known limitation: `cwd` is not forwarded here, so `Archive.open`
 		// falls back to `process.cwd()` and materialises `tmpDir` /
 		// `<tmpDir>.lock` next to the caller's cwd rather than next to the
-		// archive file. In production this is harmless (the `finally` in
-		// `Archive.#runFullClose` always releases the lock) but it makes the
+		// archive file. The `finally` in `Archive.#runFullClose` always releases
+		// the lock, but the call fails when an unfinished session of an archive
+		// with the same name is in that directory, and it makes the
 		// writer path (`crawl --append` / `--retry-failed` invoked from an
 		// unrelated directory) drop a `._nitpicker-<basename>` workspace into
 		// the user's cwd for the duration of the run. Forwarding cwd here
@@ -494,18 +495,12 @@ export class ArchiveManager {
 			openPluginData: true,
 			onExtractProgress: this.#onExtractProgress,
 		});
-		// Capture both `tmpDir` and `archive.renamedDir` so a partial-failure
-		// rmSync recovery can clean either — `Archive.write()` renames the
-		// tmpDir to `renamedDir` before tarring, and a `tar()` failure
-		// after that point would leave `renamedDir` orphaned.
-		const renamedDir = archive.renamedDir;
 		return {
 			accessor: archive,
 			archive,
 			close: () => archive.close(),
 			cleanupOnFailure: () => {
 				rmSync(archive.tmpDir, { recursive: true, force: true });
-				rmSync(renamedDir, { recursive: true, force: true });
 			},
 			closing: null,
 			crawlerLockHolder: null,
