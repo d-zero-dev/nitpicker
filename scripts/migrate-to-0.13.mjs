@@ -361,7 +361,7 @@ async function main() {
 		}
 
 		console.log(`[3/3] tar -> ${outputPath}`);
-		await tar.c({ file: tmpOutputPath, cwd: workDir, portable: true }, [
+		await tar.c({ file: tmpOutputPath, cwd: workDir, portable: true, strict: true }, [
 			path.basename(extractedDir),
 		]);
 		await rename(tmpOutputPath, outputPath, false);
