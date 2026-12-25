@@ -81,6 +81,12 @@
 					"rules": {
 						"no-redundant-accessible-name": false
 					}
+				},
+				{
+					"selector": "[role=status]",
+					"rules": {
+						"no-default-aria-value": false
+					}
 				}
 			]
 		},
