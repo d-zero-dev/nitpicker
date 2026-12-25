@@ -315,4 +315,20 @@ describe('extractArchiveToCache', () => {
 		// key cannot be left around to be picked up as "ready".
 		await expect(fs.access(cacheDir)).rejects.toThrow();
 	});
+
+	it('leaves nothing in the cache root when the archive is cut off', async () => {
+		const archivePath = path.join(baseDir, 'cut-off.nitpicker');
+		await buildFakeArchive(archivePath, 'cut-off');
+		const { size } = await fs.stat(archivePath);
+		await fs.truncate(archivePath, Math.floor(size / 2));
+		const cacheRoot = path.join(baseDir, 'cache');
+		const cacheKey = await computeArchiveCacheKey(archivePath);
+		const cacheDir = path.join(cacheRoot, `${cacheKey}-cut-off`);
+
+		await expect(
+			extractArchiveToCache(archivePath, cacheRoot, cacheDir, cacheKey),
+		).rejects.toThrow('TAR_BAD_ARCHIVE');
+
+		expect(await fs.readdir(cacheRoot)).toEqual([]);
+	});
 });

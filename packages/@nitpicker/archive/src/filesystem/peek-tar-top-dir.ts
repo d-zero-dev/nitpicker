@@ -4,6 +4,7 @@ import { open } from 'node:fs/promises';
 
 import { list } from 'tar';
 
+import { isSkippableTarTopDirName } from './is-skippable-tar-top-dir-name.js';
 import { parsePaxPath } from './parse-pax-path.js';
 import { parseTarSizeField } from './parse-tar-size-field.js';
 
@@ -55,23 +56,6 @@ export async function peekTarTopDir(tarFilePath: string): Promise<string> {
 		return fast;
 	}
 	return await peekTarTopDirViaList(tarFilePath);
-}
-
-/**
- * Returns `true` for a top-level directory name that should be skipped: an
- * AppleDouble resource-fork sidecar (`._foo`, from macOS BSD tar) or a PAX
- * header directory (`PaxHeaders.NNN`/`@PaxHeader`). Real `.nitpicker`
- * archives never name their actual top dir with these prefixes. Shared by
- * both the fast path and the `list()` fallback so the two can't drift into
- * accepting different names for the same archive.
- * @param name - Candidate top-level directory name.
- */
-function isSkippableTopDirName(name: string): boolean {
-	return (
-		name.startsWith('._') ||
-		name.startsWith('PaxHeaders') ||
-		name.startsWith('@PaxHeader')
-	);
 }
 
 /**
@@ -188,7 +172,7 @@ async function peekTarTopDirFast(tarFilePath: string): Promise<string | null> {
 
 			if (typeflag === '5') {
 				const top = topSegmentOf(entryPath);
-				if (top && !isSkippableTopDirName(top)) {
+				if (!isSkippableTarTopDirName(top)) {
 					return top;
 				}
 			}
@@ -225,7 +209,7 @@ async function peekTarTopDirViaList(tarFilePath: string): Promise<string> {
 			// of the real top-level dir would win instead of the dir itself.
 			if (entry.type !== 'Directory') return;
 			const top = topSegmentOf(entry.path);
-			if (!top || isSkippableTopDirName(top)) return;
+			if (isSkippableTarTopDirName(top)) return;
 			found = top;
 		},
 	});
