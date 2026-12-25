@@ -107,7 +107,7 @@ describe('migratePageMetaBodyHash', () => {
 		await instance.destroy();
 	});
 
-	it('routes the migration notice through onLog instead of console.error when provided (issue #294)', async () => {
+	it('routes the migration notice through onLog instead of console.error when provided', async () => {
 		const { instance } = await buildLegacyPageMeta('migrate-body-hash-on-log.sqlite');
 		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 		const onLog = vi.fn();

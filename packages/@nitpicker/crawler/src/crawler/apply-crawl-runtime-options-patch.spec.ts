@@ -153,7 +153,7 @@ describe('applyCrawlRuntimeOptionsPatch', () => {
 		expect(() =>
 			applyCrawlRuntimeOptionsPatch(options, { parallels: 4, interval: -1 }),
 		).toThrow(RangeError);
-		// parallels 側は正当な値でも、interval が不正なら全体が拒否され parallels も更新されない
+		// parallelsの値は正しいが、intervalの値が不正なので全体を拒否し、parallelsも更新しない
 		expect(options.parallels).toBe(1);
 	});
 

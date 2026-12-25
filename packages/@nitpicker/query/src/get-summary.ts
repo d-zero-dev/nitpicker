@@ -87,8 +87,7 @@ export async function getSummary(accessor: ArchiveAccessor): Promise<SummaryResu
 	const knex = accessor.getKnex();
 	await requireAliasOfIdColumn(knex);
 	const config = await accessor.getConfig();
-	const { baseUrl, roots, excludes, excludeKeywords, excludeUrls, maxExcludedDepth } =
-		config;
+	const { baseUrl, roots, excludes, excludeKeywords, excludeUrls } = config;
 
 	// `fromList` archives only: internal rows are restricted to the operator's
 	// list (plus redirect/alias destinations), exactly like `viewer_pages`.
@@ -414,7 +413,6 @@ export async function getSummary(accessor: ArchiveAccessor): Promise<SummaryResu
 		excludes,
 		excludeKeywords,
 		excludeUrls,
-		maxExcludedDepth,
 		totalPages: totalNum,
 		internalPages: internalNum,
 		externalPages: externalNum,

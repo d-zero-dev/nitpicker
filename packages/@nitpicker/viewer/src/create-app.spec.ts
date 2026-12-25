@@ -194,14 +194,16 @@ describe('createApp', () => {
 		   documented in the SummaryResult JSDoc. */
 		expect(body.internalContents).toBeGreaterThanOrEqual(body.internalPages);
 		expect(body.externalContents).toBeGreaterThanOrEqual(body.externalPages);
-		/* End-to-end coverage for issue #261: exclude settings written via
+		/* End-to-end coverage: exclude settings written via
 		   `archive.setConfig()` (archive package) must survive the full
 		   config → getSummaryFastPath (query package) → HTTP JSON
 		   (viewer package) pipeline, not just the query-layer unit tests. */
 		expect(body.excludes).toEqual(['/admin/*']);
 		expect(body.excludeKeywords).toEqual(['draft']);
 		expect(body.excludeUrls).toEqual(['https://example.com/temp']);
-		expect(body.maxExcludedDepth).toBe(3);
+		// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+		expect(body).not.toHaveProperty('maxExcludedDepth');
+		// expect(body.maxExcludedDepth).toBe(3); // previous
 	});
 
 	it('GET /api/pages はページ一覧を返す', async () => {

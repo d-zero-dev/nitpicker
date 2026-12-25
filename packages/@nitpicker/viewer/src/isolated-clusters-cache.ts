@@ -61,11 +61,10 @@ export async function getCachedIsolatedClusters(
 	return lru.getOrLoad(context.archiveId, () => {
 		// Resolve accessor lazily inside the cache miss callback so
 		// warm hits do not even hit the manager. Disk persistence
-		// (PR #98 tar cache dir) survives across viewer restarts so a
-		// Ctrl-C / re-open does not re-pay the 25-30 s union-find cost
-		// on the first /api/isolated-* hit. Archive content changes
-		// invalidate via the cache dir's content-hash key (new content
-		// gets a new cacheDir).
+		// (the tar cache dir) survives across viewer restarts so a Ctrl-C / re-open
+		// does not re-pay the 25-30 s union-find cost on the first /api/isolated-*
+		// hit. Archive content changes invalidate via the cache dir's content-hash
+		// key (new content gets a new cacheDir).
 		const accessor = context.manager.get(context.archiveId);
 		return getOrComputeOnDisk(accessor.tmpDir, 'isolated-clusters', () =>
 			computeIsolatedClusters(accessor),

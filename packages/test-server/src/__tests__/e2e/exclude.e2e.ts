@@ -49,17 +49,17 @@ describe('Exclude patterns', () => {
 		});
 
 		it('キーワードマッチしたページがスキップされる', async () => {
-			// キーワードマッチしたページはフルスクレイプされず、contentType を持たない
-			// スキップ済みスタブとして記録される（→ internal-no-page カテゴリ）。
+			// キーワードに一致したページは、スキップしたページとして記録され、本文は保存されない。
+			// contentTypeがないので、internal-no-pageに分類される。
 			const pages = await result.accessor.getPages('internal-no-page');
 			const pageB = pages.find((p) => p.url.pathname === '/exclude/page-b');
 			expect(pageB).toBeDefined();
 			expect(pageB!.isTarget).toBe(false);
 			expect(pageB!.isSkipped).toBe(true);
-			// スキップ理由にマッチしたキーワードが記録される（他の skip 要因と区別できる）。
+			// スキップした理由に、一致したキーワードが記録される（ほかの理由と区別できる）
 			expect(pageB!.skipReason).toContain('FORBIDDEN_KEYWORD');
 
-			// フルスクレイプ済みページ（internal-page）には現れない（negative pin）。
+			// 本文まで取得したページ（internal-page）には含まれない
 			const fullPages = await result.accessor.getPages('internal-page');
 			expect(fullPages.some((p) => p.url.pathname === '/exclude/page-b')).toBe(false);
 		});

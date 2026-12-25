@@ -18,7 +18,7 @@ const INSERT_CHUNK_SIZE = 500;
 
 /**
  * Replaces one page's `page_console_logs` rows wholesale with a freshly
- * captured set of console messages / page errors (issue #228).
+ * captured set of console messages / page errors.
  *
  * Scoped-Replace, the same pattern as `replaceAnchorEdges` /
  * `replaceImageItems`: the page's existing rows are deleted and the new

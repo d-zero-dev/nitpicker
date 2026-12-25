@@ -1,12 +1,10 @@
 import lintStagedConfigGenerator from '@d-zero/lint-staged-config';
 
 /**
- * `@d-zero/lint-staged-config` の既定マッピング（oxlint / oxfmt ベース）から、
- * このリポジトリで使う拡張子だけを写したもの。`defaultMapping` はパッケージの
- * エントリから export されていないため再利用できない（元は同パッケージの
- * `src/default-mapping.ts`）。パッケージが`defaultMapping`を export したらそれに置き換える。
- * cspell は使わない。
- * pug / astro / vue / svelte のファイルは無い。
+ * `@d-zero/lint-staged-config`の既定のマッピング（同パッケージの`src/default-mapping.ts`）から、
+ * このリポジトリで使用する拡張子だけを写した。pug、astro、vue、svelteのファイルはない。
+ * cspellは使用しない。`defaultMapping`はexportされていないので、importできない。
+ * exportされたら、それに置き換える。
  */
 const mapping = {
 	cjs: ['oxlint', 'oxfmt'],

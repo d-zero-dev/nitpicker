@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Benchmarks `/api/resources`'s and `/api/unused-resources`'s
- * `viewer_resources`/`viewer_resource_stats` read-model fast path (issue
- * #110) on a synthetic archive with tens of thousands of resource
- * records — no real customer archive is ever read or referenced.
+ * `viewer_resources`/`viewer_resource_stats` read-model fast path on a synthetic
+ * archive with tens of thousands of resource records — no real customer archive is
+ * ever read or referenced.
  *
  * Records, mirroring `bench-viewer-pages-read-model.mjs`'s Benchmark
  * Contract:
@@ -31,12 +31,11 @@
  * Seeds through the real write path (`Archive.setPage`/`Archive.setResources`/
  * `Archive.setResourcesReferrers`, same as a live crawl) rather than raw
  * `INSERT`s against a hand-picked table shape — the writer moved to the 0.13
- * `content_items`/`resource_items`/`resource_ref_edges` entity tables (issue
- * #196, 2026-07-16) and there is no `pages`/`resources`/`resources-referrers`
- * table in a fresh archive to seed directly. This is slower to seed than a
- * raw bulk `INSERT` but guarantees the synthetic archive matches what
- * `buildViewerReadModel` and `listResources`/`listUnusedResources` actually
- * read from in production.
+ * `content_items`/`resource_items`/`resource_ref_edges` entity tables (2026-07-16)
+ * and there is no `pages`/`resources`/`resources-referrers` table in a fresh archive
+ * to seed directly. This is slower to seed than a raw bulk `INSERT` but guarantees
+ * the synthetic archive matches what `buildViewerReadModel` and
+ * `listResources`/`listUnusedResources` actually read from in production.
  *
  * USAGE
  * -----

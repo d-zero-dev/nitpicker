@@ -13,8 +13,7 @@ import { decodeDataUri } from '../populate-ref-tables/decode-data-uri.js';
 const LOOKUP_CHUNK_SIZE = 200;
 
 /**
- * Batch-resolves `blob_refs.id` for a set of large data-URI values
- * (issue #193).
+ * Batch-resolves `blob_refs.id` for a set of large data-URI values.
  *
  * The routing rule matches {@link ../populate-ref-tables/populate-blob-refs.ts}:
  * only `data:` URIs longer than {@link DATA_URI_URL_REFS_LIMIT} bytes

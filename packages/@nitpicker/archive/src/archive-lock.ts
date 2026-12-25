@@ -33,7 +33,9 @@ export class ArchiveLockError extends Error {
  * Uses `fs.mkdir(lockPath, { recursive: false })` as the atomic primitive so
  * that two concurrent processes targeting the same archive cannot both believe
  * they own it. The lock is published as a sibling directory named
- * `{tmpDir}.lock` containing a `pid.txt` file with the holder's PID.
+ * `{tmpDir}.lock` containing a `pid.txt` file with the holder's PID. The holder
+ * can put work files in it (`Archive.open` extracts the archive there), so the
+ * directory is deleted with everything in it.
  *
  * On `EEXIST` the function tries once to detect a stale lock: if the recorded
  * PID is not alive any more (`process.kill(pid, 0)` throws `ESRCH`), the stale

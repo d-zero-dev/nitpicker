@@ -287,7 +287,7 @@ describe('Inventory crawl run-audit fingerprint (with source file sha256)', () =
 		expect(row.source_file_sha256).toBe(expectedSha256);
 	});
 
-	it('archives the exact source list bytes under inventory/<sha256>.txt (issue #99)', async () => {
+	it('archives the exact source list bytes under inventory/<sha256>.txt', async () => {
 		// Content equality against the original file body — not just
 		// "some file exists" — pins that the saved copy is byte-identical
 		// to what was fed in.
@@ -295,7 +295,7 @@ describe('Inventory crawl run-audit fingerprint (with source file sha256)', () =
 		expect(saved).toBe(listBytes.toString('utf8'));
 	});
 
-	it('survives a second inventory pass on the same archive (openPluginData fix, issue #99)', async () => {
+	it('survives a second inventory pass on the same archive (openPluginData fix)', async () => {
 		// Regression guard for the `openPluginData` bug: `Archive.open`
 		// without it only extracts `db.sqlite`, so a second writer-mode
 		// open + `write()` would tar back a tmpDir missing the saved list
@@ -346,12 +346,12 @@ describe('Inventory crawl run-audit fingerprint (with source file sha256)', () =
 	});
 });
 
-describe('Inventory pre-insert survives interrupted scrape (#121)', () => {
-	// Regression test for issue #121. Before the fix, HTML seeds lived only in
-	// the Crawler's in-memory `LinkList` until `setPage` ran — a Ctrl+C between
-	// dealer pick and `setPage` lost the URL with no archive trace, and
-	// `crawl --resume` could not recover it because the strict-pending set
-	// requires a `pages` row. The fix pre-inserts seeds as
+describe('Inventory pre-insert survives interrupted scrape', () => {
+	// Regression test. If HTML seeds lived only in the Crawler's in-memory
+	// `LinkList` until `setPage` ran, a Ctrl+C between dealer pick and
+	// `setPage` would lose the URL with no archive trace, and `crawl --resume`
+	// could not recover it because the strict-pending set requires a `pages`
+	// row. The orchestrator therefore pre-inserts seeds as
 	// `scraped=0, source='inventory-seed'` *before* the scrape phase, so the
 	// strict pending set (`OR p.source != 'crawled'`) picks them up on resume.
 	//
@@ -362,7 +362,7 @@ describe('Inventory pre-insert survives interrupted scrape (#121)', () => {
 	// re-open the archive and assert the strict-pending set recovers the seed.
 	//
 	// NOTE: this test pins the *pre-insert durability* property, and
-	// (issue #350) also exercises `CrawlerOrchestrator#crawlUntilPendingClears`'s
+	// also exercises `CrawlerOrchestrator#crawlUntilPendingClears`'s
 	// explicit-abort bypass: `orch.abort()` sets `Crawler#signal.aborted`
 	// permanently, so the auto-retry loop returns immediately instead of
 	// retrying against a crawler that can only ever deal zero work from
@@ -416,7 +416,7 @@ describe('Inventory pre-insert survives interrupted scrape (#121)', () => {
 	it('pre-inserts every HTML seed into pages with scraped=0 source=inventory-seed', async () => {
 		// The load-bearing assertion: even though the dealer never scraped a
 		// single seed, every URL is durably tracked as an `inventory-seed`
-		// placeholder in `pages`. Pre-#121, these rows would not exist.
+		// placeholder in `pages`.
 		const knex = accessor.getKnex();
 		const rows = (await knex('content_items as ci')
 			.join('url_refs as ur', 'ci.url_id', 'ur.id')
@@ -470,19 +470,19 @@ describe('Inventory pre-insert survives interrupted scrape (#121)', () => {
 	});
 });
 
-describe('Inventory scrape-phase failure leaves ingested state in the stub, unpackaged (#121 / #350 recovery path)', () => {
-	// Regression test for the post-ingestion recovery branch, updated for
-	// issue #350: the auto-retry loop (`CrawlerOrchestrator#crawlUntilPendingClears`)
-	// enforces that a `.nitpicker` file on disk always implies
-	// `pending === 0`. When scrape phase throws *after* ingestion completes
-	// (`.bak` already gone), the orchestrator's catch no longer calls
-	// `archive.write()` to salvage the ingested rows into the original
-	// archive — it instead calls `archive.releaseHandle()` and leaves the
-	// stub (tmpDir) on disk, un-packaged, for the operator to recover via
-	// `crawl --resume`. The pre-inserted `inventory-seed` rows and the
-	// `list_reconcile_runs` audit row are durable in the STUB's `db.sqlite`, not
-	// in the original `.nitpicker`, which this test asserts is left
-	// byte-for-byte unaffected (`write()` never ran).
+describe('Inventory scrape-phase failure leaves ingested state in the stub, unpackaged (recovery path)', () => {
+	// Regression test for the post-ingestion recovery branch: the auto-retry
+	// loop (`CrawlerOrchestrator#crawlUntilPendingClears`) enforces that a
+	// `.nitpicker` file on disk always implies `pending === 0`. When scrape
+	// phase throws *after* ingestion completes (`.bak` already gone), the
+	// orchestrator's catch does not call `archive.write()` to salvage the
+	// ingested rows into the original archive — it instead calls
+	// `archive.releaseHandle()` and leaves the stub (tmpDir) on disk,
+	// un-packaged, for the operator to recover via `crawl --resume`. The
+	// pre-inserted `inventory-seed` rows and the `list_reconcile_runs` audit
+	// row are durable in the STUB's `db.sqlite`, not in the original
+	// `.nitpicker`, which this test asserts is left byte-for-byte unaffected
+	// (`write()` never ran).
 	//
 	// We drive the scrape-phase failure by throwing inside
 	// `initializedCallback`, which fires *after* the ingestion-complete
@@ -525,16 +525,12 @@ describe('Inventory scrape-phase failure leaves ingested state in the stub, unpa
 		await fs.rm(cwd, { recursive: true, force: true });
 	});
 
-	// NOTE on ordering: the two stub-reading tests below run BEFORE "leaves
-	// the original .nitpicker untouched". `Archive.open({ filePath, cwd })`
-	// computes its tmpDir deterministically from `TMP_DIR_PREFIX +
-	// basename(filePath)` under `cwd` — the SAME path the failed
-	// `inventory()` call's stub already occupies (same `filePath`/`cwd`).
-	// Opening it re-extracts the baseline into that path (clobbering the
-	// stub's ingested rows) and closing that `Archive` (unlike an
-	// `ArchiveAccessor` from `Archive.connect`) removes tmpDir entirely on
-	// `close()`. Reading the stub first avoids racing that destructive
-	// reuse of the same on-disk path.
+	// NOTE on `cwd`: `Archive.open({ filePath, cwd })` computes its tmpDir
+	// deterministically from `TMP_DIR_PREFIX + basename(filePath)` under
+	// `cwd` — the SAME path the failed `inventory()` call's stub already
+	// occupies (same `filePath`/`cwd`). It rejects rather than replace the
+	// stub's ingested rows, so "leaves the original .nitpicker untouched"
+	// opens the archive in another directory.
 	it('persists pre-inserted inventory-seed rows in the stub tmpDir despite the scrape throw', async () => {
 		// The ingested state is not lost — it survives in the STUB
 		// (tmpDir), which `releaseHandle()` leaves on disk with its lock
@@ -590,12 +586,12 @@ describe('Inventory scrape-phase failure leaves ingested state in the stub, unpa
 		// The load-bearing assertion for the new invariant: the original
 		// archive (a pre-inventory baseline with no `/inventory/*` routes)
 		// must NOT show the seed rows this inventory pass ingested. If
-		// `write()` were still called here (the pre-#350 salvage path),
-		// this archive would gain them and the invariant would not hold.
-		// Runs LAST in this describe (see the ordering note above the stub
-		// tests) — `Archive.open` here reuses the stub's tmpDir path and
-		// destroys it on close.
-		const accessor = await Archive.open({ filePath, cwd });
+		// `write()` were called here, this archive would gain them and the
+		// invariant would not hold.
+		const openCwd = await fs.mkdtemp(path.join(cwd, 'open-'));
+		// Behavior change: `Archive.open` rejects a `cwd` that has the stub, instead of replacing the stub with the archive.
+		const accessor = await Archive.open({ filePath, cwd: openCwd });
+		// const accessor = await Archive.open({ filePath, cwd }); // previous
 		try {
 			const knex = accessor.getKnex();
 			const rows = (await knex('content_items as ci')
@@ -612,7 +608,7 @@ describe('Inventory scrape-phase failure leaves ingested state in the stub, unpa
 	});
 });
 
-describe('Inventory http/https dedup keeps a single inventory-seed row per origin (#121)', () => {
+describe('Inventory http/https dedup keeps a single inventory-seed row per origin', () => {
 	// Edge-case pin for the dedup boundary added in `inventory()` —
 	// `protocolAgnosticKey` is the only thing that keeps an inventory
 	// list with cross-scheme duplicates from creating an orphan
@@ -722,7 +718,7 @@ describe('Inventory crawl noop run (all URLs already in archive)', () => {
 	});
 });
 
-describe('Inventory crawl applies the archived excludes / excludeUrls (issue #260)', () => {
+describe('Inventory crawl applies the archived excludes / excludeUrls', () => {
 	// The ingestion-side counterpart of `exclude.e2e.ts`: URLs matching
 	// the archive's exclusion config must reach the same terminal state
 	// through `--inventory` that a link-discovered excluded URL reaches

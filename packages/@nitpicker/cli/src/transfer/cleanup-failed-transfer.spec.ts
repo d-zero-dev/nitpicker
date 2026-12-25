@@ -56,6 +56,7 @@ describe('cleanupFailedTransfer', () => {
 		await retry.releaseHandle();
 	});
 
+	// Behavior change: the name is about the directory that `Archive.write()` renamed tmpDir to. It does not use that directory, so only the output file is removed.
 	it('removes the write-target sibling directory and a partially-written output file once write() has started', async () => {
 		const destination = await Archive.create({ filePath: outputPath, cwd: workingDir });
 		// Simulate archive.write()'s own sequence having gotten partway
@@ -75,7 +76,9 @@ describe('cleanupFailedTransfer', () => {
 			outputPath,
 		});
 
-		await expect(fs.access(siblingDir)).rejects.toThrow();
+		// Behavior change: a directory with the name of the output belongs to the user, and stays
+		await expect(fs.readdir(siblingDir)).resolves.toEqual(['db.sqlite']);
+		// await expect(fs.access(siblingDir)).rejects.toThrow(); // previous
 		await expect(fs.access(outputPath)).rejects.toThrow();
 	});
 

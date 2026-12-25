@@ -3,12 +3,11 @@ import type { CommandDef } from '@d-zero/roar';
 /**
  * Command definition for the `query` sub-command.
  *
- * Split from `query.ts` (issue #294) so `cli.ts` can import this
- * lightweight flag/usage metadata eagerly for every command's `--help`
- * output, while the actual implementation — and everything it pulls in
- * (`@nitpicker/query`'s `ArchiveManager`) — loads lazily, only for the
- * command the user actually invoked. See `query.ts`'s `query` function for
- * the main entry point.
+ * Split from `query.ts` so `cli.ts` can import this lightweight flag/usage
+ * metadata eagerly for every command's `--help` output, while the actual
+ * implementation — and everything it pulls in (`@nitpicker/query`'s
+ * `ArchiveManager`) — loads lazily, only for the command the user actually
+ * invoked. See `query.ts`'s `query` function for the main entry point.
  */
 export const commandDef = {
 	desc: 'Query a .nitpicker archive',

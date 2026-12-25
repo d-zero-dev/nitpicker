@@ -9,7 +9,6 @@ import type { CrawlerError } from '@nitpicker/archive/utils/types/types';
 import path from 'node:path';
 
 import { Lanes, TaskList, TaskListStepError } from '@d-zero/dealer';
-import { readList } from '@d-zero/readtext/list';
 import { redactRequestHeaders } from '@nitpicker/archive/utils/object/redact-request-headers';
 import {
 	APPEND_SETUP_PHASES,
@@ -33,17 +32,19 @@ import { diff } from '../crawl/diff.js';
 import { findMissingRequestHeaderNames } from '../crawl/find-missing-request-header-names.js';
 import { formatCrawlConsoleHelp } from '../crawl/format-crawl-console-help.js';
 import { formatCrawlConsoleResult } from '../crawl/format-crawl-console-result.js';
+import { formatIncompleteWriteNotice } from '../crawl/format-incomplete-write-notice.js';
 import { formatInvalidInventoryUrlWarning } from '../crawl/format-invalid-inventory-url-warning.js';
 import { formatInvalidRecrawlUrlWarning } from '../crawl/format-invalid-recrawl-url-warning.js';
 import { formatInventorySkipSummary } from '../crawl/format-inventory-skip-summary.js';
 import { formatMissingRequestHeaderWarning } from '../crawl/format-missing-request-header-warning.js';
 import { formatRecrawlSkipSummary } from '../crawl/format-recrawl-skip-summary.js';
-import { isValidUrl } from '../crawl/is-valid-url.js';
 import { mapFlagsToCrawlConfig } from '../crawl/map-flags-to-crawl-config.js';
 import { maskHeaderFlags } from '../crawl/mask-header-flags.js';
 import { parseCrawlConsoleCommand } from '../crawl/parse-crawl-console-command.js';
+import { resolvePageList } from '../crawl/resolve-page-list.js';
 import { resolveRequestHeaders } from '../crawl/resolve-request-headers.js';
 import { runPostCrawlTaskList } from '../crawl/run-post-crawl-task-list.js';
+import { validateUrls } from '../crawl/validate-urls.js';
 import { ExitCode } from '../exit-code.js';
 import { formatCliError } from '../format-cli-error.js';
 import { readUrlListFile } from '../read-url-list-file.js';
@@ -142,8 +143,7 @@ function createCrawlInterruptAction(crawlLifecycle: CrawlLifecycle): () => void 
  * non-verbose mode: `process.exit(130)`) — Node fires SIGINT listeners in
  * registration order, so registering first guarantees `interruptAction`'s
  * `abort()`/`garbageCollect()`/console cleanup runs before any other
- * handler's bare `process.exit()` could cut it short (issue #294 had the
- * same ordering concern for the orchestrator-only version of this).
+ * handler's bare `process.exit()` could cut it short.
  * @param interruptAction - The action to run on any of the four signals.
  * @returns A cleanup function that removes the handlers. Safe to call at most once.
  */
@@ -237,10 +237,10 @@ interface CrawlModeSetup {
  * `--silent`). Extracted out of the five mode functions that used to repeat
  * this exact sequence as verbatim copies
  * (`resumeCrawl`/`appendCrawl`/`inventoryCrawl`/`recrawlCrawl`/
- * `retryFailedCrawl`) so a future change to the ordering (issue #294) is
- * made once, here, instead of requiring five call sites to be edited in
- * lockstep — a single missed copy used to be able to silently reintroduce
- * the Ctrl-C-during-setup race this ordering fixes.
+ * `retryFailedCrawl`) so a future change to the ordering is made once, here,
+ * instead of requiring five call sites to be edited in lockstep — a single
+ * missed copy used to be able to silently reintroduce the Ctrl-C-during-setup
+ * race this ordering fixes.
  * @param flags - Parsed CLI flags from the `crawl` command.
  * @param setupPhases - This mode's setup-phase step list, forwarded to `createSetupTaskList`.
  * @returns The handles this mode's factory call and `initializedCallback` need.
@@ -292,22 +292,18 @@ function buildCrawlHeader(
 /**
  * Invokes a `CrawlerOrchestrator` static factory (`append`/`inventory`/
  * `recrawl`/`retryFailed`/`resume`), failing `setupTaskList` if the factory throws
- * before ever invoking its `initializedCallback` (issue #294 code review,
- * carried over from the pre-`TaskList` `setupLanes.close()`-on-failure
- * behavior: that call was the only place the setup display was ever
- * released, so a failure during setup — before the callback fires — e.g. a
- * `.bak` copy I/O error, left it open forever). `fail()` is idempotent, so
- * this is safe even when `initializedCallback` already called `finish()` on
- * the success path.
+ * before ever invoking its `initializedCallback`. The callback is the only other place
+ * that closes the setup display, so without this a failure during setup (e.g. a `.bak`
+ * copy I/O error) would leave it open forever. `fail()` is idempotent, so this is safe
+ * even when `initializedCallback` already called `finish()` on the success path.
  *
  * Also releases `crawlLifecycle`'s signal handlers and fails its crawl
- * display's task list on failure (issue #294): `initializedCallback` may
- * have already registered/attached them (crawling itself starts right after
- * it returns), so a later failure inside the factory — `crawling()` or
- * `#setUrlOrder()` throwing — must not leak `process`-level
- * SIGINT/SIGBREAK/SIGHUP/SIGABRT listeners referencing an orchestrator
- * that's about to be disposed, nor leave the crawl display's `TaskList` row
- * `pending` forever (it settles the active row `error` instead, matching
+ * display's task list on failure: `initializedCallback` may have already
+ * registered/attached them (crawling itself starts right after it returns), so a later
+ * failure inside the factory — `crawling()` or `#setUrlOrder()` throwing — must not
+ * leak `process`-level SIGINT/SIGBREAK/SIGHUP/SIGABRT listeners referencing an
+ * orchestrator that's about to be disposed, nor leave the crawl display's `TaskList`
+ * row `pending` forever (it settles the active row `error` instead, matching
  * `setupTaskList.fail()`'s own contract). Both are no-ops when
  * `initializedCallback` never ran.
  * @param setupTaskList - The setup-phase task list handle, or `null` under `--silent`.
@@ -430,14 +426,12 @@ interface CrawlInitializedCallbackParams {
  * `CrawlerOrchestrator` factory (`crawling`/`resume`/`append`/`inventory`/
  * `recrawl`/`retryFailed`) — shared so the six modes can't drift on ordering.
  *
- * Signal handlers are registered earlier now, by `prepareCrawlDisplay`
- * before the factory call (issue #294's original concern — a window where
- * Ctrl-C fell through to Node's default handling — is what that ordering
- * fixes; see that function's JSDoc). This callback's job is narrower: record
- * `orchestrator` on `crawlLifecycle` (so the signal handler's interrupt
- * action, built before `orchestrator` existed, can find it), finish the
- * setup task list, attach the crawl-body display, and — TTY and
- * `logType === 'normal'` only — start the crawl console reading stdin.
+ * Signal handlers are registered earlier, by `prepareCrawlDisplay` before the factory
+ * call, so that there is no window where Ctrl-C falls through to Node's default handling
+ * (see that function's JSDoc). This callback's job is narrower: record `orchestrator` on
+ * `crawlLifecycle` (so the signal handler's interrupt action, built before `orchestrator`
+ * existed, can find it), finish the setup task list, attach the crawl-body display, and —
+ * TTY and `logType === 'normal'` only — start the crawl console reading stdin.
  * `setupTaskList` is `null` for `startCrawl` (no setup phase), so
  * `finish()`/`taskListDone` are no-ops there.
  * @param params - What the callback closes over.
@@ -531,16 +525,22 @@ function toError(value: unknown): Error {
 /**
  * Runs the post-crawl task list and tears down the per-mode lifecycle
  * shared by every crawl mode: finishes the crawl display's task list, runs
- * `runPostCrawlTaskList`, releases the signal handlers, and throws a single
+ * `runPostCrawlTaskList`, releases the signal handlers, disposes the
+ * orchestrator, and throws a single
  * {@link CrawlAggregateError} covering both the crawl body's own errors
  * (`errStack`, collected by `attachCrawlDisplay`) and a post-crawl task-list
  * failure (unwrapped via {@link unwrapTaskListStepError}) if either
  * occurred — folding the latter into `errStack` rather than throwing it
  * separately, so a `runPostCrawlTaskList` failure (e.g. `orchestrator.write()`
  * running out of disk) can never silently swallow crawl-time page errors
- * that were already sitting in `errStack` (issue #294: the two used to be
+ * that were already sitting in `errStack` (the two used to be
  * reported through separate, mutually-exclusive paths).
- * @param orchestrator - The orchestrator returned by the completed crawl.
+ *
+ * If the archive could not be written, also prints where the crawled data is and
+ * how to write it again ({@link formatIncompleteWriteNotice}): the summary only
+ * has the number of errors.
+ * @param orchestrator - The orchestrator returned by the completed crawl. Callers
+ *   do not dispose it.
  * @param crawlLifecycle - The handles `createCrawlInitializedCallback` filled in.
  * @param flags - Parsed CLI flags from the `crawl` command.
  * @param errStack - Crawl-time errors collected by `attachCrawlDisplay`.
@@ -553,28 +553,47 @@ async function finishCrawlMode(
 	flags: CrawlFlags,
 	errStack: (CrawlerError | Error)[],
 ): Promise<void> {
-	crawlLifecycle.display?.finish();
-	await crawlLifecycle.display?.taskListDone.catch(() => {});
-
+	let postCrawlError: Error | null = null;
 	try {
-		await runPostCrawlTaskList(orchestrator, {
-			verbose: !!flags.verbose,
-			silent: !!flags.silent,
-			skipTechnologyJsScan: !!flags.skipTechnologyJsScan,
-			skipTemplates: !!flags.skipTemplates,
-			templateMemoryBudget: flags.templateMemoryBudget,
-		});
-	} catch (error) {
-		errStack.push(toError(unwrapTaskListStepError(error)));
-	} finally {
-		crawlLifecycle.unregisterSignalHandlers?.();
-	}
+		await using openOrchestrator = orchestrator;
+		crawlLifecycle.display?.finish();
+		await crawlLifecycle.display?.taskListDone.catch(() => {});
 
-	if (errStack.length > 0) {
-		const error = new CrawlAggregateError(errStack);
-		// oxlint-disable-next-line no-console
-		console.error(`\n${error.message}`);
-		throw error;
+		try {
+			await runPostCrawlTaskList(openOrchestrator, {
+				verbose: !!flags.verbose,
+				silent: !!flags.silent,
+				skipTechnologyJsScan: !!flags.skipTechnologyJsScan,
+				skipTemplates: !!flags.skipTemplates,
+				templateMemoryBudget: flags.templateMemoryBudget,
+			});
+		} catch (error) {
+			postCrawlError = toError(unwrapTaskListStepError(error));
+			errStack.push(postCrawlError);
+		} finally {
+			crawlLifecycle.unregisterSignalHandlers?.();
+		}
+
+		if (errStack.length > 0) {
+			const error = new CrawlAggregateError(errStack);
+			// oxlint-disable-next-line no-console
+			console.error(`\n${error.message}`);
+			throw error;
+		}
+	} finally {
+		// Only now, after the orchestrator is disposed: closing the archive writes it
+		// again if the file does not exist, and then deletes the working directory.
+		const { filePath, isWriteIncomplete, tmpDir } = orchestrator.archive;
+		if (postCrawlError && isWriteIncomplete) {
+			// oxlint-disable-next-line no-console
+			console.error(
+				formatIncompleteWriteNotice({
+					filePath,
+					stubPath: tmpDir,
+					reason: postCrawlError.message,
+				}),
+			);
+		}
 	}
 }
 
@@ -606,7 +625,7 @@ export async function startCrawl(siteUrl: string[], flags: CrawlFlags): Promise<
 	const lanes = prepareCrawlDisplay(crawlLifecycle, logType);
 
 	const isList = !!flags.list?.length;
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		null,
 		crawlLifecycle,
 		() =>
@@ -616,7 +635,7 @@ export async function startCrawl(siteUrl: string[], flags: CrawlFlags): Promise<
 					...mapFlagsToCrawlConfig(flags),
 					filePath: flags.output,
 					list: isList,
-					// --single（単一ページモード）および --list モードでは再帰クロールを無効化
+					// --singleのときと、URLのリストを指定したときは、リンクをたどらない
 					recursive: isList || flags.single ? false : flags.recursive,
 					verbose: isLanesVerbose(logType),
 					lanes,
@@ -655,7 +674,7 @@ async function resumeCrawl(stubFilePath: string, flags: CrawlFlags) {
 		RESUME_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -702,7 +721,7 @@ async function appendCrawl(archivePath: string, newUrls: string[], flags: CrawlF
 		APPEND_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -748,7 +767,7 @@ async function appendCrawl(archivePath: string, newUrls: string[], flags: CrawlF
  * run: source lists come from machine-generated intermediates (a doc-root
  * `ls`, a spreadsheet export) where a handful of malformed lines is the
  * norm, and discarding 1,222 good URLs over 12 bad ones defeats the "find
- * orphan pages" purpose of `--inventory` (issue #99). Each invalid line is
+ * orphan pages" purpose of `--inventory`. Each invalid line is
  * warned individually (with its line:column, so the operator can find and
  * fix it) and a summary is printed once at the end; if every line is
  * invalid, that's a real "wrong file" input error and still throws.
@@ -785,7 +804,7 @@ async function inventoryCrawl(archivePath: string, listFile: string, flags: Craw
 		INVENTORY_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -854,7 +873,7 @@ async function recrawlCrawl(archivePath: string, listFile: string, flags: CrawlF
 		RECRAWL_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -902,7 +921,7 @@ async function retryFailedCrawl(archivePath: string, flags: CrawlFlags) {
 		RETRY_FAILED_SETUP_PHASES,
 	);
 
-	await using orchestrator = await createOrchestratorFailingSetupOnError(
+	const orchestrator = await createOrchestratorFailingSetupOnError(
 		setupTaskList,
 		crawlLifecycle,
 		() =>
@@ -927,21 +946,6 @@ async function retryFailedCrawl(archivePath: string, flags: CrawlFlags) {
 	);
 
 	await finishCrawlMode(orchestrator, crawlLifecycle, flags, errStack);
-}
-
-/**
- * Validates that all URLs in the list are parseable by the URL constructor.
- * @param urls - Array of URL strings to validate
- * @throws {Error} If any URL is invalid
- */
-function validateUrls(urls: readonly string[]) {
-	for (const url of urls) {
-		if (!isValidUrl(url)) {
-			throw new Error(
-				`Invalid URL: "${url}". Please provide a valid URL (e.g., https://example.com)`,
-			);
-		}
-	}
 }
 
 /**
@@ -1033,10 +1037,10 @@ export async function crawl(args: string[], rawFlags: RawCrawlFlags) {
 		// up front, turns a missing Chrome into an immediate fatal error
 		// instead of a per-page scrape error buried in a "completed with
 		// N error(s)" summary (see `assertChromeIsInstalled`'s JSDoc).
-		// A dedicated, single-step task list covers just this check
-		// (issue #294): it's the very first thing the process does, before
-		// any archive/setup display exists, so without it a slow Chrome
-		// lookup looks like the process hasn't started at all.
+		// A dedicated, single-step task list covers just this check: it's the
+		// very first thing the process does, before any archive/setup display
+		// exists, so without it a slow Chrome lookup looks like the process
+		// hasn't started at all.
 		if (flags.silent) {
 			await assertBrowserIsUsable();
 		} else {
@@ -1049,7 +1053,7 @@ export async function crawl(args: string[], rawFlags: RawCrawlFlags) {
 			} catch (error) {
 				// Unwrapped so a missing-Chrome message stays actionable
 				// (install instructions) instead of dealer's generic
-				// step-wrapper text (issue #294).
+				// step-wrapper text.
 				throw unwrapTaskListStepError(error);
 			}
 		}
@@ -1230,21 +1234,13 @@ export async function crawl(args: string[], rawFlags: RawCrawlFlags) {
 			return;
 		}
 
-		if (flags.listFile) {
-			const list = await readList(path.resolve(process.cwd(), flags.listFile));
-			if (list.length === 0) {
-				throw new Error(`No URLs found in list file: ${flags.listFile}`);
-			}
-			validateUrls(list);
-			flags.list = list;
-			await startCrawl(list, flags);
-			return;
-		}
-
-		if (hasListFlag) {
-			const pageList = [...flags.list, ...args];
-			validateUrls(pageList);
-			await startCrawl(pageList, flags);
+		const pageList = await resolvePageList({
+			args,
+			list: flags.list,
+			listFile: flags.listFile,
+		});
+		if (pageList) {
+			await startCrawl(pageList, { ...flags, list: pageList });
 			return;
 		}
 
@@ -1255,14 +1251,12 @@ export async function crawl(args: string[], rawFlags: RawCrawlFlags) {
 		}
 	} catch (error) {
 		if (error instanceof PendingUrlsRemainError) {
-			// Auto-retry (issue #350) exhausted its budget — an expected,
-			// recoverable outcome (the operator reruns with `--resume` /
-			// `--retry-failed`), not a crash. Printed here because, unlike
-			// `CrawlAggregateError` below, nothing prints this error's
-			// message before it reaches this catch (it throws straight out
-			// of the `CrawlerOrchestrator.*` factory call, before
-			// `finishCrawlMode` — the only other place that prints a
-			// crawl-mode error — ever runs).
+			// Auto-retry exhausted its budget — an expected, recoverable outcome (the
+			// operator reruns with `--resume` / `--retry-failed`), not a crash. Printed
+			// here because, unlike `CrawlAggregateError` below, nothing prints this
+			// error's message before it reaches this catch (it throws straight out of
+			// the `CrawlerOrchestrator.*` factory call, before `finishCrawlMode` — the
+			// only other place that prints a crawl-mode error — ever runs).
 			formatCliError(error, !!flags.verbose);
 			process.exit(ExitCode.Incomplete);
 		}

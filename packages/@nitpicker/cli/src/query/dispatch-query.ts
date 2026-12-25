@@ -56,6 +56,7 @@ import {
 	searchHtml,
 	matchSelector,
 } from '@nitpicker/query';
+import { countFoundNotTarget } from '@nitpicker/query/count-found-not-target';
 
 import { readUrlListFile } from '../read-url-list-file.js';
 
@@ -75,7 +76,7 @@ type QueryFlags = InferFlags<typeof commandDef.flags>;
  * @param flags - The parsed CLI flags.
  * @param onProgress - Receives human-readable status lines for long
  *   phases. Forwarded as `onSortProgress` to `pages`/`mismatches`'
- *   underlying `listPages`/`findMismatches` calls (issue #294, while a cold
+ *   underlying `listPages`/`findMismatches` calls (while a cold
  *   connection's `sortBy: 'url'` lazily builds the URL natural-sort TEMP
  *   table) and as `onProgress` to `search-html` and `match-selector` (one
  *   line per scanned chunk of HTML snapshots). Omit for silent (the default).
@@ -320,6 +321,7 @@ export async function dispatchQuery(
 					invalid: invalid.length,
 					found: results.filter((r) => r.found).length,
 					notFound: results.filter((r) => !r.found).length,
+					foundNotTarget: countFoundNotTarget(results),
 				},
 			};
 		}

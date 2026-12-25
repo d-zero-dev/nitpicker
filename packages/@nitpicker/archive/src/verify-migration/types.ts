@@ -5,8 +5,8 @@
  * runs at the end of the migration to confirm that the 0.13 entity /
  * edge populates produced a consistent archive. Each check is one file
  * under `verify-migration/` and throws {@link MigrationVerificationError} on mismatch;
- * the orchestrator {@link ./verify-migration.ts} chains them in the
- * order defined by issue #194.
+ * the orchestrator {@link ./verify-migration.ts} chains them in the order of their
+ * numbers.
  * @module
  */
 
@@ -38,9 +38,9 @@ export interface MigrationVerificationSummary {
  */
 export interface MigrationVerificationErrorDetails {
 	/**
-	 * Human-readable check identifier matching issue #194's numbered list
-	 * (e.g. `'#3'` for the anchor-edge dedup range check). Included in the
-	 * error message so migration logs point at the exact clause.
+	 * Human-readable check identifier: `#` and the number of the check (e.g. `'#3'`
+	 * for the anchor-edge dedup range check). Included in the error message so
+	 * migration logs point at the exact clause.
 	 */
 	readonly check: string;
 	/**

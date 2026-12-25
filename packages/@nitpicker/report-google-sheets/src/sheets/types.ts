@@ -15,15 +15,18 @@ export type createCellTextFormat = sheets_v4.Schema$TextFormat;
  * Per-sheet context passed to {@link CreateSheetSetting.run}.
  */
 export interface RunSheetContext {
-	/** The Google Sheets API wrapper for this tab. `appendRow`/`flush` drive the streaming send. */
+	/**
+	 * The Google Sheets API wrapper for this tab. `appendRow` drives the
+	 * streaming send. Never call `flush` (see {@link CreateSheetSetting.run}).
+	 */
 	readonly sheet: Sheet;
 	/**
 	 * The maximum number of data rows this sheet may send, decided by the
 	 * shared cell-budget allocation (`estimate-cell-budget.ts`) — see
-	 * `create-sheets.ts`'s Phase 2 docs. `run()` must stop generating rows
-	 * once it has sent this many (a `break` out of its own loop), not rely
-	 * on the caller to truncate for it — the row source is a streaming
-	 * generator the caller cannot safely interrupt mid-row.
+	 * `createSheets`'s docs. `run()` must stop generating rows once it has sent
+	 * this many (a `break` out of its own loop), not rely on the caller to truncate
+	 * for it — the row source is a streaming generator the caller cannot safely
+	 * interrupt mid-row.
 	 */
 	readonly maxRows: number;
 	/**
@@ -54,11 +57,12 @@ export interface RunSheetContext {
  *
  * The `createSheets` pipeline calls these in order:
  *
- * 1. `createHeaders()` - Called once to set the header row (Phase 1).
+ * 1. `createHeaders()` - Called once to set the header row ("Create
+ *   sheet").
  * 2. `estimateRowCount()` - Called once, before generation, for the
  *    cell-budget warning and the `run()` progress denominator.
- * 3. `run()` - Called once to generate and send every row (Phase 2, run in
- *    priority order — see `report.ts`'s `SHEET_PRIORITY_ORDER`).
+ * 3. `run()` - Called once to generate and send every row ("Insert rows",
+ *   run in priority order — see `report.ts`'s `SHEET_PRIORITY_ORDER`).
  * 4. `updateSheet()` - Called once after every sheet's `run()` has
  *    completed, for formatting (frozen rows, conditional formatting, etc.).
  *
@@ -66,7 +70,7 @@ export interface RunSheetContext {
  * repeat. It must never accumulate the full row set in memory before
  * sending — that reintroduces the OOM class this contract exists to close.
  * Lazy (`createCellData(() => ...)`) cells are forbidden for the same
- * reason (see `create-cell-data.ts`'s docs): a single lazy cell disables
+ * reason (see `create-sheets.ts`'s docs): a single lazy cell disables
  * `@d-zero/google-sheets`' automatic 2500-row flush for the rest of the
  * sheet's rows.
  */
@@ -96,6 +100,11 @@ export interface CreateSheetSetting {
 	 * Generates and sends every row for this sheet, via `ctx.sheet.appendRow(...)`.
 	 * Must stream (never build a full in-memory row array) and must stop
 	 * once it has sent `ctx.maxRows` rows.
+	 *
+	 * Must not call `ctx.sheet.flush()`. The rows still in the buffer when
+	 * `run()` returns are sent by `createSheets`, which shows
+	 * `flushing N rows...` first. A flush inside `run()` would leave the
+	 * progress line at 100% until the request completes, as if it had hung.
 	 * @param ctx - See {@link RunSheetContext}.
 	 */
 	run: (ctx: RunSheetContext) => Promise<void>;
@@ -136,7 +145,6 @@ export interface CreateSheetSetting {
  *       if (!page.nextCursor) break;
  *       cursor = page.nextCursor;
  *     }
- *     await sheet.flush();
  *   },
  * });
  * ```

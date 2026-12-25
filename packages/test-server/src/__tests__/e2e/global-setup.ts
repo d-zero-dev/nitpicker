@@ -6,7 +6,7 @@ let server: Server;
 /**
  * Starts the E2E test server on an OS-assigned port and shares the actual
  * port with test files via vitest's provide/inject channel — a fixed port
- * made concurrent worktrees/sessions collide with `EADDRINUSE` (#162).
+ * made concurrent worktrees/sessions collide with `EADDRINUSE`.
  * @param project - The vitest project, used to `provide` the resolved port.
  */
 export async function setup(project: TestProject) {

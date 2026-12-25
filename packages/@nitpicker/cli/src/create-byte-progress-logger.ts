@@ -6,7 +6,7 @@ import { formatByteProgress } from './format-byte-progress.js';
  * extraction/creation, `.bak` backup/restore copies) fire per ~64 KB stream
  * chunk, far denser than a display needs, and keying on the formatted string
  * (not a raw percent) dedupes whichever of the MB count or the percent
- * happens to be the coarser unit for a given archive's size (issue #294).
+ * happens to be the coarser unit for a given archive's size.
  *
  * Takes a `logLine` sink rather than a `Lanes` instance directly: display
  * concerns (which lane, `--verbose` timestamp-prefixing) stay in the

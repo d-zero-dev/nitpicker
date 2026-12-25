@@ -132,8 +132,7 @@ async function buildCursorPaginatedResult(
 
 /**
  * Lists images from `viewer_images` — the read-model-backed, cursor-paginated
- * counterpart of `listImages` that powers `/api/images`'s fast path (issue
- * #113).
+ * counterpart of `listImages` that powers `/api/images`'s fast path.
  *
  * Filter/sort resolution runs entirely against the narrow, indexed
  * `viewer_images` table; the wide write-model `images` table (plus `pages`

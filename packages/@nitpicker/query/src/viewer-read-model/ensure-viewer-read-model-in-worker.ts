@@ -15,7 +15,7 @@ import { buildViewerReadModelInWorker } from './worker/build-viewer-read-model-i
  * worker just to discover there is nothing to do would cost more than the
  * query it guards. Only when a build is actually needed does the heavy,
  * event-loop-blocking work move off-thread via
- * {@link buildViewerReadModelInWorker} (issue #294).
+ * {@link buildViewerReadModelInWorker}.
  *
  * Mirrors {@link ensureViewerReadModel}'s read-only tolerance: a read-only
  * caller polling an already-current archive returns without ever inspecting
@@ -25,7 +25,7 @@ import { buildViewerReadModelInWorker } from './worker/build-viewer-read-model-i
  * whether its three unconditional backfills still need their own worker pass
  * (`runViewerReadModelBackfillsInWorker`): a build includes those backfills
  * internally, so re-running them after one would double multi-minute work
- * and refill the WAL the build's checkpoint just folded back (issue #294).
+ * and refill the WAL the build's checkpoint just folded back.
  * @param accessor - The archive accessor. Must be writable
  *   (`accessor.readOnly === false`) whenever a build actually turns out to
  *   be necessary.

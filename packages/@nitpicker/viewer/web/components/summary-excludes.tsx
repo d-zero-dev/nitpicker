@@ -10,8 +10,6 @@ export interface SummaryExcludesProps {
 	excludeKeywords: readonly string[];
 	/** URL prefixes excluded from the crawl. */
 	excludeUrls: readonly string[];
-	/** Maximum directory depth of excluded paths; `0` means unset. */
-	maxExcludedDepth: number;
 }
 
 /**
@@ -21,14 +19,13 @@ export interface SummaryExcludesProps {
  * the way until opened and then lists every entry on its own line rather
  * than joining them into one long run of text. Each empty group is skipped,
  * and the whole block renders nothing when no exclusion is configured.
- * @param props - The four exclusion settings.
+ * @param props - The three exclusion settings.
  * @returns The collapsed exclusions, or `null` when nothing is excluded.
  * @example
  * <SummaryExcludes
  *   excludes={['/private/']}
  *   excludeKeywords={[]}
  *   excludeUrls={[]}
- *   maxExcludedDepth={0}
  * />
  */
 export function SummaryExcludes(props: SummaryExcludesProps) {
@@ -39,7 +36,7 @@ export function SummaryExcludes(props: SummaryExcludesProps) {
 		{ key: 'excludeUrls', items: props.excludeUrls },
 	].filter((group) => group.items.length > 0);
 	const count = groups.reduce((acc, group) => acc + group.items.length, 0);
-	if (count === 0 && props.maxExcludedDepth <= 0) {
+	if (count === 0) {
 		return null;
 	}
 	return (
@@ -60,12 +57,6 @@ export function SummaryExcludes(props: SummaryExcludesProps) {
 						</dd>
 					</Fragment>
 				))}
-				{props.maxExcludedDepth > 0 && (
-					<>
-						<dt>{t('views.summary.maxExcludedDepth')}</dt>
-						<dd>{props.maxExcludedDepth}</dd>
-					</>
-				)}
 			</dl>
 		</details>
 	);

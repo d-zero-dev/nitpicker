@@ -30,17 +30,17 @@ export interface SheetCellAllocation extends SheetCellEstimate {
  * in priority order, for the pre-generation warning shown to the user.
  *
  * This is an *estimate* for display purposes only — the actual budget
- * enforcement during generation (`create-sheets.ts`'s Phase 2) decrements a
- * live remaining-cell counter by each sheet's real sent-row count as it
- * completes, not by this function's estimates. The two can disagree (a
- * sheet's `estimateRowCount()` is a `COUNT(*)`-style approximation, not a
- * guarantee), but that is fine: this function exists only to tell the user
- * up front which sheets are *likely* to be truncated and roughly by how
- * much, before any API calls are made.
+ * enforcement during generation (`create-sheets.ts`'s "Insert rows" steps)
+ * decrements a live remaining-cell counter by each sheet's real sent-row count as
+ * it completes, not by this function's estimates. The two can disagree (a sheet's
+ * `estimateRowCount()` is a `COUNT(*)`-style approximation, not a guarantee), but
+ * that is fine: this function exists only to tell the user up front which sheets
+ * are *likely* to be truncated and roughly by how much, before any API calls are
+ * made.
  *
  * Every sheet's header row is assumed to be created unconditionally
- * (Phase 1 creates every selected sheet and sets its header before any
- * truncation decision is made), so the header cost for every sheet is
+ * (the "Create sheet" steps create every selected sheet and set its header before
+ * any truncation decision is made), so the header cost for every sheet is
  * subtracted from the budget up front, before allocating the remainder to
  * data rows in priority order.
  * @param estimates - Per-sheet estimates, already ordered by priority

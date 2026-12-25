@@ -7,7 +7,7 @@ import { hasConsoleLogsTables } from './has-console-logs-tables.js';
 
 /**
  * Retrieves every console message / page error captured for the page at the
- * given URL, in capture order (issue #228).
+ * given URL, in capture order.
  *
  * A direct live query (no read-model, no alias/redirect resolution) —
  * matching `getPageJsonLd`'s simpler pattern rather than `getPageDetail`'s

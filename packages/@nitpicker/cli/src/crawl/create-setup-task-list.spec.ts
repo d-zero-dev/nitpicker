@@ -155,7 +155,7 @@ describe('createSetupTaskList', () => {
 		expect(rendered).toContain('3/10 pages');
 	});
 
-	it('routes onLog (self-healing migration notices) to the active row instead of a bare console.error (issue #294)', async () => {
+	it('routes onLog (self-healing migration notices) to the active row instead of a bare console.error', async () => {
 		const { stream, lines } = createCapturingStream();
 		const { setupProgress, taskListDone, finish } = createSetupTaskList(
 			['Extracting archive'],
@@ -171,7 +171,7 @@ describe('createSetupTaskList', () => {
 		expect(lines.join('')).toContain('[migrate] page_meta.body_hash column added');
 	});
 
-	it('deduplicates identical byte-progress messages instead of re-rendering on every chunk (issue #294 code review)', async () => {
+	it('deduplicates identical byte-progress messages instead of re-rendering on every chunk', async () => {
 		const { stream, lines } = createCapturingStream();
 		const { setupProgress, taskListDone, finish } = createSetupTaskList(
 			['Extracting archive'],

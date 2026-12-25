@@ -210,7 +210,7 @@ describe('computeMismatchInsertRows', () => {
 		).rejects.toThrow(RangeError);
 	});
 
-	it('reports one progress update per completed scan pass, 6 in total (issue #294)', async () => {
+	it('reports one progress update per completed scan pass, 6 in total', async () => {
 		const knex = archive.getKnex();
 		const calls: [number, number][] = [];
 		await knex.transaction(async (trx) => {

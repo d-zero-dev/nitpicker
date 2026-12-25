@@ -3,6 +3,8 @@ import type { ArchiveCacheEntry, ArchiveCacheEntryKind } from './types.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { listRegularFilesNoFollow } from '../filesystem/list-regular-files-no-follow.js';
+
 /**
  * List the top-level entries found directly under an archive cache root,
  * with a recursive size total and the most recent mtime found in each.
@@ -99,8 +101,9 @@ const LEGACY_TABLE_CACHE_DIR_NAME = 'table';
  * archive whose own sanitized basename happens to end in exactly one of
  * these literal suffixes is indistinguishable from a real orphan by name
  * alone. Disambiguating fully would require re-deriving each entry's
- * expected name from its source archive, which `list`/`clear` (by design,
- * see grill-me scope) never has access to. Accepted as a rare, low-cost
+ * expected name from its source archive, which `list`/`clear` by design
+ * never have access to (they work from the cache root alone, without the
+ * archives that produced it). Accepted as a rare, low-cost
  * misclassification.
  * @param name - Base name of the top-level entry.
  */
@@ -125,13 +128,8 @@ async function computeDirectoryStats(
 ): Promise<{ sizeBytes: number; mtimeMs: number }> {
 	let sizeBytes = 0;
 	let mtimeMs = 0;
-	const children = await fs.readdir(dirPath, { recursive: true, withFileTypes: true });
-	for (const child of children) {
-		if (!child.isFile()) {
-			continue;
-		}
-		const childPath = path.join(child.parentPath, child.name);
-		const stat = await fs.stat(childPath);
+	for (const filePath of await listRegularFilesNoFollow(dirPath)) {
+		const stat = await fs.stat(filePath);
 		sizeBytes += stat.size;
 		mtimeMs = Math.max(mtimeMs, stat.mtimeMs);
 	}

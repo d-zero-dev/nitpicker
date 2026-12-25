@@ -96,7 +96,7 @@ beforeEach(() => {
 });
 
 describe('runPostCrawlTaskList', () => {
-	it('runs Scan JS resources, every read-model phase, and Write archive in order (issue #294)', async () => {
+	it('runs Scan JS resources, every read-model phase, and Write archive in order', async () => {
 		mockScanJsResourcesQuietly.mockResolvedValue();
 		mockBuildViewerReadModelInWorker.mockImplementation(async (_archive, options) => {
 			await driveOnPhase(options, VIEWER_READ_MODEL_FULL_BUILD_PHASES);
@@ -178,7 +178,7 @@ describe('runPostCrawlTaskList', () => {
 		});
 	});
 
-	it('reports a read-model failure on its row and still writes the archive (issue #294)', async () => {
+	it('reports a read-model failure on its row and still writes the archive', async () => {
 		mockScanJsResourcesQuietly.mockResolvedValue();
 		mockBuildViewerReadModelInWorker.mockRejectedValue(new Error('disk full'));
 		const { runPostCrawlTaskList } = await import('./run-post-crawl-task-list.js');
@@ -201,7 +201,7 @@ describe('runPostCrawlTaskList', () => {
 		expect(rendered).toContain('Write archive');
 	});
 
-	it('shows the archive file path on write start and completion (issue #294 code review: restores the path event-assignments.ts used to show)', async () => {
+	it('shows the archive file path on write start and completion (restores the path event-assignments.ts used to show)', async () => {
 		mockScanJsResourcesQuietly.mockResolvedValue();
 		mockBuildViewerReadModelInWorker.mockImplementation(async (_archive, options) => {
 			await driveOnPhase(options, VIEWER_READ_MODEL_FULL_BUILD_PHASES);

@@ -108,6 +108,14 @@ mod tests {
 		zstd::stream::encode_all(bytes, 3).unwrap()
 	}
 
+	/// Like [`zstd`], but the frame header states no size.
+	fn sizeless_zstd(bytes: &[u8]) -> Vec<u8> {
+		let mut encoder = zstd::stream::write::Encoder::new(Vec::new(), 3).unwrap();
+		encoder.include_contentsize(false).unwrap();
+		std::io::Write::write_all(&mut encoder, bytes).unwrap();
+		encoder.finish().unwrap()
+	}
+
 	fn never() -> bool {
 		false
 	}
@@ -176,7 +184,7 @@ mod tests {
 	fn reserves_exactly_the_size_a_frame_states() {
 		let document = vec![b'a'; 3 * READ_STEP + 7];
 		// One-shot compression writes the size into the frame header (the
-		// streaming `encode_all` does not).
+		// streaming `encode_all` does so for a short document at most).
 		let body = zstd::bulk::compress(&document, 3).unwrap();
 		let decoded = decode_zstd_snapshot(&body, usize::MAX, never).unwrap();
 		// Growing by doubling would end at 4 MiB; reserving up front leaves at
@@ -202,7 +210,7 @@ mod tests {
 
 	#[test]
 	fn reserves_nothing_for_a_frame_that_states_no_size_or_data_that_is_not_zstd() {
-		assert_eq!(initial_reservation(&zstd(&[b'a'; 4096]), 8192), 0);
+		assert_eq!(initial_reservation(&sizeless_zstd(&[b'a'; 4096]), 8192), 0);
 		assert_eq!(initial_reservation(b"not zstd", 8192), 0);
 	}
 

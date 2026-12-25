@@ -128,7 +128,7 @@ export function UnusedResourcesView() {
 			context,
 			'source',
 			'source',
-			t('common.source'),
+			t('views.unusedResources.source'),
 			SOURCE_VALUES.map((value) => ({ value, label: value })),
 		);
 		return controls;

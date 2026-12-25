@@ -9,8 +9,80 @@ import type { PageSource } from '@nitpicker/archive/types';
 import type { CrawlerError } from '@nitpicker/archive/utils/types/types';
 
 /**
+ * A parsed robots.txt for one origin (the `robots-parser` instance, or the
+ * disallow-all stand-in `createUnreachableRobots` builds when the file
+ * could not be fetched).
+ */
+export interface RobotsResult {
+	/**
+	 * Set only on the disallow-all stand-in for an origin whose robots.txt
+	 * could not be fetched (RFC 9309 §2.3.1: unreachable ⇒ full disallow).
+	 */
+	readonly unreachable?: true;
+	/** Why the robots.txt could not be fetched (e.g. `HTTP 503`, `timeout`); set together with `unreachable`. */
+	readonly unreachableReason?: string;
+	/**
+	 * Check if a URL is allowed for a given user-agent.
+	 * @param url - The URL to check.
+	 * @param ua - The user-agent string to match against.
+	 * @returns `true` if allowed, `false` if disallowed, `undefined` if no matching rule.
+	 */
+	isAllowed(url: string, ua?: string): boolean | undefined;
+	/**
+	 * Check if a URL is disallowed for a given user-agent.
+	 * @param url - The URL to check.
+	 * @param ua - The user-agent string to match against.
+	 * @returns `true` if disallowed, `false` if allowed, `undefined` if no matching rule.
+	 */
+	isDisallowed(url: string, ua?: string): boolean | undefined;
+	/**
+	 * Get the crawl delay for a given user-agent.
+	 * @param ua - The user-agent string to match against.
+	 * @returns The crawl delay in seconds, or `undefined` if not specified.
+	 */
+	getCrawlDelay(ua?: string): number | undefined;
+	/**
+	 * Get the sitemaps listed in robots.txt.
+	 * @returns An array of sitemap URLs.
+	 */
+	getSitemaps(): string[];
+}
+
+/**
+ * What the robots.txt rules say about one URL: `allowed`, `disallowed` by a
+ * rule, or `unreachable` — the origin's robots.txt could not be fetched, which
+ * RFC 9309 §2.3.1 treats as a full disallow.
+ */
+export type RobotsVerdict = 'allowed' | 'disallowed' | 'unreachable';
+
+/**
+ * What the crawler does with a URL under robots.txt: fetch it (`proceed`),
+ * skip it because a rule blocks it (`blocked`), or skip it because the
+ * origin's robots.txt could not be fetched (`unreachable`).
+ */
+export type RobotsGate = 'proceed' | 'blocked' | 'unreachable';
+
+/**
+ * How a robots.txt request error counts: `absent` (no rules to obey,
+ * everything allowed) or `unreachable` (a full disallow, RFC 9309 §2.3.1).
+ */
+export type RobotsFetchErrorClass = 'absent' | 'unreachable';
+
+/** Options of `RobotsChecker`. */
+export interface RobotsCheckerOptions {
+	/** Clock in milliseconds for the unreachable retry window; replaced in tests. */
+	now: () => number;
+}
+
+/** Options of `fetchRobotsTxt`. */
+export interface FetchRobotsTxtOptions {
+	/** How long to wait for the response, in milliseconds. */
+	timeoutMs: number;
+}
+
+/**
  * Result of resolving a URL that redirects to a destination already rendered
- * during this crawl (#73). The crawler records the redirect edge only and skips
+ * during this crawl. The crawler records the redirect edge only and skips
  * launching the browser, so the destination is never re-rendered.
  */
 export interface RedirectEdgeResult {
@@ -150,9 +222,6 @@ export interface CrawlerOptions extends Required<
 
 	/** URL prefixes to exclude from crawling (merged defaults + user additions). */
 	excludeUrls: readonly string[];
-
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
 
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	retry: number;
@@ -475,7 +544,7 @@ export interface CrawlerEventTypes {
 	skip: {
 		/** The URL that was skipped. */
 		url: string;
-		/** The reason the URL was skipped (e.g., "excluded", "blocked by robots.txt", or a JSON description). */
+		/** The reason the URL was skipped (e.g., "excluded", "blocked by robots.txt", "robots.txt unreachable", or a JSON description). */
 		reason: string;
 		/** Whether the skipped URL is external to the crawl scope. */
 		isExternal: boolean;
@@ -509,10 +578,9 @@ export interface CrawlerEventTypes {
 
 	/**
 	 * Emitted once per scrape with the console messages / page errors
-	 * beholder captured for that page (issue #228). Only emitted when
-	 * `entries` is non-empty — see `Crawler#handleConsoleLogs` for why a
-	 * degraded re-scrape that captures nothing must not clear prior good
-	 * data.
+	 * beholder captured for that page. Only emitted when `entries` is non-empty —
+	 * see `Crawler#handleConsoleLogs` for why a degraded re-scrape that captures
+	 * nothing must not clear prior good data.
 	 */
 	consoleLogs: {
 		/**
@@ -575,7 +643,7 @@ export interface CrawlerEventTypes {
 	/**
 	 * Emitted when a URL redirects to a destination that has already been
 	 * rendered during this crawl, so only the redirect edge is recorded and the
-	 * destination is not re-rendered (#73). The orchestrator persists this via
+	 * destination is not re-rendered. The orchestrator persists this via
 	 * `Archive.setRedirect`, which writes the edge without overwriting the
 	 * destination's content.
 	 */

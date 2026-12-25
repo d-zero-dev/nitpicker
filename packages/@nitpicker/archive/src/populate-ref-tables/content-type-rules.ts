@@ -1,37 +1,29 @@
-import type { ContentTypeCategory } from './types.js';
+import type { ContentTypeRule } from './types.js';
 
 /**
- * Single matcher slot for a Content-Type rule. See `@nitpicker/query`'s
- * `content-type-rules.ts` for the wider design discussion — this file only
- * carries the subset required for JS-side classification (no SQL builders,
- * which live in `@nitpicker/query`).
- */
-type Matcher =
-	| { readonly kind: 'exact'; readonly value: string }
-	| { readonly kind: 'prefix'; readonly value: string }
-	| { readonly kind: 'suffix'; readonly value: string };
-
-/**
- * One row of the classification table: attach a category to a set of
- * matchers, all of which OR together.
- */
-interface Rule {
-	readonly category: Exclude<ContentTypeCategory, 'other' | 'unknown'>;
-	readonly matchers: readonly Matcher[];
-}
-
-/**
- * Content-Type classification rules, evaluated in array order — first match
- * wins. Kept in lock-step with the source-of-truth table in
- * `packages/@nitpicker/query/src/content-type-rules.ts`. Do not reorder
- * without also editing the query-side copy (a drift would misroute
- * `image/svg+xml` between `image` and `xml`, etc.).
+ * The ordered Content-Type rule table. Everything that classifies a MIME uses
+ * it: `classifyContentType` (the category stored in
+ * `content_type_refs.category`, and the categories the viewer and `query`
+ * show) and `applyCategoryFilter` in `@nitpicker/query` (the SQL that filters
+ * the page list and the resource list). A second copy would make the counts in
+ * the summary disagree with the filtered lists.
  *
- * A future cleanup can lift the rule table into `@d-zero/shared` so both
- * `@nitpicker/archive` and `@nitpicker/query` import a single source of
- * truth; that migration is out of 0.13's scope.
+ * Order encodes precedence: earlier rules win over later rules on overlap, so
+ * an `image/svg+xml` MIME is bucketed under `image` rather than `xml` — and
+ * the SQL for `xml` excludes everything earlier in the list for the same
+ * reason.
+ *
+ * The `other` category is the implicit fall-through (no rule matched); the
+ * `unknown` category covers null / empty MIMEs and lives outside this table.
+ *
+ * `@nitpicker/query/categories` bundles this file and
+ * `classify-content-type.ts` into the viewer's browser code, so neither may
+ * import a module that needs Node.js.
+ * @example
+ * const image = CONTENT_TYPE_RULES.find((rule) => rule.category === 'image');
+ * image?.matchers; // => [{ kind: 'prefix', value: 'image/' }]
  */
-export const CONTENT_TYPE_RULES: readonly Rule[] = [
+export const CONTENT_TYPE_RULES: readonly ContentTypeRule[] = [
 	{
 		category: 'html',
 		matchers: [
@@ -43,6 +35,9 @@ export const CONTENT_TYPE_RULES: readonly Rule[] = [
 		category: 'pdf',
 		matchers: [{ kind: 'exact', value: 'application/pdf' }],
 	},
+	/* csv ahead of `text` so `text/csv` doesn't get swept up by the
+	   `prefix: text/` rule below. CSV + TSV share a category (user-
+	   requested grouping). */
 	{
 		category: 'csv',
 		matchers: [
@@ -53,6 +48,19 @@ export const CONTENT_TYPE_RULES: readonly Rule[] = [
 			{ kind: 'exact', value: 'text/tsv' },
 		],
 	},
+	/* Microsoft Office: doc + docx merged into `word`, xls + xlsx into
+	   `excel`, ppt + pptx into `powerpoint`. The .docx / .xlsx / .pptx
+	   MIMEs are exact matches (long vendor strings), so they don't
+	   collide with the `archive` rule's `application/octet-stream`.
+
+	   Known ambiguity: legacy IE-friendly setups occasionally serve
+	   `.csv` downloads with `application/vnd.ms-excel`. Those land
+	   under `excel` here, not `csv` — by MIME there is no way to
+	   tell them apart without inspecting the URL extension, which
+	   the rule table deliberately avoids (MIME-only classification
+	   keeps the JS classifier and the SQL matcher both pure on the
+	   `contentType` column). Sites that need the .csv slice
+	   separated can filter the Pages list by URL pattern. */
 	{
 		category: 'word',
 		matchers: [
@@ -117,6 +125,10 @@ export const CONTENT_TYPE_RULES: readonly Rule[] = [
 			{ kind: 'exact', value: 'application/ecmascript' },
 		],
 	},
+	/* json + yaml share a category (user-requested grouping). The yaml
+	   exact MIMEs come ahead of the `+json` suffix branch because exact
+	   wins over suffix anyway; `text/yaml` must appear before the later
+	   `text` prefix rule so YAML isn't swept up as plain text. */
 	{
 		category: 'json',
 		matchers: [

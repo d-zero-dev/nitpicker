@@ -144,7 +144,7 @@ describe('resolveContentItemId', () => {
 		expect(row?.source).toBe('crawled');
 	});
 
-	describe('isMetadataOnly (#369)', () => {
+	describe('isMetadataOnly', () => {
 		it('defaults to 0 on insert when omitted', async () => {
 			const caches = createWriteRefCaches();
 			const id = await resolveContentItemId(db, caches, 'https://example.com/a');
@@ -215,10 +215,9 @@ describe('resolveContentItemId', () => {
 
 		it('folds a simultaneous crawled-wins downgrade and metadataOnly promotion into one UPDATE', async () => {
 			// Both `applyExistingRowUpdates` diffs fire in the same call —
-			// regression guard for the single-statement merge (issue #369 code
-			// review): an inventory-labelled row, re-encountered via a
-			// crawled-lineage anchor that also carries an opinionated
-			// isMetadataOnly value, must end up with both columns updated.
+			// regression guard for the single-statement merge: an inventory-labelled
+			// row, re-encountered via a crawled-lineage anchor that also carries an
+			// opinionated isMetadataOnly value, must end up with both columns updated.
 			const cachesA = createWriteRefCaches();
 			const id = await resolveContentItemId(db, cachesA, 'https://example.com/both', {
 				isExternal: 0,

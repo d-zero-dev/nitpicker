@@ -56,7 +56,7 @@ describe('createByteProgressLogger', () => {
 		expect(logLine).toHaveBeenCalledWith('Extracting archive: 50/200 MB (25%)');
 	});
 
-	it('does not report a false 100% for an archive under 500 KB (issue #294 code review)', () => {
+	it('does not report a false 100% for an archive under 500 KB', () => {
 		// A total under 500 KB rounds to 0 MB, which `formatProgressCount`
 		// would otherwise read as "nothing to do" and report 100% before
 		// extraction even starts.

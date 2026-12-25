@@ -14,7 +14,7 @@ import type { ArchiveAccessor } from '@nitpicker/archive/archive-accessor';
  * aggregation on archives where the read model is current.
  *
  * `baseUrl`/`roots`/exclude settings (`excludes`, `excludeKeywords`,
- * `excludeUrls`, `maxExcludedDepth`) are not stored in `viewer_summary`
+ * `excludeUrls`) are not stored in `viewer_summary`
  * (they come from `accessor.getConfig()`, independent of `pages`
  * aggregation and already cheap) — this function merges them back in at
  * read time.
@@ -50,7 +50,6 @@ export async function getViewerSummary(
 		excludes: config.excludes,
 		excludeKeywords: config.excludeKeywords,
 		excludeUrls: config.excludeUrls,
-		maxExcludedDepth: config.maxExcludedDepth,
 		totalPages: Number(row.total_pages),
 		internalPages: Number(row.internal_pages),
 		externalPages: Number(row.external_pages),

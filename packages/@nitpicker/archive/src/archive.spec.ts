@@ -1,9 +1,32 @@
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import type { Config } from './types.js';
+
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	truncateSync,
+	writeFileSync,
+} from 'node:fs';
 import fs from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { tryParseUrl as parseUrl } from '@d-zero/shared/parse-url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { create } from 'tar';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 
 import Archive from './archive.js';
 import { Database } from './database.js';
@@ -96,9 +119,9 @@ describe('setPage', () => {
 		}
 	});
 
-	it('forwards recursive through to is_metadata_only on a discovered anchor (#369)', async () => {
+	it('forwards recursive through to is_metadata_only on a discovered anchor', async () => {
 		// Integration boundary for the `recursive` parameter added to
-		// `Archive.setPage` (issue #369): the actual anchor → `is_metadata_only`
+		// `Archive.setPage`: the actual anchor → `is_metadata_only`
 		// computation lives in `replaceAnchorEdges`, but the production caller
 		// is `Archive.setPage`. This proves the wrapper's new parameter
 		// actually reaches it, not just `Database.updatePage` directly
@@ -139,11 +162,10 @@ describe('setPage', () => {
 		}
 	});
 
-	it('Non-HTML (PDF) setPage does not insert a page_html_ref row (#72)', async () => {
-		// Issue #72: a PDF with isTarget=1 must not leave an empty body
-		// record. With BLOB storage that means "no page_html_ref row for
-		// non-HTML responses": the writer must skip the body INSERT when
-		// `html.length === 0`.
+	it('Non-HTML (PDF) setPage does not insert a page_html_ref row', async () => {
+		// A PDF with isTarget=1 must not leave an empty body record. With BLOB
+		// storage that means "no page_html_ref row for non-HTML responses": the
+		// writer must skip the body INSERT when `html.length === 0`.
 		const filePath = path.resolve(workingDir, 'setpage-pdf-test.nitpicker');
 		const archive = await Archive.create({ filePath, cwd: workingDir });
 		const pageData = {
@@ -203,7 +225,7 @@ describe('write: archive layout', () => {
 		}
 	});
 
-	it('reports each write step in order via onStep (issue #294)', async () => {
+	it('reports each write step in order via onStep', async () => {
 		const stepFilePath = path.resolve(workingDir, 'write-on-step-test.nitpicker');
 		const archive = await Archive.create({ filePath: stepFilePath, cwd: workingDir });
 		await archive.setPage(makePageData('/on-step', '<html></html>'));
@@ -218,7 +240,7 @@ describe('write: archive layout', () => {
 		expect(steps).toEqual(['checkpoint', 'rename', 'tar', 'remove']);
 	});
 
-	it('reports tar byte progress via onTarProgress (issue #294)', async () => {
+	it('reports tar byte progress via onTarProgress', async () => {
 		const progressFilePath = path.resolve(
 			workingDir,
 			'write-on-tar-progress-test.nitpicker',
@@ -245,7 +267,7 @@ describe('write: archive layout', () => {
 		expect(calls.at(-1)!).toEqual([totalBytes, totalBytes]);
 	});
 
-	it('write() scrubs info.createdCwd before packaging (issue #350)', async () => {
+	it('write() scrubs info.createdCwd before packaging', async () => {
 		const scrubFilePath = path.resolve(
 			workingDir,
 			'write-scrub-created-cwd-test.nitpicker',
@@ -288,7 +310,7 @@ describe('write: archive layout', () => {
 	});
 });
 
-describe('Archive.resume: output path (issue #350)', () => {
+describe('Archive.resume: output path', () => {
 	const dir = path.resolve(workingDir, 'resume-output-path-suite');
 
 	beforeAll(() => {
@@ -380,7 +402,7 @@ describe('Archive.resume: output path (issue #350)', () => {
 	});
 });
 
-describe('close: recovery-write progress (issue #294)', () => {
+describe('close: recovery-write progress', () => {
 	it("calls onRecoveryStart before write()'s own onStep/onTarProgress when the file does not exist yet", async () => {
 		const recoveryFilePath = path.resolve(workingDir, 'close-recovery-test.nitpicker');
 		const archive = await Archive.create({ filePath: recoveryFilePath, cwd: workingDir });
@@ -710,5 +732,711 @@ describe('Archive.releaseHandle', () => {
 		// double-release.
 		await expect(archive.releaseHandle()).resolves.toBeUndefined();
 		rmSync(archiveFilePath, { force: true });
+	});
+});
+
+describe('viewer read model of an archive opened for a re-crawl', () => {
+	const dir = path.resolve(workingDir, 'invalidate-viewer-read-model-suite');
+
+	beforeAll(() => {
+		mkdirSync(dir, { recursive: true });
+	});
+
+	afterAll(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	/**
+	 * Creates an archive that carries the build record of a viewer read model.
+	 * @param name - File name without the extension.
+	 * @returns The open archive and the path it is written to on `close()`.
+	 */
+	async function createArchiveWithReadModel(name: string) {
+		const filePath = path.resolve(dir, `${name}.nitpicker`);
+		const archive = await Archive.create({ filePath, cwd: dir });
+		// Behavior change: `Archive.resume` takes the output file name from the working directory. It only rejects a directory without a name here.
+		// `Archive.resume` reads the output file name from here.
+		await archive.setConfig({
+			version: '0.13.0',
+			name,
+			baseUrl: 'https://example.com',
+			roots: ['https://example.com'],
+			recursive: true,
+			interval: 0,
+			image: false,
+			fetchExternal: false,
+			parallels: 1,
+			excludes: [],
+			excludeKeywords: [],
+			excludeUrls: [],
+			maxExcludedDepth: 0,
+			retry: 0,
+			fromList: false,
+			disableQueries: false,
+			userAgent: 'x',
+			ignoreRobots: false,
+		});
+		await archive.getKnex().schema.createTable('viewer_read_model_meta', (t) => {
+			t.integer('id').primary();
+			t.integer('schema_version').notNullable();
+		});
+		await archive.getKnex()('viewer_read_model_meta').insert({
+			id: 1,
+			schema_version: 35,
+		});
+		return { archive, filePath };
+	}
+
+	/**
+	 * Reads the build records left in an open archive.
+	 * @param archive - The archive to read.
+	 * @returns Every row of `viewer_read_model_meta`.
+	 */
+	async function readBuildRecords(archive: Archive) {
+		return await archive.getKnex()('viewer_read_model_meta').select('*');
+	}
+
+	it('Archive.open keeps the read model by default', async () => {
+		const { archive, filePath } = await createArchiveWithReadModel('open-default');
+		await archive.close();
+
+		const reopened = await Archive.open({ filePath, cwd: dir });
+		try {
+			expect(await readBuildRecords(reopened)).toEqual([{ id: 1, schema_version: 35 }]);
+		} finally {
+			await reopened.close();
+		}
+	});
+
+	it('Archive.open with invalidateViewerReadModel invalidates the opened copy, not the file', async () => {
+		const { archive, filePath } = await createArchiveWithReadModel('open-invalidate');
+		await archive.close();
+
+		const forRecrawl = await Archive.open({
+			filePath,
+			cwd: dir,
+			invalidateViewerReadModel: true,
+		});
+		try {
+			expect(await readBuildRecords(forRecrawl)).toEqual([]);
+		} finally {
+			await forRecrawl.close();
+		}
+
+		const reopened = await Archive.open({ filePath, cwd: dir });
+		try {
+			expect(await readBuildRecords(reopened)).toEqual([{ id: 1, schema_version: 35 }]);
+		} finally {
+			await reopened.close();
+		}
+	});
+
+	it('Archive.resume always invalidates the read model', async () => {
+		const { archive } = await createArchiveWithReadModel('resume');
+		const tmpDir = archive.tmpDir;
+		await archive.releaseHandle();
+
+		const resumed = await Archive.resume(tmpDir);
+		try {
+			expect(await readBuildRecords(resumed)).toEqual([]);
+		} finally {
+			await resumed.releaseHandle();
+		}
+	});
+});
+
+/**
+ * The files around the archive belong to the user. `write()` and `open()` work
+ * in the working directory (`._nitpicker-<name>`) and its lock only, and the
+ * working directory is deleted only when its data is in the archive.
+ */
+describe('files around the archive', () => {
+	let dir: string;
+	let filePath: string;
+	let stubPath: string;
+
+	beforeEach(async () => {
+		dir = await fs.realpath(await fs.mkdtemp(path.join(tmpdir(), 'nitpicker-archive-')));
+		filePath = path.join(dir, 'site.nitpicker');
+		stubPath = path.join(dir, `${Archive.TMP_DIR_PREFIX}site`);
+	});
+
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	/**
+	 * Creates an archive that holds one page and the settings that
+	 * `Archive.resume` reads. Nothing is written to `options.filePath` yet.
+	 * @param options - The options of `Archive.create`.
+	 * @param options.filePath - The path of the archive.
+	 * @param options.cwd - The directory that gets the working directory.
+	 * @param pathname - The path of the page.
+	 * @returns The archive, ready for `write()`.
+	 */
+	async function createWithPage(
+		options: { filePath: string; cwd: string },
+		pathname: string,
+	): Promise<Archive> {
+		const archive = await Archive.create(options);
+		const config: Config = {
+			version: '0.13.0',
+			name: path.basename(options.filePath, '.nitpicker'),
+			baseUrl: 'http://localhost',
+			roots: ['http://localhost'],
+			recursive: true,
+			interval: 0,
+			image: false,
+			fetchExternal: false,
+			parallels: 1,
+			excludes: [],
+			excludeKeywords: [],
+			excludeUrls: [],
+			retry: 0,
+			fromList: false,
+			disableQueries: false,
+			userAgent: 'x',
+			ignoreRobots: false,
+			createdCwd: options.cwd,
+		};
+		await archive.setConfig(config);
+		await archive.setPage(makePageData(pathname, '<html></html>'));
+		return archive;
+	}
+
+	/**
+	 * Writes an archive that holds one page.
+	 * @param options - See {@link createWithPage}.
+	 * @param pathname - The path of the page.
+	 */
+	async function writeWithPage(
+		options: Parameters<typeof createWithPage>[0],
+		pathname: string,
+	): Promise<void> {
+		const archive = await createWithPage(options, pathname);
+		await archive.close();
+	}
+
+	/**
+	 * Leaves a working directory that holds one page, as an interrupted session
+	 * does.
+	 * @param options - See {@link createWithPage}.
+	 * @param pathname - The path of the page.
+	 */
+	async function interruptWithPage(
+		options: Parameters<typeof createWithPage>[0],
+		pathname: string,
+	): Promise<void> {
+		const archive = await createWithPage(options, pathname);
+		await archive.releaseHandle();
+	}
+
+	/**
+	 * Opens an archive in a directory of its own and reads the pages.
+	 * @param archivePath - The path of the archive.
+	 * @returns The URL of each page.
+	 */
+	async function readPageUrls(archivePath: string): Promise<string[]> {
+		const cwd = await fs.mkdtemp(path.join(dir, 'read-'));
+		const archive = await Archive.open({ filePath: archivePath, cwd });
+		try {
+			const pages = await archive.getPages();
+			return pages.map((page) => page.url.href);
+		} finally {
+			await archive.close();
+			rmSync(cwd, { recursive: true });
+		}
+	}
+
+	it('write() keeps a directory that has the name of the archive', async () => {
+		mkdirSync(path.join(dir, 'site'));
+		writeFileSync(path.join(dir, 'site', 'notes.txt'), 'mine');
+
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+		await archive.write();
+		await archive.close();
+
+		expect(readdirSync(dir).toSorted()).toEqual(['site', 'site.nitpicker']);
+		expect(readFileSync(path.join(dir, 'site', 'notes.txt'), 'utf8')).toBe('mine');
+		expect(await readPageUrls(filePath)).toEqual(['http://localhost/page']);
+	});
+
+	it('write() keeps the current directory when the archive has the name of that directory', async () => {
+		const cwd = path.join(dir, 'work');
+		mkdirSync(cwd);
+		writeFileSync(path.join(cwd, 'notes.txt'), 'mine');
+		const siblingPath = path.join(dir, 'work.nitpicker');
+
+		const archive = await createWithPage({ filePath: siblingPath, cwd }, '/page');
+		await archive.write();
+		await archive.close();
+
+		expect(readdirSync(cwd)).toEqual(['notes.txt']);
+		expect(await readPageUrls(siblingPath)).toEqual(['http://localhost/page']);
+	});
+
+	it('open() keeps a directory that has the name of the archive, and does not read from it', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+		mkdirSync(path.join(dir, 'site'));
+		writeFileSync(path.join(dir, 'site', 'db.sqlite'), 'mine');
+
+		const archive = await Archive.open({ filePath, cwd: dir });
+		try {
+			expect(await archive.getPages()).toHaveLength(1);
+		} finally {
+			await archive.close();
+		}
+
+		expect(readdirSync(dir).toSorted()).toEqual(['site', 'site.nitpicker']);
+		expect(readFileSync(path.join(dir, 'site', 'db.sqlite'), 'utf8')).toBe('mine');
+	});
+
+	it('open() leaves nothing behind when the archive is cut off', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+		truncateSync(filePath, Math.floor(statSync(filePath).size / 2));
+
+		await expect(Archive.open({ filePath, cwd: dir })).rejects.toThrow('TAR_BAD_ARCHIVE');
+
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+	});
+
+	it('open() extracts inside the lock directory, which is deleted with everything that a killed process leaves in it', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+		const seen = new Set<string>();
+
+		const archive = await Archive.open({
+			filePath,
+			cwd: dir,
+			onExtractProgress: () => {
+				for (const name of readdirSync(dir)) seen.add(name);
+			},
+		});
+		await archive.close();
+
+		expect([...seen].toSorted()).toEqual(['._nitpicker-site.lock', 'site.nitpicker']);
+	});
+
+	it.each([
+		{ openPluginData: true, extracted: true },
+		{ openPluginData: false, extracted: false },
+	])(
+		'open({ openPluginData: $openPluginData }) decides whether files other than db.sqlite are extracted',
+		async ({ openPluginData, extracted }) => {
+			const written = await createWithPage({ filePath, cwd: dir }, '/page');
+			writeFileSync(path.join(written.tmpDir, 'extra.txt'), 'extra');
+			await written.close();
+
+			const archive = await Archive.open({ filePath, cwd: dir, openPluginData });
+			try {
+				expect(existsSync(path.join(archive.tmpDir, 'extra.txt'))).toBe(extracted);
+			} finally {
+				await archive.close();
+			}
+		},
+	);
+
+	it.each([true, false])(
+		'open() rejects an archive without db.sqlite (openPluginData: %s)',
+		async (openPluginData) => {
+			mkdirSync(path.join(dir, 'source', 'site'), { recursive: true });
+			writeFileSync(path.join(dir, 'source', 'site', 'notes.txt'), 'not a database');
+			await create({ file: filePath, cwd: path.join(dir, 'source') }, ['site']);
+
+			await expect(Archive.open({ filePath, cwd: dir, openPluginData })).rejects.toThrow(
+				`No db.sqlite in the archive: ${filePath}`,
+			);
+
+			expect(readdirSync(dir).toSorted()).toEqual(['site.nitpicker', 'source']);
+		},
+	);
+
+	it('open() leaves nothing behind when the database cannot be used, so that the next try fails for the same reason', async () => {
+		mkdirSync(path.join(dir, 'source', 'site'), { recursive: true });
+		writeFileSync(
+			path.join(dir, 'source', 'site', 'db.sqlite'),
+			'not a database'.repeat(100),
+		);
+		await create({ file: filePath, cwd: path.join(dir, 'source') }, ['site']);
+
+		await expect(Archive.open({ filePath, cwd: dir })).rejects.toThrow(/not a database/);
+		expect(readdirSync(dir).toSorted()).toEqual(['site.nitpicker', 'source']);
+		await expect(Archive.open({ filePath, cwd: dir })).rejects.toThrow(/not a database/);
+	});
+
+	it.each([
+		{
+			name: 'create()',
+			start: (options: { filePath: string; cwd: string }) => Archive.create(options),
+		},
+		{
+			name: 'open()',
+			start: (options: { filePath: string; cwd: string }) => Archive.open(options),
+		},
+	])(
+		'$name rejects while the data of an unfinished session is there',
+		async ({ start }) => {
+			await writeWithPage({ filePath, cwd: dir }, '/written');
+			await interruptWithPage({ filePath, cwd: dir }, '/interrupted');
+
+			await expect(start({ filePath, cwd: dir })).rejects.toThrow(
+				`The data of an unfinished session is in ${stubPath}`,
+			);
+
+			expect(readdirSync(dir).toSorted()).toEqual(['._nitpicker-site', 'site.nitpicker']);
+			const stub = await Archive.connect(stubPath);
+			try {
+				const pages = await stub.getPages();
+				expect(pages.map((page) => page.url.href)).toEqual([
+					'http://localhost/interrupted',
+				]);
+			} finally {
+				await stub.close();
+			}
+		},
+	);
+
+	it('keeps the data when write() fails partway, so that the session can be resumed', async () => {
+		// A directory at the path of the archive makes the last step fail while
+		// the path exists, as an archive that is cut off by a full disk does.
+		mkdirSync(filePath);
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+
+		expect(archive.isWriteIncomplete).toBe(false);
+		await expect(archive.write()).rejects.toMatchObject({ code: 'EISDIR' });
+		expect(archive.isWriteIncomplete).toBe(true);
+		await archive.close();
+
+		expect(readdirSync(dir).toSorted()).toEqual(['._nitpicker-site', 'site.nitpicker']);
+		rmSync(filePath, { recursive: true });
+		const resumed = await Archive.resume(stubPath);
+		expect(resumed.filePath).toBe(filePath);
+		await resumed.write();
+		await resumed.close();
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+		expect(await readPageUrls(filePath)).toEqual(['http://localhost/page']);
+	});
+
+	it.each(['checkpoint', 'rename', 'tar'] as const)(
+		'keeps the data and the path of the archive when write() fails at the step %s',
+		async (failingStep) => {
+			const outPath = path.join(dir, 'out', 'site.nitpicker');
+			mkdirSync(path.dirname(outPath));
+			await writeWithPage({ filePath: outPath, cwd: dir }, '/page');
+			const archive = await Archive.open({
+				filePath: outPath,
+				cwd: dir,
+				openPluginData: true,
+			});
+
+			await expect(
+				archive.write({
+					onStep: (step) => {
+						if (step === failingStep) throw new Error(`fails at ${step}`);
+					},
+				}),
+			).rejects.toThrow(`fails at ${failingStep}`);
+
+			expect(archive.isWriteIncomplete).toBe(true);
+			await archive.close();
+			const resumed = await Archive.resume(stubPath);
+			try {
+				expect(resumed.filePath).toBe(outPath);
+			} finally {
+				await resumed.releaseHandle();
+			}
+		},
+	);
+
+	it('an update that fails partway leaves every page in the working directory, and the resumed session writes them', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+		const archive = await Archive.open({ filePath, cwd: dir, openPluginData: true });
+		await archive.setPage(makePageData('/added', '<html></html>'));
+
+		await expect(
+			archive.write({
+				onTarProgress: () => {
+					throw new Error('disk is full');
+				},
+			}),
+		).rejects.toThrow('disk is full');
+		await archive.close();
+
+		// What the earlier session wrote is gone, so only the working directory has it.
+		expect(statSync(filePath).size).toBe(0);
+		const resumed = await Archive.resume(stubPath);
+		await resumed.write();
+		await resumed.close();
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+		expect(await readPageUrls(filePath)).toEqual([
+			'http://localhost/page',
+			'http://localhost/added',
+		]);
+	});
+
+	it('write() rejects with the reason of the failure when the directory of the archive cannot be recorded either', async () => {
+		mkdirSync(filePath);
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+		const updateConfig = vi
+			.spyOn(Database.prototype, 'updateConfig')
+			.mockResolvedValueOnce()
+			.mockRejectedValueOnce(new Error('database or disk is full'));
+
+		try {
+			await expect(archive.write()).rejects.toMatchObject({ code: 'EISDIR' });
+			expect(updateConfig).toHaveBeenCalledTimes(2);
+		} finally {
+			updateConfig.mockRestore();
+			await archive.close({ discard: true });
+		}
+	});
+
+	it('isWriteIncomplete is false when only the deletion of the working directory fails', async () => {
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+
+		await expect(
+			archive.write({
+				onStep: (step) => {
+					if (step === 'remove') throw new Error('cannot delete');
+				},
+			}),
+		).rejects.toThrow('cannot delete');
+
+		expect(archive.isWriteIncomplete).toBe(false);
+		await archive.close();
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+	});
+
+	it('resume() writes to the path of the write() that failed', async () => {
+		const outPath = path.join(dir, 'out', 'site.nitpicker');
+		mkdirSync(outPath, { recursive: true });
+		const archive = await createWithPage({ filePath: outPath, cwd: dir }, '/page');
+		await expect(archive.write()).rejects.toMatchObject({ code: 'EISDIR' });
+		await archive.close();
+		rmSync(outPath, { recursive: true });
+
+		const resumed = await Archive.resume(stubPath);
+		expect(resumed.filePath).toBe(outPath);
+		await resumed.write();
+		await resumed.close();
+
+		expect(readdirSync(dir)).toEqual(['out']);
+		expect(await readPageUrls(outPath)).toEqual(['http://localhost/page']);
+	});
+
+	it('resume() writes to the copy that the session opened, and keeps the original', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+		const original = readFileSync(filePath);
+		const copyPath = path.join(dir, 'copy.nitpicker');
+		await fs.copyFile(filePath, copyPath);
+		const archive = await Archive.open({
+			filePath: copyPath,
+			cwd: dir,
+			openPluginData: true,
+		});
+		await archive.setPage(makePageData('/added', '<html></html>'));
+		await archive.releaseHandle();
+
+		const resumed = await Archive.resume(path.join(dir, `${Archive.TMP_DIR_PREFIX}copy`));
+		expect(resumed.filePath).toBe(copyPath);
+		await resumed.write();
+		await resumed.close();
+
+		expect(readFileSync(filePath).equals(original)).toBe(true);
+		expect(await readPageUrls(copyPath)).toEqual([
+			'http://localhost/page',
+			'http://localhost/added',
+		]);
+	});
+
+	it('resume() writes to the archive that an interrupted session opened to change it', async () => {
+		const outPath = path.join(dir, 'out', 'site.nitpicker');
+		mkdirSync(path.dirname(outPath));
+		await writeWithPage({ filePath: outPath, cwd: dir }, '/page');
+		const archive = await Archive.open({
+			filePath: outPath,
+			cwd: dir,
+			openPluginData: true,
+		});
+		await archive.releaseHandle();
+
+		const resumed = await Archive.resume(stubPath);
+		try {
+			expect(resumed.filePath).toBe(outPath);
+		} finally {
+			await resumed.releaseHandle();
+		}
+	});
+
+	it.each(['@site.nitpicker', '._site.nitpicker', '..nitpicker', 'a:b.nitpicker'])(
+		'resume() writes to the same path for an archive that has the name %s',
+		async (name) => {
+			const namedPath = path.join(dir, name);
+			const archive = await createWithPage({ filePath: namedPath, cwd: dir }, '/page');
+			await archive.releaseHandle();
+
+			const resumed = await Archive.resume(archive.tmpDir);
+			try {
+				expect(resumed.filePath).toBe(namedPath);
+			} finally {
+				await resumed.releaseHandle();
+			}
+		},
+	);
+
+	it('open() records the absolute path of the directory when the path of the archive is relative', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/page');
+
+		const archive = await Archive.open({
+			filePath: path.relative(process.cwd(), filePath),
+			cwd: dir,
+			openPluginData: true,
+		});
+		try {
+			expect(await archive.getCreatedCwd()).toBe(dir);
+		} finally {
+			await archive.close();
+		}
+	});
+
+	it('resume() rejects a directory that has no session, and keeps its files', async () => {
+		mkdirSync(stubPath);
+		writeFileSync(path.join(stubPath, 'notes.txt'), 'mine');
+
+		await expect(Archive.resume(stubPath)).rejects.toThrow('No name');
+
+		expect(readFileSync(path.join(stubPath, 'notes.txt'), 'utf8')).toBe('mine');
+		expect(existsSync(filePath)).toBe(false);
+	});
+
+	it('close() keeps the data of a resumed session that has not been written', async () => {
+		await writeWithPage({ filePath, cwd: dir }, '/written');
+		await interruptWithPage({ filePath, cwd: dir }, '/interrupted');
+
+		const resumed = await Archive.resume(stubPath);
+		expect(resumed.isWriteIncomplete).toBe(true);
+		await resumed.close();
+
+		expect(readdirSync(dir).toSorted()).toEqual(['._nitpicker-site', 'site.nitpicker']);
+	});
+
+	it.each(['', '/', '/.'])(
+		'resume() accepts the path of the working directory with %j at the end',
+		async (suffix) => {
+			await interruptWithPage({ filePath, cwd: dir }, '/page');
+
+			const resumed = await Archive.resume(`${stubPath}${suffix}`);
+			try {
+				expect(resumed.filePath).toBe(filePath);
+				expect(resumed.tmpDir).toBe(stubPath);
+				// The lock is next to the directory. Inside, it would not stop another
+				// process, and it would get into the archive.
+				expect(readdirSync(dir).toSorted()).toEqual([
+					'._nitpicker-site',
+					'._nitpicker-site.lock',
+				]);
+			} finally {
+				await resumed.releaseHandle();
+			}
+		},
+	);
+
+	it('close() writes the archive that write() could not create', async () => {
+		const lateDir = path.join(dir, 'late');
+		const latePath = path.join(lateDir, 'site.nitpicker');
+		const archive = await createWithPage({ filePath: latePath, cwd: dir }, '/page');
+
+		await expect(archive.write()).rejects.toMatchObject({ code: 'ENOENT' });
+		expect(existsSync(stubPath)).toBe(true);
+		mkdirSync(lateDir);
+		await archive.close();
+
+		expect(readdirSync(dir)).toEqual(['late']);
+		expect(await readPageUrls(latePath)).toEqual(['http://localhost/page']);
+	});
+
+	it('close() keeps the data, reports the failure and releases the lock when it cannot write the archive either', async () => {
+		const latePath = path.join(dir, 'late', 'site.nitpicker');
+		const archive = await createWithPage({ filePath: latePath, cwd: dir }, '/page');
+
+		await expect(archive.close()).rejects.toMatchObject({ code: 'ENOENT' });
+
+		expect(readdirSync(dir)).toEqual(['._nitpicker-site']);
+		mkdirSync(path.dirname(latePath));
+		const resumed = await Archive.resume(stubPath);
+		expect(resumed.filePath).toBe(latePath);
+		await resumed.write();
+		await resumed.close();
+		expect(readdirSync(dir)).toEqual(['late']);
+	});
+
+	it('close({ discard: true }) deletes the data of a write() that failed', async () => {
+		mkdirSync(filePath);
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+		await expect(archive.write()).rejects.toMatchObject({ code: 'EISDIR' });
+
+		await archive.close({ discard: true });
+
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+		expect(archive.isWriteIncomplete).toBe(false);
+	});
+
+	it('close({ discard: true }) does not write the archive', async () => {
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+
+		await archive.close({ discard: true });
+
+		expect(readdirSync(dir)).toEqual([]);
+	});
+
+	it('does not damage the archive when write() is called again', async () => {
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+		await archive.write();
+		const written = readFileSync(filePath);
+
+		await expect(archive.write()).rejects.toThrow(`${stubPath} is gone`);
+		expect(archive.isWriteIncomplete).toBe(false);
+		await archive.close();
+
+		expect(readFileSync(filePath).equals(written)).toBe(true);
+		expect(readdirSync(dir)).toEqual(['site.nitpicker']);
+	});
+
+	it.each([
+		'.nitpicker',
+		'@site.nitpicker',
+		'._site.nitpicker',
+		'..nitpicker',
+		'a:b.nitpicker',
+		'\\site.nitpicker',
+		'サイト.nitpicker',
+		`${'long'.repeat(40)}.nitpicker`,
+	])('writes and opens an archive that has the name %s', async (name) => {
+		const namedPath = path.join(dir, name);
+		await writeWithPage({ filePath: namedPath, cwd: dir }, '/page');
+
+		expect(readdirSync(dir)).toEqual([name]);
+		expect(await readPageUrls(namedPath)).toEqual(['http://localhost/page']);
+	});
+
+	it('writes the data when the working directory is reached through a symbolic link', async () => {
+		const realDir = path.join(dir, 'other-disk');
+		mkdirSync(realDir);
+		await interruptWithPage({ filePath, cwd: realDir }, '/page');
+		symlinkSync(path.join(realDir, path.basename(stubPath)), stubPath, 'dir');
+
+		const resumed = await Archive.resume(stubPath);
+		await resumed.write();
+		await resumed.close();
+
+		expect(await readPageUrls(resumed.filePath)).toEqual(['http://localhost/page']);
+	});
+
+	it('renamedDir is the working directory', async () => {
+		const archive = await createWithPage({ filePath, cwd: dir }, '/page');
+		try {
+			expect(archive.renamedDir).toBe(archive.tmpDir);
+		} finally {
+			await archive.releaseHandle();
+		}
 	});
 });

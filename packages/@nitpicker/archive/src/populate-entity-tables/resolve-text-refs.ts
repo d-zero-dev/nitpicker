@@ -12,7 +12,7 @@ import { computeContentHash } from '../populate-ref-tables/compute-content-hash.
 const LOOKUP_CHUNK_SIZE = 800;
 
 /**
- * Batch-resolves `text_refs.id` for a set of raw text strings (issue #193).
+ * Batch-resolves `text_refs.id` for a set of raw text strings.
  *
  * The `text_refs` UNIQUE constraint is on `(hash, text)` so lookups
  * prefix-seek on `hash`. Each caller-supplied text is hashed in JS via

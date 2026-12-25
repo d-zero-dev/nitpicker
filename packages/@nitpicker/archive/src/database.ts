@@ -104,6 +104,7 @@ import { insertInventoryResources as insertInventoryResourcesOp } from './db-ops
 import { insertResourceReferrers as insertResourceReferrersOp } from './db-ops/resources/insert-resource-referrers.js';
 import { insertResource as insertResourceOp } from './db-ops/resources/insert-resource.js';
 import { replacePageTemplates as replacePageTemplatesOp } from './db-ops/templates/replace-page-templates.js';
+import { invalidateViewerReadModel as invalidateViewerReadModelOp } from './db-ops/viewer-read-model/invalidate-viewer-read-model.js';
 import { decodePageHtmlBlobBytes } from './decode-page-html-blob-bytes.js';
 import { mkdir } from './filesystem/mkdir.js';
 import { LibsqlDialect } from './libsql-dialect.js';
@@ -327,7 +328,7 @@ export class Database extends EventEmitter<DatabaseEvent> {
 	/**
 	 * Retrieves the `info.createdCwd` value stamped at stub-creation time.
 	 * Delegates to {@link getCreatedCwdOp}.
-	 * @returns The recorded cwd, or `null` if never stamped.
+	 * @returns The recorded directory, or `null` if never stamped.
 	 */
 	async getCreatedCwd(): Promise<string | null> {
 		return emitErrorAndRetry(
@@ -865,6 +866,20 @@ export class Database extends EventEmitter<DatabaseEvent> {
 	}
 
 	/**
+	 * Marks the viewer read model as not built, so that its readers go back to
+	 * the crawl data. Delegates to {@link invalidateViewerReadModelOp} — see
+	 * that function for why the `viewer_*` tables themselves stay.
+	 */
+	async invalidateViewerReadModel(): Promise<void> {
+		return emitErrorAndRetry(
+			this,
+			'Database.invalidateViewerReadModel',
+			async () => await invalidateViewerReadModelOp(this.#instance),
+			retrySetting,
+		);
+	}
+
+	/**
 	 * Every previously-scraped internal page's raw fields, in the shape
 	 * `buildDedupeCapObservation` needs to replay this archive's prior
 	 * `DedupeCapTracker` observations into a fresh tracker instance.
@@ -1058,7 +1073,8 @@ export class Database extends EventEmitter<DatabaseEvent> {
 	 * Reset pages matching an operator-supplied URL list back to pending so a
 	 * follow-up crawl re-fetches them from scratch. Delegates to
 	 * {@link resetPagesByUrlsOp} — see the op for the conservative exclusion
-	 * rationale (redirect sources / intentionally-skipped / external pages).
+	 * rationale (redirect sources / intentionally-skipped / external pages; a skip
+	 * for an unreachable robots.txt is not intentional and is reset).
 	 * @param urls - URL strings to match, already in `withoutHashAndAuth` form.
 	 * @param onProgress - Forwarded to {@link resetPagesByUrlsOp} — see that
 	 *   function's docs.

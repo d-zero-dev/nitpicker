@@ -119,7 +119,7 @@ describe('query command', () => {
 		);
 	});
 
-	it('constructs ArchiveManager with an onExtractProgress callback that renders through a stderr Lanes line (issue #294)', async () => {
+	it('constructs ArchiveManager with an onExtractProgress callback that renders through a stderr Lanes line', async () => {
 		const { ArchiveManager } = await import('@nitpicker/query');
 
 		await query(['test.nitpicker', 'summary'], { pretty: undefined } as never);
@@ -133,7 +133,7 @@ describe('query command', () => {
 		);
 	});
 
-	it('writes onSortProgress messages to stderr (issue #294)', async () => {
+	it('writes onSortProgress messages to stderr', async () => {
 		const stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 		vi.mocked(dispatchQueryFn).mockImplementationOnce(
 			(_accessor, _sub, _flags, onSortProgress) => {

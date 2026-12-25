@@ -11,7 +11,7 @@ describe('formatByteProgress', () => {
 		expect(formatByteProgress(200_000_000, 200_000_000)).toBe('200/200 MB (100%)');
 	});
 
-	it('does not report a false 100% for an archive under 500 KB (issue #294 code review)', () => {
+	it('does not report a false 100% for an archive under 500 KB', () => {
 		// A total under 500 KB rounds to 0 MB, which `formatProgressCount`
 		// would otherwise read as "nothing to do" and report 100% before
 		// extraction even starts.

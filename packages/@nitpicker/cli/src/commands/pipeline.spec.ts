@@ -1,6 +1,10 @@
 import type { CrawlerError } from '@nitpicker/archive/utils/types/types';
 import type * as NitpickerCrawler from '@nitpicker/crawler';
 
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
 import {
 	assertChromeIsInstalled,
 	assertPuppeteerSharedWithBeholder,
@@ -22,9 +26,9 @@ vi.mock('./crawl.js', () => {
 
 vi.mock('@nitpicker/crawler', async () => {
 	// `PendingUrlsRemainError` is used with `instanceof` in `pipeline.ts`'s
-	// catch block (issue #350) — pull the REAL class through `importActual`
-	// (see `crawl.spec.ts`'s identical mock for the same rationale) rather
-	// than re-declaring a look-alike.
+	// catch block — pull the REAL class through `importActual` (see
+	// `crawl.spec.ts`'s identical mock for the same rationale) rather than
+	// re-declaring a look-alike.
 	const actual = await vi.importActual<typeof NitpickerCrawler>('@nitpicker/crawler');
 	return {
 		assertChromeIsInstalled: vi.fn(),
@@ -388,7 +392,7 @@ describe('pipeline command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(ExitCode.Warning);
 	});
 
-	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（issue #350、crash と区別する）', async () => {
+	it('auto-retry が力尽きて PendingUrlsRemainError が throw されたら ExitCode.Incomplete で終了する（crash と区別する）', async () => {
 		const { PendingUrlsRemainError } = await import('@nitpicker/crawler');
 		vi.mocked(startCrawlFn).mockRejectedValue(
 			new PendingUrlsRemainError({
@@ -492,5 +496,102 @@ describe('pipeline command', () => {
 			"crawler's puppeteer and @d-zero/beholder's puppeteer differ",
 		);
 		expect(startCrawlFn).not.toHaveBeenCalled();
+	});
+
+	describe('--list / --list-file', () => {
+		let dir: string;
+
+		beforeEach(async () => {
+			dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nitpicker-pipeline-list-'));
+			vi.mocked(startCrawlFn).mockResolvedValue('/tmp/site.nitpicker');
+		});
+
+		afterEach(async () => {
+			await fs.rm(dir, { recursive: true, force: true });
+		});
+
+		it('crawls the --list URLs and the positional URLs as a page list', async () => {
+			await pipeline(['https://example.com/arg'], {
+				...defaultFlags,
+				list: ['https://example.com/a', 'https://example.com/b'],
+			});
+
+			const pageList = [
+				'https://example.com/a',
+				'https://example.com/b',
+				'https://example.com/arg',
+			];
+			expect(startCrawlFn).toHaveBeenCalledWith(
+				pageList,
+				expect.objectContaining({ list: pageList }),
+			);
+		});
+
+		it('crawls the URLs written in the --list-file', async () => {
+			const listFile = path.join(dir, 'urls.txt');
+			await fs.writeFile(listFile, 'https://example.com/a\nhttps://example.com/b\n');
+
+			await pipeline(['https://example.com/'], { ...defaultFlags, listFile });
+
+			const pageList = ['https://example.com/a', 'https://example.com/b'];
+			expect(startCrawlFn).toHaveBeenCalledWith(
+				pageList,
+				expect.objectContaining({ list: pageList }),
+			);
+		});
+
+		it('does not require <URL> when a page list is given', async () => {
+			const listFile = path.join(dir, 'urls.txt');
+			await fs.writeFile(listFile, 'https://example.com/from-file\n');
+
+			await pipeline([], { ...defaultFlags, list: ['https://example.com/a'] });
+			await pipeline([], { ...defaultFlags, listFile });
+
+			expect(exitSpy).not.toHaveBeenCalled();
+			expect(vi.mocked(startCrawlFn).mock.calls.map(([urls]) => urls)).toEqual([
+				['https://example.com/a'],
+				['https://example.com/from-file'],
+			]);
+		});
+
+		it('rejects a --list-file that contains no URLs before crawling', async () => {
+			const listFile = path.join(dir, 'empty.txt');
+			await fs.writeFile(listFile, '');
+
+			await expect(pipeline([], { ...defaultFlags, listFile })).rejects.toThrow(
+				`No URLs found in list file: ${listFile}`,
+			);
+			expect(startCrawlFn).not.toHaveBeenCalled();
+		});
+
+		it('rejects an invalid URL in the page list before crawling', async () => {
+			await expect(
+				pipeline([], { ...defaultFlags, list: ['not-a-url'] }),
+			).rejects.toThrow('Invalid URL: "not-a-url"');
+			expect(startCrawlFn).not.toHaveBeenCalled();
+		});
+
+		it('warns that --single is ignored when a page list is given', async () => {
+			const consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+			await pipeline([], {
+				...defaultFlags,
+				single: true,
+				list: ['https://example.com/a'],
+			});
+
+			expect(consoleWarnSpy).toHaveBeenCalledWith(
+				'Warning: --single is ignored when --list or --list-file is specified.',
+			);
+		});
+
+		it('keeps crawling only from <URL> when no page list is given', async () => {
+			await pipeline(['https://example.com/'], defaultFlags);
+
+			expect(startCrawlFn).toHaveBeenCalledWith(
+				['https://example.com/'],
+				expect.objectContaining({ list: undefined }),
+			);
+		});
 	});
 });

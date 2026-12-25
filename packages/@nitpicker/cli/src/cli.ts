@@ -39,11 +39,11 @@ const cli = parseCli({
 
 try {
 	// Each branch dynamically imports only the implementation module for the
-	// command actually invoked (issue #294) — `commandDef`s above are
-	// imported eagerly (lightweight flag/usage metadata, needed for every
-	// command's `--help`), but the implementations pull in the bulk of this
-	// CLI's dependency tree (puppeteer, the Google Sheets auth stack, the React/jsdom-backed viewer server) —
-	// loading all nine unconditionally on every invocation added several
+	// command actually invoked — `commandDef`s above are imported eagerly
+	// (lightweight flag/usage metadata, needed for every command's `--help`), but
+	// the implementations pull in the bulk of this CLI's dependency tree
+	// (puppeteer, the Google Sheets auth stack, the React/jsdom-backed viewer
+	// server) — loading all nine unconditionally on every invocation added several
 	// seconds before the first byte of output, regardless of which single
 	// command was actually run.
 	if (commandUsesNativePool(cli.command)) {

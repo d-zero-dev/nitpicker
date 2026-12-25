@@ -9,8 +9,8 @@ describe('Resource reuse', () => {
 	let requests: { method: string; path: string }[];
 
 	beforeAll(async () => {
-		// 共有サーバーの観測ログを先行テストの蓄積からリセットする
-		// （リセットに失敗すると完全一致アサーションが壊れるため必ず成功を確認）
+		// テストサーバーはほかのテストと共有しているので、前のテストのリクエストの記録を削除する。
+		// 記録が残っていると、完全一致のアサーションが失敗するので、削除に成功したことを確認する。
 		const reset = await fetch(`${TEST_SERVER_ORIGIN}/resource-reuse/__stats`, {
 			method: 'DELETE',
 		});
@@ -49,23 +49,22 @@ describe('Resource reuse', () => {
 	});
 
 	it('画像（非HTMLリソース）はページ一覧・サマリのページ数から除外される（end-to-end）', async () => {
-		// クロスパッケージ統合: 実クロール（crawler が image/png として分類）→ query が
-		// ページ性を content-type で判定。画像は pages 行・resources には残るが、
-		// listPages / getSummary のページ集計からは除外される。
+		// crawlerが記録したcontent-type（image/png）をもとに、queryがページかどうかを判定する。
+		// 画像の記録は残るが、listPagesとgetSummaryのページの件数には含めない。
 		const { items, total } = await listPages(result.accessor);
 		const paths = items.map((p) => new URL(p.url).pathname);
 		expect(paths).toContain('/resource-reuse/');
 		expect(paths).not.toContain('/resource-reuse/counted.png');
 		expect(paths).not.toContain('/resource-reuse/uncounted.png');
-		// 一覧に出るのは HTML（または content-type 未確定）のみ。
+		// 一覧に含めるのは、HTMLと、content-typeが不明なものだけである
 		for (const item of items) {
 			expect(item.contentType === null || item.contentType === 'text/html').toBe(true);
 		}
-		// 唯一の HTML ページは /resource-reuse/（他リンクは全て画像）なので listPages は 1。
-		// 一方 getSummary は viewer の Page List と同じ行範囲で数えるため、301 を返す
-		// /resource-reuse/redirected.png（リダイレクト元行、Content-Type 不明）もページに
-		// 含めて 2 になる。listPages はリダイレクト元行を除外するので両者は一致しない。
-		// 双方を絶対値で固定する（片側だけ壊れても、両側同時に壊れても落ちる）。
+		// HTMLのページは/resource-reuse/だけなので（ほかのリンク先はすべて画像）、listPagesは
+		// 1件になる。getSummaryは、viewerの「ページ」の画面と同じ範囲を数えるので、301を返す
+		// /resource-reuse/redirected.png（リダイレクト元で、Content-Typeが不明）も含めて2件に
+		// なる。listPagesはリダイレクト元を除外するので、2つの件数は一致しない。2つを比較すると、
+		// 両方が同時に間違ったときに検出できないので、それぞれの値を検証する。
 		expect(total).toBe(1);
 		const summary = await getSummary(result.accessor);
 		expect(summary.totalPages).toBe(2);
@@ -89,20 +88,20 @@ describe('Resource reuse', () => {
 		const redirected = requests.filter(
 			(r) => r.path === '/resource-reuse/redirected.png',
 		);
-		// 1回目: ブラウザレンダリング時の GET（301 を観測）
-		// 2回目: 直リンク処理時の HEAD フォールバック
+		// 1回目：ブラウザがページを描画するときのGET（301が返る）
+		// 2回目：リンク先として処理するときのHEAD
 		expect(redirected.map((r) => r.method)).toEqual(['GET', 'HEAD']);
 	});
 
 	it('リダイレクトするサブリソースは source→dest の辺として記録され、最終URLが 200 を持つ', async () => {
 		const pages = await result.accessor.getPages();
-		// HEAD プリフライト（trackRedirects）が redirected.png → actual.png を解決し、
-		// 最終到達先 actual.png が 200 / image/png として記録される。
+		// HEADでリダイレクトを追跡すると（trackRedirects）、redirected.pngからactual.pngに
+		// 到達する。最終的な宛先のactual.pngは、200、image/pngとして記録される。
 		const actual = pages.find((p) => p.url.pathname === '/resource-reuse/actual.png');
 		expect(actual).toBeDefined();
 		expect(actual!.status).toBe(200);
 		expect(actual!.contentType).toBe('image/png');
-		// redirected.png は最終 URL を上書きせず、リダイレクト元として記録される。
+		// redirected.pngは、宛先を上書きせず、リダイレクト元として記録される
 		expect(
 			actual!.redirectFrom.some((r) => r.url.includes('/resource-reuse/redirected.png')),
 		).toBe(true);

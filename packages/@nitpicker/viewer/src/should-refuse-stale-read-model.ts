@@ -8,10 +8,11 @@ import type { ArchiveMode } from '@nitpicker/query';
  * fall back to a live, write-model query in three distinct situations, only
  * one of which should now surface as a hard "unavailable" response:
  *
- * - **stub mode** (a live crawl in progress): the read model cannot exist
- *   yet by construction (`buildViewerReadModel` refuses read-only
- *   accessors, and `viewer-build` refuses stub directories) — live is the
- *   only option, so this always returns `false` here.
+ * - **stub mode** (a crawl in progress): there is no current read model — a
+ *   first crawl has not built one yet, and a re-crawl invalidates the one it
+ *   started from — and none can be built (`buildViewerReadModel` refuses
+ *   read-only accessors, and `viewer-build` refuses stub directories). Live
+ *   is the only option, so this always returns `false` here.
  * - **a filter/sortBy the fast path cannot express** (e.g.
  *   `includeRedirectSources` on broken links — see ARCHITECTURE.md's
  *   `includeRedirectSources` invariant): the read model may be perfectly
@@ -25,8 +26,7 @@ import type { ArchiveMode } from '@nitpicker/query';
  *   option here: a schema-version bump invalidates every archive's read
  *   model at once, so falling back silently would surface only as "every
  *   archive's `/api/pages` got slow" with no signal that re-running
- *   `viewer-build` would fix it (the `#196`→v22 bump went unnoticed this way
- *   in practice — see ARCHITECTURE.md's fast-path invariant on this).
+ *   `viewer-build` would fix it (see ARCHITECTURE.md's fast-path invariant on this).
  * @param mode - The archive's mode (`'archive'` or `'stub'`).
  * @param isReadModelCurrent - The result of `isViewerReadModelCurrent` for
  *   this accessor.

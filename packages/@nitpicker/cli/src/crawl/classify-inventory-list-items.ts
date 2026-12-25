@@ -11,7 +11,7 @@ import { isValidUrl } from './is-valid-url.js';
  * (a doc-root `ls`, a spreadsheet export) where a handful of malformed
  * lines are the norm, not the exception — this lets `inventoryCrawl` warn
  * and continue with the valid subset instead of aborting the whole run on
- * the first bad line (issue #99).
+ * the first bad line.
  * @param items - Position-tagged lines read from the `--inventory` list file.
  * @returns `valid` URL strings and `invalid` items retaining their original line/column.
  * @example

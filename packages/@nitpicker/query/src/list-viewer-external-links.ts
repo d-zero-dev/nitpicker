@@ -12,10 +12,9 @@ import { paginateQuery } from './paginate-query.js';
  * Lists unique external destinations from the `viewer_external_links` read
  * model — the fast-path counterpart of {@link listExternalLinks}, backed by
  * a table pre-aggregated once at read-model build time instead of a live
- * `anchors` JOIN + `GROUP BY` per request (see
- * ARCHITECTURE.md「設計注意（viewer_anchor_facts read model、issue #114）」for why the live
- * version's `GROUP BY` + `COUNT(DISTINCT ...)` combination is a known
- * SQLite performance pitfall).
+ * `anchor_edges` JOIN + `GROUP BY` per request. The live version groups by a
+ * `COALESCE` expression and counts `COUNT(DISTINCT source.id)`, and SQLite
+ * builds a temporary b-tree for each of the two on every request.
  *
  * Same response shape as {@link listExternalLinks}, and the same options
  * modulo `status` accepting an array (OR) here — {@link

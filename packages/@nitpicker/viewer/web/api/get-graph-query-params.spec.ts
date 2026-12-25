@@ -18,8 +18,8 @@ describe('getGraphQueryParams', () => {
 	});
 
 	it('?limit= (空文字列) は空文字列として通過 (undefined ではない — API 側で fallback)', () => {
-		// 空文字列を undefined に落とすと apiGet が param 省略するので "指定なし" と区別できなくなる。
-		// URLSearchParams.get('') は '' を返すのでその通過を守る。
+		// 空文字列をundefinedに変換すると、apiGetがパラメータを省略するので、
+		// パラメータを指定していない場合と区別できなくなる
 		expect(getGraphQueryParams(new URLSearchParams('limit='))).toEqual({ limit: '' });
 	});
 

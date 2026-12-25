@@ -28,12 +28,12 @@ describe('Single page scraping', () => {
 	});
 
 	it('非再帰モードで子ページはisTarget=falseで記録される', async () => {
-		// 子ページは title-only モードで text/html ページとして記録されるが isTarget=false。
-		// 'page' フィルタは isTarget=1 のみを返すため internal-page で引く。
+		// リンク先のページは、タイトルだけを取得し、isTarget=falseで記録する。
+		// pageフィルタはisTarget=1のページだけを返すので、internal-pageで取得する。
 		const pages = await result.accessor.getPages('internal-page');
 		const aboutPages = pages.filter((p) => p.url.pathname === '/about');
 		expect(aboutPages.length).toBeGreaterThan(0);
-		// titleOnlyモードでスクレイプされた場合、isTarget=falseであること
+		// タイトルだけを取得したページは、isTarget=falseになる
 		expect(aboutPages[0]!.isTarget).toBe(false);
 	});
 });

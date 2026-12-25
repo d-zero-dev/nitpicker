@@ -9,7 +9,7 @@ export const FETCH_ERROR_STATUS = -1;
 
 /**
  * Human-readable label for a page's status: the internal fetch-failure
- * sentinel (`-1`) reads as "Fetch error" / 取得エラー, every real HTTP status
+ * sentinel (`-1`) reads as "Fetch error", every real HTTP status
  * stays numeric. `null` / `undefined` (status never recorded) yield `null`
  * so each caller keeps its own placeholder.
  * @param status - The recorded status, or `null` / `undefined` when absent.

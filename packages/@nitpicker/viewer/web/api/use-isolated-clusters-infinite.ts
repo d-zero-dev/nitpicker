@@ -31,7 +31,7 @@ export interface IsolatedClustersPage {
 }
 
 /**
- * Infinite-scrolling **孤立集合** cluster summary list. Each row identifies
+ * Infinite-scrolling isolated-cluster summary list. Each row identifies
  * a cluster by its `representativeUrl`; the viewer drills into a specific
  * cluster via {@link import('./use-isolated-cluster.js').useIsolatedCluster}.
  * @param filter - The active filter state.

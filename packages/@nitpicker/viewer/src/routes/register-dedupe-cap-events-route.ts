@@ -13,10 +13,10 @@ const ALL_DEDUPE_CAP_EVENTS_LIMIT = 10_000;
 
 /**
  * Registers `GET /api/dedupe-cap-events` — URL shapes the opt-in
- * `--dedupe-cap` crawl flag confirmed as self-generating traps (issue
- * #208), via `@nitpicker/query`'s `listDedupeCapEvents`. Backs the Crawl
- * Suppression view (`/crawl-suppression`), the viewer's dedicated nav item
- * for this data.
+ * `--dedupe-cap` crawl flag confirmed as self-generating traps, via
+ * `@nitpicker/query`'s `listDedupeCapEvents`. Backs the Crawl Suppression
+ * view (`/crawl-suppression`), the viewer's dedicated nav item for this
+ * data.
  *
  * No cache layer, same reasoning as `register-network-outages-route.ts`:
  * `listDedupeCapEvents` is already a small, direct `dedupe_cap_events` read

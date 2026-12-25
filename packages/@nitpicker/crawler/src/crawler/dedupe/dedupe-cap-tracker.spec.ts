@@ -90,7 +90,7 @@ describe('DedupeCapTracker', () => {
 		expect(
 			tracker.observe(observation({ metaSig: 'B', bodyHash: Buffer.from('b2') })),
 		).toBeNull();
-		// B match: count=3 -> cap (reset を経てからちょうど3回目でcapする = リセットが正しく効いている証拠)
+		// B match: count=3 -> cap（リセットの後のちょうど3回目で上限に到達するので、リセットは正しく動作している）
 		const capped = tracker.observe(
 			observation({ metaSig: 'B', bodyHash: Buffer.from('b3') }),
 		);
@@ -101,11 +101,11 @@ describe('DedupeCapTracker', () => {
 		const tracker = new DedupeCapTracker({ cap: 5, mapCap: 100 });
 		const bodyHash = Buffer.from('same-body');
 
-		// スロット作成時のbodyHashを記録
+		// 1回目：スロットを作成し、bodyHashを記録する
 		tracker.observe(observation({ bodyHash }));
-		// 2回目: bodyHash一致 → 実効閾値 ceil(5/2)=3、count=2 (<3) → まだcapしない
+		// 2回目：bodyHashが一致するので、実効閾値はceil(5/2)=3になる。countは2なので、まだ上限に到達しない。
 		expect(tracker.observe(observation({ bodyHash }))).toBeNull();
-		// 3回目: count=3 >= 3 → cap（bodyHash一致がなければcap=5でまだ足りないはず）
+		// 3回目：countが3になり、上限に到達する（bodyHashが一致しなければ実効閾値は5なので、まだ到達しない）
 		const capped = tracker.observe(observation({ bodyHash }));
 		expect(capped).toEqual({
 			shapeKey: 'shapeA',
@@ -158,9 +158,9 @@ describe('DedupeCapTracker', () => {
 		const tracker = new DedupeCapTracker({ cap: 5, mapCap: 100 });
 		const bodyHash = Buffer.from('same-body');
 
-		// 1回目: スロット作成（count=1）
+		// 1回目：スロットを作成する（count=1）
 		tracker.observe(observation({ bodyHash, ogUrlMismatch: true }));
-		// 2回目: bodyHash一致 + og:url不一致 → 閾値 ceil(ceil(5/2)/2) = ceil(3/2) = 2、count=2 >= 2 → cap
+		// 2回目：bodyHashが一致し、og:urlが一致しないので、実効閾値はceil(ceil(5/2)/2)=2になり、countの2で上限に到達する
 		const capped = tracker.observe(observation({ bodyHash, ogUrlMismatch: true }));
 		expect(capped?.effectiveThreshold).toBe(2);
 		expect(capped?.observedCount).toBe(2);
@@ -186,11 +186,11 @@ describe('DedupeCapTracker', () => {
 
 		tracker.observe(observation({ shapeKey: 'shapeA', metaSig: 'A' }));
 		tracker.observe(observation({ shapeKey: 'shapeB', metaSig: 'B' }));
-		// shapeC の挿入で mapCap(2) を超えるため、最も古い shapeA が追い出される
+		// shapeCを追加するとmapCap（2）を超えるので、最も古いshapeAを削除する
 		tracker.observe(observation({ shapeKey: 'shapeC', metaSig: 'C' }));
 		expect(tracker.size).toBe(2);
 
-		// shapeA は追い出されているので、再度観測すると新規スロット(count=1)から始まる
+		// shapeAは削除されているので、もう一度記録すると、新しいスロット（count=1）になる
 		const firstAfterEviction = tracker.observe(
 			observation({ shapeKey: 'shapeA', metaSig: 'A' }),
 		);

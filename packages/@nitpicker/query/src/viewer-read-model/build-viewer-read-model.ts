@@ -187,9 +187,9 @@ interface PagesSourceRow {
 	tag_count: number | null;
 	/** Denormalised count of JSON-LD / SpeculationRules entries on the page. */
 	jsonld_count: number | null;
-	/** Denormalised beholder MainContentsData word count, or `null` when unrendered. */
+	/** Denormalised character count of the main content (beholder `MainContentsData.wordCount`), or `null` when unrendered. */
 	main_content_word_count: number | null;
-	/** Denormalised beholder MainContentsData body word count, or `null` when unrendered. */
+	/** Denormalised character count of the body (beholder `MainContentsData.bodyWordCount`), or `null` when unrendered. */
 	main_content_body_word_count: number | null;
 	/** Denormalised heading count within the main region, or `null` when unrendered. */
 	main_content_heading_count: number | null;
@@ -218,9 +218,8 @@ interface PagesSourceRow {
 	/** Denormalised mobile-small image-scan outcome code, or `null` when not attempted. */
 	image_scan_mobile: number | null;
 	/**
-	 * Denormalised `pageerror`+`error` console log occurrence count (issue
-	 * #228), or `null` on a page that predates the feature / has never been
-	 * re-scraped since.
+	 * Denormalised `pageerror`+`error` console log occurrence count, or `null` on a
+	 * page that predates the feature / has never been re-scraped since.
 	 */
 	console_error_count: number | null;
 	/** Provenance label — see {@link PageSource}. Always non-null (`NOT NULL DEFAULT 'crawled'` in `init-schema.ts`). */
@@ -688,30 +687,30 @@ function toViewerPageInsertRow(
  * (see `buildDirectoryTreeRows` for the tree-building rules), populates
  * `viewer_resources`/`viewer_resource_stats` from a single
  * `resources`/`resources-referrers` aggregation query (see
- * `computeResourceInsertRows` — issue #110, independent of `pages`/`anchors`
- * so its position in this function has no ordering constraint), populates
+ * `computeResourceInsertRows` — independent of `pages`/`anchors` so its
+ * position in this function has no ordering constraint), populates
  * `viewer_images` from a chunked `images` scan annotated with a page-order
  * rank derived from `sourceRows` (see `computeImageInsertRows`/
- * `buildPageUrlRankMap` — issue #113, must run after `sourceRows` is loaded
- * but is otherwise independent of the anchor/resource population above),
- * populates `viewer_header_checks` from its own filtered `pages` query (see
- * `computeHeaderCheckInsertRows` — issue #119, independent of every table
- * above), populates `viewer_duplicate_groups`/`viewer_duplicate_group_pages`
- * (issue #115) via `computeDuplicateGroupRows` (a `title`/`description`
+ * `buildPageUrlRankMap` — must run after `sourceRows` is loaded but is
+ * otherwise independent of the anchor/resource population above), populates
+ * `viewer_header_checks` from its own filtered `pages` query (see
+ * `computeHeaderCheckInsertRows` — independent of every table above),
+ * populates `viewer_duplicate_groups`/`viewer_duplicate_group_pages` via
+ * `computeDuplicateGroupRows` (a `title`/`description`
  * `GROUP BY ... HAVING COUNT(*) > 1` aggregation that also assigns each
  * group's `group_id`) followed by `computeDuplicateGroupPageRows` (a second,
  * chunked `pages` scan that matches every member page back to the group(s)
  * it belongs to via the `group_id` lookup the first step returned — a page
  * duplicated on both fields is attached to both groups), populates
- * `viewer_mismatches` (issue #115) from `computeMismatchInsertRows`'s own
+ * `viewer_mismatches` from `computeMismatchInsertRows`'s own
  * chunked, per-type `pages` scan (independent of every table above), seeds
  * one
  * smoke-test row into `viewer_query_profiles`, writes the
  * `viewer_count_buckets` totals row plus one row per distinct Pages-list
  * facet value (see `computePageFacetBuckets`), writes the pre-computed
  * `viewer_summary` row from the `getSummary` snapshot taken before the
- * transaction began, writes the two `viewer_error_kind_*` tables (issue
- * #118) from an unfiltered `getErrorKinds` snapshot taken the same way (see
+ * transaction began, writes the two `viewer_error_kind_*` tables from an
+ * unfiltered `getErrorKinds` snapshot taken the same way (see
  * `computeErrorKindInsertRows`), and writes the `viewer_read_model_meta`
  * row — all inside one transaction, so a mid-build failure leaves the
  * previous read model (or no read model) intact, never a partially-built
@@ -885,9 +884,8 @@ async function runBuildPhases({
 	onPhase,
 }: RunBuildPhasesOptions): Promise<void> {
 	// Adapts the backfills' own `(processed, total)` callback shape to this
-	// build's phase-generic `onProgress` (issue #294) — the current phase
-	// (tracked by the caller via `onPhase`) tells the display which backfill
-	// the counts belong to.
+	// build's phase-generic `onProgress` — the current phase (tracked by the caller
+	// via `onPhase`) tells the display which backfill the counts belong to.
 	const relayBackfillProgress = (processed: number, total: number) => {
 		onProgress?.({ insertedRows: processed, totalRows: total });
 	};
@@ -910,7 +908,7 @@ async function runBuildPhases({
 	// one `Promise.all` but SQLite serializes them on this single connection
 	// anyway, so completion order is stable enough for a monotonic count —
 	// and each one is a multi-minute full-table aggregation on a large
-	// archive (issue #294), so even a coarse 1/3 → 3/3 beats silence.
+	// archive, so even a coarse 1/3 → 3/3 beats silence.
 	let completedSummarySteps = 0;
 	const trackSummaryStep = async <T>(step: Promise<T>): Promise<T> => {
 		const result = await step;
@@ -924,12 +922,12 @@ async function runBuildPhases({
 		trackSummaryStep(computeIsolatedClusters(accessor)),
 	]);
 	await knex.transaction(async (trx) => {
-		// Split from `buildingPages` (issue #294): the table drop/create and
-		// the `viewer_url_refs` INSERT below are single statements with no
-		// countable unit, and the source-row scan that follows counts scanned
-		// ids, not inserted rows. Giving the stretch its own phase label keeps
-		// `buildingPages` reserved for the insert loop that actually counts
-		// `viewer_pages` rows, instead of looking like a stalled insert.
+		// Split from `buildingPages`: the table drop/create and the `viewer_url_refs`
+		// INSERT below are single statements with no countable unit, and the
+		// source-row scan that follows counts scanned ids, not inserted rows. Giving
+		// the stretch its own phase label keeps `buildingPages` reserved for the
+		// insert loop that actually counts `viewer_pages` rows, instead of looking
+		// like a stalled insert.
 		onPhase?.('loadingPageRows');
 		await dropViewerReadModelTables(trx);
 		await createViewerReadModelTables(trx);
@@ -1017,7 +1015,7 @@ async function runBuildPhases({
 		// admitting them here (rather than only their destination) is what
 		// lets a `--list` archive's Page List match the operator's list 1:1.
 		//
-		// Read in id-keyset chunks (issue #294): the previous single SELECT
+		// Read in id-keyset chunks: the previous single SELECT
 		// held the build silent for minutes on a large archive with no way to
 		// report progress mid-statement. The chunks accumulate into the same
 		// full array the single SELECT produced (memory profile unchanged —
@@ -1150,7 +1148,7 @@ async function runBuildPhases({
 		// directory bucketing. Feeds `viewer_technology_summary` /
 		// `viewer_technology_directory_stats`.
 		//
-		// Its own phase (issue #294): on a large archive this scan returns
+		// Its own phase: on a large archive this scan returns
 		// millions of rows and runs for minutes. Read in fixed `pt.pageId`
 		// ranges (the `compute-anchor-fact-rows.ts` window technique) rather
 		// than keyset-LIMIT: a LIMIT cursor on `pageId` could split one
@@ -1214,13 +1212,13 @@ async function runBuildPhases({
 		// performance rationale, and for why it yields `source.id`-range
 		// chunks rather than every row at once (a large archive's `anchors`
 		// table can hold millions of edges — materialising them into one
-		// array risks the same OOM class PR #168 fixed for URL sorting).
-		// Each chunk's external-link summary is folded into
-		// `viewer_external_links` via `upsertExternalLinkRows`'s `ON CONFLICT`
-		// upsert, rather than accumulating a running per-destination tally in
-		// JS across the whole build — see `deriveExternalLinkSummaryRows`'s
-		// docs for why a whole-build JS-side accumulator would defeat the
-		// bounded-memory guarantee the chunked read exists to provide.
+		// array risks running out of memory). Each chunk's external-link summary
+		// is folded into `viewer_external_links` via `upsertExternalLinkRows`'s
+		// `ON CONFLICT` upsert, rather than accumulating a running
+		// per-destination tally in JS across the whole build — see
+		// `deriveExternalLinkSummaryRows`'s docs for why a whole-build JS-side
+		// accumulator would defeat the bounded-memory guarantee the chunked read
+		// exists to provide.
 		//
 		// `inboundLinkCountByPageId` IS a whole-build JS-side accumulator, but
 		// a bounded one: a 4-byte counter per possible page id (a dense
@@ -1268,8 +1266,8 @@ async function runBuildPhases({
 		// ~800 chunk arrays (400k-row archive) live in memory simultaneously
 		// instead of one at a time, and `onProgress` (below) would report
 		// `insertedRows` in whichever order chunks happened to resolve
-		// rather than monotonically — exactly the "must show real progress"
-		// property issue #112 exists to guarantee.
+		// rather than monotonically, which would defeat the purpose of showing
+		// progress.
 		await insertChunked({
 			trx,
 			table: 'viewer_pages',
@@ -1460,13 +1458,12 @@ async function runBuildPhases({
 			rows: resourceGroupRows,
 		});
 
-		// Image-list read model (issue #113). `pageUrlRankById` reuses
-		// `sourceRows` (already loaded above for `viewer_pages`) rather than a
-		// second `pages` query — see `buildPageUrlRankMap`'s docs for why a
-		// small integer surrogate, not the page URL text itself, is what
-		// `viewer_images` inlines for its page-order sort. `images` is this
-		// codebase's single largest write-model table, so — unlike
-		// `viewer_pages`'s `sourceRows` — it is read in bounded chunks (see
+		// Image-list read model. `pageUrlRankById` reuses `sourceRows` (already
+		// loaded above for `viewer_pages`) rather than a second `pages` query — see
+		// `buildPageUrlRankMap`'s docs for why a small integer surrogate, not the
+		// page URL text itself, is what `viewer_images` inlines for its page-order
+		// sort. `images` is this codebase's single largest write-model table, so —
+		// unlike `viewer_pages`'s `sourceRows` — it is read in bounded chunks (see
 		// `computeImageInsertRows`'s docs), the same OOM-avoidance pattern as
 		// `viewer_anchor_facts`/`viewer_resources` above.
 		onPhase?.('buildingImages');
@@ -1482,8 +1479,8 @@ async function runBuildPhases({
 			await insertChunked({ trx, table: 'viewer_images', rows: imageChunk });
 		}
 
-		// Header-check read model (issue #119). Its own `pages` query, not a
-		// reuse of `sourceRows`: `checkHeaders`'s filter predicate
+		// Header-check read model. Its own `pages` query, not a reuse of
+		// `sourceRows`: `checkHeaders`'s filter predicate
 		// (`isExternal = 0 AND contentType = 'text/html'`, no
 		// `excludeSkippedPages`) differs from `viewer_pages`'s broader
 		// unfiltered set, so a shared row set would still need re-filtering —
@@ -1505,7 +1502,7 @@ async function runBuildPhases({
 			},
 		});
 
-		// Duplicate-metadata group read model (issue #115). `computeDuplicateGroupRows`
+		// Duplicate-metadata group read model. `computeDuplicateGroupRows`
 		// finds every title/description duplicate group and assigns each a
 		// sequential `group_id` (the same `buildDirectoryTreeRows`-style JS id
 		// assignment `viewer_directory_nodes.node_id` uses) — required because
@@ -1538,7 +1535,7 @@ async function runBuildPhases({
 			});
 		}
 
-		// Metadata-mismatch read model (issue #115). `computeMismatchInsertRows`
+		// Metadata-mismatch read model. `computeMismatchInsertRows`
 		// scans `pages` once per mismatch type (`canonical`, `og:title`,
 		// `og:description`) in id-keyset-bounded chunks, applying the exact
 		// WHERE predicate `findMismatches` itself uses per type.
@@ -1620,7 +1617,7 @@ async function runBuildPhases({
 		// cost is the implicit COMMIT when this transaction callback returns —
 		// the whole read model sits in the WAL at this point, and on a large
 		// archive flushing it takes long enough to look like a hang without
-		// its own label (issue #294).
+		// its own label.
 		onPhase?.('committing');
 		await trx('viewer_read_model_meta').insert({
 			id: 1,
@@ -1631,13 +1628,12 @@ async function runBuildPhases({
 	});
 
 	// Fold the WAL back into db.sqlite here, while still on the build's own
-	// connection (issue #294): the build just wrote the entire read model
-	// into the WAL, and leaving the checkpoint to the caller's later
-	// `archive.write()` means a multi-minute synchronous PRAGMA on whichever
-	// thread that runs on — for the worker-offloaded build
-	// (`buildViewerReadModelInWorker`), that would be the main thread,
-	// re-freezing the display the offload exists to keep alive. Running it
-	// here keeps the cost on the build thread and turns the caller's own
+	// connection: the build just wrote the entire read model into the WAL, and
+	// leaving the checkpoint to the caller's later `archive.write()` means a
+	// multi-minute synchronous PRAGMA on whichever thread that runs on — for the
+	// worker-offloaded build (`buildViewerReadModelInWorker`), that would be the
+	// main thread, re-freezing the display the offload exists to keep alive.
+	// Running it here keeps the cost on the build thread and turns the caller's own
 	// checkpoint into a near-no-op.
 	onPhase?.('checkpointing');
 	await knex.raw('PRAGMA wal_checkpoint(TRUNCATE)');

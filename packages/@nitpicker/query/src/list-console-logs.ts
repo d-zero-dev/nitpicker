@@ -16,16 +16,15 @@ const SORT_BY_VALUES = ['totalCount', 'pageCount', 'text', 'type'] as const;
 
 /**
  * Lists distinct console messages / page errors, aggregated across every
- * page they occurred on (issue #228).
+ * page they occurred on.
  *
  * A live `GROUP BY` aggregation over `console_log_items` +
  * `page_console_logs` (no dedicated read-model table / fast-path
  * dispatch): unlike
- * `viewer_header_checks` / `viewer_duplicates`, there is no pre-#228
- * legacy data this needs to fall back to, so a read-model layer would add
- * `VIEWER_READ_MODEL_SCHEMA_VERSION` churn without an existing-data
- * problem to solve. Revisit if `EXPLAIN QUERY PLAN` on a large archive
- * shows this aggregation is too slow for the viewer's request budget
+ * `viewer_header_checks` / `viewer_duplicates`, there is no legacy data this needs to
+ * fall back to, so a read-model layer would add `VIEWER_READ_MODEL_SCHEMA_VERSION` churn
+ * without an existing-data problem to solve. Revisit if `EXPLAIN QUERY PLAN` on a large
+ * archive shows this aggregation is too slow for the viewer's request budget
  * (evidence-before-indexing).
  *
  * Tolerates archives that predate the tables — a read-only `stub`

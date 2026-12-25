@@ -42,7 +42,7 @@ export async function viewer(args: string[], flags: ViewerFlags) {
 		? filePath
 		: path.resolve(process.cwd(), filePath);
 
-	// `@nitpicker/viewer` stays UI-agnostic (issue #294): it only exposes a
+	// `@nitpicker/viewer` stays UI-agnostic: it only exposes a
 	// raw `(readBytes, totalBytes)` callback, so this command owns turning it
 	// into a display.
 	//

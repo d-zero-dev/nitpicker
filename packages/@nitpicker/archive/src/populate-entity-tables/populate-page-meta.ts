@@ -26,7 +26,7 @@ const READ_CHUNK_SIZE = 400;
 const INSERT_CHUNK_SIZE = 200;
 
 /**
- * Populates `page_meta` from `pages WHERE scraped = 1` (issue #193).
+ * Populates `page_meta` from `pages WHERE scraped = 1`.
  *
  * Pages that were never scraped contribute no meta rows — they have no rendered title,
  * description, or JSON-LD to preserve, so filtering at the SELECT keeps

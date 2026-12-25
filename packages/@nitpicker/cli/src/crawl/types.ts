@@ -101,6 +101,18 @@ export interface RequestHeaderFlags {
 }
 
 /**
+ * The CLI arguments that `resolvePageList` builds a page list from.
+ */
+export interface PageListFlags {
+	/** The positional URLs. */
+	readonly args: readonly string[];
+	/** Repeated `--list <URL>`. */
+	readonly list?: readonly string[];
+	/** `--list-file <path>`. */
+	readonly listFile?: string;
+}
+
+/**
  * CLI crawl flag names that need to be mapped to CrawlConfig properties.
  *
  * CLI flags use singular names (e.g., `exclude`) for better UX,
@@ -126,13 +138,9 @@ export interface CrawlFlagInput {
 	readonly recursive?: boolean;
 	/** Whether to disable URL query strings. */
 	readonly disableQueries?: boolean;
-	/** Image file size threshold in bytes. */
-	readonly imageFileSizeThreshold?: number;
-	/** Maximum directory depth for excluded paths. */
-	readonly maxExcludedDepth?: number;
 	/** Maximum number of retry attempts per URL on scrape failure. */
 	readonly retry?: number;
-	/** See `crawl-def.ts`'s `maxAutoRetry` flag description (issue #350). */
+	/** See `crawl-def.ts`'s `maxAutoRetry` flag description. */
 	readonly maxAutoRetry?: number;
 	/** Custom User-Agent string for HTTP requests. */
 	readonly userAgent?: string;

@@ -14,7 +14,7 @@ import { isViewerReadModelCurrent } from './viewer-read-model/is-viewer-read-mod
 
 /**
  * Dispatches to `listViewerImages` (the `viewer_images` read-model fast
- * path, issue #113) when the read model is current AND the request uses
+ * path) when the read model is current AND the request uses
  * none of the filters/sorts only the wide `images` table can evaluate — the
  * LIKE-based `urlPattern` (matched against `images.src`, a large text
  * column the read model never duplicates) or a `sortBy` of `src`/`alt`

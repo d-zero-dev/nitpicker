@@ -253,7 +253,7 @@ describe('getCachedErrorKinds', () => {
 			expect(byBoth.items[0]).toMatchObject({ host: 'a.example.com', kind: 'timeout' });
 		});
 
-		it('filters by attribution — regression test for the missing attribution filter (issue #91)', async () => {
+		it('filters by attribution — regression test for the missing attribution filter', async () => {
 			const withAttribution = makeResult({
 				items: [
 					makeEntry({

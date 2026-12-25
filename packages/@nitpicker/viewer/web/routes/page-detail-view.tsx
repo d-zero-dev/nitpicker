@@ -29,7 +29,7 @@ import { useI18n } from '../i18n/use-i18n.js';
 /**
  * Full detail for a single page: metadata, outbound links, redirects, and
  * the stored HTML snapshot. Inbound links are summarized by count with a
- * link to the dedicated `/pages/inbound-links` list (issue #235) — a page's
+ * link to the dedicated `/pages/inbound-links` list — a page's
  * referrer count can reach the hundreds of thousands on a large site, too
  * large to embed here. The target URL comes from the `url` query param.
  * @returns The page detail view element.
@@ -81,9 +81,7 @@ export function PageDetailView() {
 				descriptionKey="views.pageDetail.description"
 			/>
 			<p>
-				<AppLink to="/pages">
-					{t('common.back')} {t('nav.pages')}
-				</AppLink>
+				<AppLink to="/pages">{t('common.back', { page: t('nav.pages') })}</AppLink>
 			</p>
 			<PageMetadataGrid data={data} />
 

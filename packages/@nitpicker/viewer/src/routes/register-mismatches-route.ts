@@ -14,7 +14,7 @@ const VALID_MISMATCH_TYPES = ['canonical', 'og:title', 'og:description'] as cons
 
 /**
  * Registers `GET /api/mismatches?type=canonical|og:title|og:description&limit=&offset=&urlPattern=&sortBy=&sortOrder=&cursor=&direction=`
- * — paginated, filterable metadata mismatches (issue #115). `type` may be
+ * — paginated, filterable metadata mismatches. `type` may be
  * repeated (`?type=canonical&type=og:title`) for an OR across several
  * comparisons, or omitted entirely for every type.
  *
@@ -57,10 +57,9 @@ export function registerMismatchesRoute(app: Hono, context: ArchiveContext): voi
 			sortOrder: toPageSortOrder(c.req.query('sortOrder')),
 			cursor: c.req.query('cursor') || undefined,
 			direction: c.req.query('direction') === 'prev' ? 'prev' : undefined,
-			// Issue #294: a cold connection's live-fallback `sortBy: 'url'`
-			// lazily builds the URL natural-sort TEMP table, which can take
-			// a while on a large archive with no other signal it isn't
-			// hung.
+			// A cold connection's live-fallback `sortBy: 'url'` lazily builds the URL
+			// natural-sort TEMP table, which can take a while on a large archive with
+			// no other signal it isn't hung.
 			// oxlint-disable-next-line no-console
 			onSortProgress: (message) => console.error(message),
 		};

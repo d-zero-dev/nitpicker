@@ -7,14 +7,14 @@
  *
  * | Index                       | Query                  | Before | After  | x  |
  * | --------------------------- | ---------------------- | ------ | ------ | -- |
- * | idx_pages_listfilter        | listPages (PR #96)     | 15s    | 45ms   | 368|
+ * | idx_pages_listfilter        | listPages | 15s    | 45ms   | 368|
  * | idx_resources_internal_url  | listUnusedResources    | 66s    | 7.5s   | 8.8|
  * | idx_images_covering         | listImages             | 32s    | 16s    | 2.0|
  *
- * Renamed from the original `scripts/add-pages-listfilter-index.mjs` (PR
- * #96, listfilter-only) and extended with the two `resources` / `images`
- * indexes shipped by the SQL-first PR. Idempotent — running on an archive
- * that already has any subset of these indexes is a no-op for that subset.
+ * Renamed from the original `scripts/add-pages-listfilter-index.mjs`
+ * (listfilter-only) and extended with the two `resources` / `images` indexes
+ * shipped by the SQL-first PR. Idempotent — running on an archive that already
+ * has any subset of these indexes is a no-op for that subset.
  *
  * USAGE
  * -----
@@ -79,12 +79,11 @@ mkdirSync(workDir, { recursive: true });
 const INDEXES = [
 	{
 		name: 'idx_pages_listfilter',
-		// Drop first so that archives that already have the PR #96 column
-		// order (without `isExternal` leading) get the new column order on
-		// re-migration. Without `isExternal` first, the paginate-query
-		// COUNT for the Pages view default (`isExternal=false`) falls back
-		// to `pages_isexternal_index` and runs ~8.7s on a 165k-internal-page
-		// archive — see init-schema.ts.
+		// Drop first so that archives that already have the older column order
+		// (without `isExternal` leading) get the current one on re-migration. Without
+		// `isExternal` first, the paginate-query COUNT for the Pages view default
+		// (`isExternal=false`) falls back to `pages_isexternal_index` and runs ~8.7s
+		// on a 165k-internal-page archive — see init-schema.ts.
 		dropFirst: true,
 		sql: `CREATE INDEX idx_pages_listfilter
 		      ON pages(isExternal, scraped, redirectDestId, url, contentType)`,
@@ -187,6 +186,7 @@ try {
 			file: outputPath,
 			cwd: workDir,
 			portable: true,
+			strict: true,
 			filter: (entry) => !entry.endsWith('-shm') && !entry.endsWith('-wal'),
 		},
 		[innerDirName],

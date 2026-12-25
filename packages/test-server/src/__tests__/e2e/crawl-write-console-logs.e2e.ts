@@ -28,7 +28,7 @@ async function getConsoleLogRows(knex: Knex, pageUrlPath: string) {
 		);
 }
 
-describe('crawl captures console logs / page errors into console_log_items and page_console_logs (issue #228)', () => {
+describe('crawl captures console logs / page errors into console_log_items and page_console_logs', () => {
 	let result: CrawlResult;
 
 	beforeAll(async () => {

@@ -53,7 +53,6 @@ export const createResourcesRelationalTable: CreateSheet = (accessor) => {
 			for await (const chunk of streamResourceReferrerEdges(accessor)) {
 				for (const edge of chunk) {
 					if (sent >= maxRows) {
-						await sheet.flush();
 						return;
 					}
 					await sheet.appendRow([
@@ -71,7 +70,6 @@ export const createResourcesRelationalTable: CreateSheet = (accessor) => {
 					onProgress(sent, total);
 				}
 			}
-			await sheet.flush();
 		},
 		async updateSheet(sheet) {
 			await sheet.frozen(2, 1);

@@ -1,7 +1,7 @@
 import type { Knex } from 'knex';
 
 /**
- * Creates the 6 core entity and edge tables of the 0.13 format (issue #192).
+ * Creates the 6 core entity and edge tables of the 0.13 format.
  *
  * These are the normalised entity / edge tables that replace the legacy
  * write model (`pages`, `anchors`, `images`, `resources`, `resources-referrers`)
@@ -87,8 +87,7 @@ import type { Knex } from 'knex';
  * This is a 1:1 relation (every content_item has at most one meta row),
  * so a separate autoincrement id would only bloat the row. The cascade
  * mirrors the legacy `page_html_ref` / `page_tags` / `page_jsonld` FKs
- * to `pages(id)` so a future cleanup pass can DELETE from
- * `content_items` without leaving orphan meta rows.
+ * to `pages(id)` so deleting from `content_items` leaves no orphan meta rows.
  *
  * **`content_items.source` and `resource_items.source` DEFAULT 'crawled'.**
  * The legacy `pages.source` / `resources.source` columns were

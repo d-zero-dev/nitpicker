@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 
 /**
  * Loads the entire `content_type_refs` dictionary into an in-process map
- * keyed by the raw wire value (issue #193).
+ * keyed by the raw wire value.
  *
  * Content-type cardinality is small in practice — the reference archive
  * carries ≈ 400 distinct raw values across `pages` + `resources`, so

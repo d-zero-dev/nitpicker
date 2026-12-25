@@ -2,7 +2,7 @@ import type { Knex } from 'knex';
 
 /**
  * Whether both `console_log_items` and `page_console_logs` exist on this
- * connection (issue #228) — the single source of truth every console-logs
+ * connection — the single source of truth every console-logs
  * query function guards on before querying, instead of each hand-checking
  * a different one of the two tables.
  *

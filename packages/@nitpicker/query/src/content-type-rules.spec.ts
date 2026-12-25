@@ -447,6 +447,17 @@ describe('applyCategoryFilter (SQL) agrees with classifyContentType (JS) on ever
 		});
 	}
 
+	it('the category stored on write equals the category classifyContentType computes on read', async () => {
+		const rows: { raw: string; category: string }[] = await archive
+			.getKnex()('content_type_refs')
+			.select('raw', 'category');
+
+		expect(rows).toHaveLength(FIXTURE_MIMES.filter((mime) => mime !== null).length);
+		expect(rows).toEqual(
+			rows.map(({ raw }) => ({ raw, category: classifyContentType(raw) })),
+		);
+	});
+
 	it('categories partition the fixture set (every row matches exactly one category filter)', async () => {
 		const knex = archive.getKnex();
 		// Key by url (unique per fixture) — keying by contentType would collapse

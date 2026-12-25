@@ -3,11 +3,10 @@ import type { CommandDef } from '@d-zero/roar';
 /**
  * Command definition for the `report` sub-command.
  *
- * Split from `report.ts` (issue #294) so `cli.ts` can import this
- * lightweight flag/usage metadata eagerly for every command's `--help`
- * output, while the actual implementation — and everything it pulls in
- * (the Google Sheets or static HTML reporter) — loads lazily, only for the
- * output selected by the user. See
+ * Split from `report.ts` so `cli.ts` can import this lightweight flag/usage
+ * metadata eagerly for every command's `--help` output, while the actual
+ * implementation — and everything it pulls in (the Google Sheets or static HTML
+ * reporter) — loads lazily, only for the output selected by the user. See
  * `report.ts`'s `report` function for the main entry point.
  */
 export const commandDef = {

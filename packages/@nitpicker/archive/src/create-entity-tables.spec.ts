@@ -200,7 +200,7 @@ describe('createEntityTables', () => {
 		await db.destroy();
 	});
 
-	it('defaults content_items.is_metadata_only to 0 (#369)', async () => {
+	it('defaults content_items.is_metadata_only to 0', async () => {
 		const db = await openDbWithEntityTables({ foreignKeys: true });
 
 		const urlId = await insertUrl(db, 'https://example.com/');

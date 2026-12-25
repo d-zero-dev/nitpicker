@@ -6,10 +6,9 @@ import { getPageTechnologies } from '@nitpicker/query';
 /**
  * Registers `GET /api/pages/technologies?url=` — every detected technology
  * for a single page, confidence descending, with every raw signal that
- * contributed to it. The "根拠を見る" (show evidence) drill-down the Page
- * Detail view's technologies section expands into on demand — `getPageDetail`
- * already returns a lightweight `technologies` summary inline, without
- * per-signal evidence.
+ * contributed to it. The page detail view uses it for the technologies star
+ * chart and its per-row evidence — `getPageDetail` already returns a
+ * lightweight `technologies` summary inline, without per-signal evidence.
  * @param app - The Hono application.
  * @param context - The opened archive context.
  */

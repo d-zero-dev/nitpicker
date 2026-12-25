@@ -151,7 +151,7 @@ describe('runViewerReadModelWorkerTask', () => {
 		await expect(promise).resolves.toBeUndefined();
 	});
 
-	it("surfaces a late worker 'error' after the promise already settled via console.warn instead of dropping it (issue #294 code review)", async () => {
+	it("surfaces a late worker 'error' after the promise already settled via console.warn instead of dropping it", async () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
 			const promise = runViewerReadModelWorkerTask(createAccessorStub(false), 'build');

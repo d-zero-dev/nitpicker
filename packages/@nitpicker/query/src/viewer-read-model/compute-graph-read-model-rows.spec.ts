@@ -164,7 +164,7 @@ describe('computeGraphReadModelRows', () => {
 		).rejects.toThrow(RangeError);
 	});
 
-	it('reports keyset scan progress up to the max viewer_anchor_facts edge_id (issue #294)', async () => {
+	it('reports keyset scan progress up to the max viewer_anchor_facts edge_id', async () => {
 		const knex = archive.getKnex();
 		const calls: [number, number][] = [];
 		await knex.transaction((trx) =>

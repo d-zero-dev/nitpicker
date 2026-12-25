@@ -18,7 +18,7 @@ export type IsolatedClusterDetailPaneProps = DataTableProps<IsolatedClusterMembe
 };
 
 /**
- * Presentational half of the **孤立集合** detail mode: the back button, the
+ * Presentational half of the isolated-clusters detail mode: the back link, the
  * view heading, the representative URL, and the paginated member table.
  * Holds no data-fetching hooks — the `isolated-clusters-view.tsx` container
  * fetches the cluster and computes `columns`/`columnControls`, then forwards

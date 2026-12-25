@@ -9,8 +9,8 @@ import { populateTextRefs } from './populate-text-refs.js';
 import { populateUrlRefs } from './populate-url-refs.js';
 
 /**
- * Runs the six 0.13 ref-table populates (issue #191) in this fixed
- * order against an already-connected archive:
+ * Runs the six 0.13 ref-table populates in this fixed order against an
+ * already-connected archive:
  *
  * 1. `content_type_refs`
  * 2. `url_refs`

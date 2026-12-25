@@ -60,7 +60,7 @@ export interface ImageRowForResolver {
 }
 
 /**
- * Populates `image_items` from `images` (issue #193).
+ * Populates `image_items` from `images`.
  *
  * The outer loop iterates **pages**, not images. Each page's images are
  * processed as one whole unit — dom-path derivation, HTML BLOB fetch,

@@ -8,7 +8,8 @@ test in this suite, those never
 re-fetch anything from a live server — `report`/`query` only read a
 completed archive — so a static fixture avoids paying for a live crawl on
 every run and keeps the tested content independent of `basic.ts`'s routes
-changing.
+changing. `yarn bench:smoke` and `scripts/viewer-read-model-golden.spec.mjs`
+read it too.
 
 Produced by a real crawl of this package's own `basic.ts` routes (`/` and
 `/about` — no external site, no client data), with the viewer read model
@@ -38,10 +39,10 @@ Baked-in URLs (used verbatim by both e2e tests' `--urls` lists):
 
 ### Regenerating
 
-Needed when the archive schema version changes (`ARCHIVE_SCHEMA_VERSION`), when
+Needed when the archive format version changes (`REQUIRED_FORMAT_VERSION`), when
 `VIEWER_READ_MODEL_SCHEMA_VERSION` is bumped (the baked-in read model becomes
-stale and `report -H`/`query` refuse to open it), or when the fixture needs
-different content.
+stale, and `report` and `query inbound-links` refuse to run on it), or when the
+fixture needs different content.
 
 If only the read model went stale, a fresh crawl is not required: run
 `viewer-build --force` against a copy of the committed fixture, then repack it
@@ -54,11 +55,12 @@ built CLI (`yarn build` first) and the test server running:
 node --experimental-vm-modules -e "
 import('node:child_process').then(async ({ execFileSync }) => {
   const cwd = '/tmp/nitpicker-fixture-gen';
+  const cli = process.cwd() + '/packages/@nitpicker/cli/bin/nitpicker.js';
   execFileSync('mkdir', ['-p', cwd]);
-  execFileSync(process.execPath, ['packages/@nitpicker/cli/bin/nitpicker.js', 'crawl',
+  execFileSync(process.execPath, [cli, 'crawl',
     'http://localhost:<TEST_SERVER_PORT>/', '--silent', '--no-image', '--no-fetch-external'], { cwd });
   // find the resulting *.nitpicker in cwd, then:
-  execFileSync(process.execPath, ['packages/@nitpicker/cli/bin/nitpicker.js', 'viewer-build',
+  execFileSync(process.execPath, [cli, 'viewer-build',
     '<path-to-that-file>', '--force'], { cwd });
 });
 "

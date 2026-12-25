@@ -159,7 +159,7 @@ function buildMismatchSourceQuery(
  * @param chunkSize - Maximum rows read per source-scan chunk and yielded per
  *   insert chunk. Must be positive.
  * @param onProgress - Called after each of the 6 keyset scans (2 passes × 3
- *   types) completes, with the completed and total scan counts (issue #294)
+ *   types) completes, with the completed and total scan counts
  *   — see the in-function comment for why the unit is scans, not ids. Omit
  *   for no reporting (the default; e.g. tests).
  * @yields {MismatchInsertRow[]} One chunk's insert rows for
@@ -179,10 +179,10 @@ export async function* computeMismatchInsertRows(
 
 	const types = ['canonical', 'og:title', 'og:description'] as const;
 
-	// Progress unit = completed table scans (issue #294). This generator runs
-	// 2 passes × 3 types = 6 keyset scans; per-scan id progress would reset
-	// to zero five times (non-monotonic and confusing on a single-line
-	// display), so the coarser scan count is reported instead.
+	// Progress unit = completed table scans. This generator runs 2 passes × 3
+	// types = 6 keyset scans; per-scan id progress would reset to zero five times
+	// (non-monotonic and confusing on a single-line display), so the coarser scan
+	// count is reported instead.
 	const totalScans = types.length * 2;
 	let completedScans = 0;
 

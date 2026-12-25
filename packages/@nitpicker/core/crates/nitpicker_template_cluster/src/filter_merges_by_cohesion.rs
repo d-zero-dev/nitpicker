@@ -91,7 +91,8 @@ pub fn filter_merges_by_cohesion(
 
 			// Core sizes stay far below 2^52; the conversions are exact.
 			#[allow(clippy::cast_precision_loss)]
-			let clears_ratio = candidate_core_size as f64 >= MIN_COHESION_RATIO * reference_core_size as f64;
+			let clears_ratio =
+				candidate_core_size as f64 >= MIN_COHESION_RATIO * reference_core_size as f64;
 			if candidate_core_size > 0 && clears_ratio {
 				pooled = candidate_pool;
 				anchors[root] = Some(reference_core_size);

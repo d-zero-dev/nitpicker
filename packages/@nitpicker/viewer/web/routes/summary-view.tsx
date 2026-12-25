@@ -64,7 +64,6 @@ export function SummaryView() {
 				excludes={data.excludes}
 				excludeKeywords={data.excludeKeywords}
 				excludeUrls={data.excludeUrls}
-				maxExcludedDepth={data.maxExcludedDepth}
 			/>
 			{/* Three cards (was four). "Roots" is dropped because the root URL
 			    list is already rendered above by `SummaryRoots` — a count card is

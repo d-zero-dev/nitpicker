@@ -93,7 +93,7 @@ describe('attachCrawlDisplay', () => {
 		});
 
 		// The header write is the first stderr write — later writes are the
-		// TaskList's own row rendering (issue #294), not part of this test.
+		// TaskList's own row rendering, not part of this test.
 		const output = stderrSpy.mock.calls[0]![0] as string;
 		expect(output).toContain('header');
 		expect(output).toContain('key: value');
@@ -125,7 +125,7 @@ describe('attachCrawlDisplay', () => {
 		await taskListDone;
 	});
 
-	it('renders Flushing pending writes then Sorting pages as individual rows, in order (issue #294)', async () => {
+	it('renders Flushing pending writes then Sorting pages as individual rows, in order', async () => {
 		const orchestrator = createMockOrchestrator();
 		const { stream, lines } = createCapturingStream();
 		vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
@@ -178,7 +178,7 @@ describe('attachCrawlDisplay', () => {
 		expect(rendered).toContain('Sorting pages: 2/2 pages (100%)');
 	});
 
-	it('renders a crawlSessionNotice on the active row, starting the pipeline if neither other event fired yet (issue #294 code review)', async () => {
+	it('renders a crawlSessionNotice on the active row, starting the pipeline if neither other event fired yet', async () => {
 		const orchestrator = createMockOrchestrator();
 		const { stream, lines } = createCapturingStream();
 		vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
@@ -242,7 +242,7 @@ describe('attachCrawlDisplay', () => {
 		await expect(taskListDone).rejects.toMatchObject({ cause: boom });
 	});
 
-	it('logType が verbose のとき、行ごとに ISO 8601 タイムスタンプを前置する（issue #294）', async () => {
+	it('logType が verbose のとき、行ごとに ISO 8601 タイムスタンプを前置する', async () => {
 		const orchestrator = createMockOrchestrator();
 		const { stream, lines } = createCapturingStream();
 		vi.spyOn(process.stderr, 'write').mockImplementation((chunk) => {
@@ -265,7 +265,7 @@ describe('attachCrawlDisplay', () => {
 		expect(isoTimestamp.test(rendered)).toBe(true);
 	});
 
-	it('recoveringArchiveWrite イベントを console.error にフォールバック表示する（issue #294）', async () => {
+	it('recoveringArchiveWrite イベントを console.error にフォールバック表示する', async () => {
 		const orchestrator = createMockOrchestrator();
 		vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
 		const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});

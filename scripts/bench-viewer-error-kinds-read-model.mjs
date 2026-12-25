@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Benchmarks `/api/error-kinds`'s `viewer_error_kind_*` read-model fast path
- * (issue #118) on a synthetic archive with hundreds of thousands of
+ * on a synthetic archive with hundreds of thousands of
  * `crawl_errors` rows — no real customer archive is ever read or
  * referenced.
  *

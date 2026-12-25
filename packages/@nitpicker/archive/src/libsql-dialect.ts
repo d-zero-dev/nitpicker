@@ -59,12 +59,6 @@ const ROLLBACK_PATTERN = /^(ROLLBACK(?:\s+TO\s+SAVEPOINT)?)\b/i;
 const OUTERMOST_COMMIT_PATTERN = /^(?:COMMIT|END)\b/i;
 
 /**
- * Matches every statement that ends a transaction successfully: the outermost
- * `COMMIT` / `END`, and `RELEASE SAVEPOINT` for a nested transaction.
- */
-const COMMIT_PATTERN = /^(?:COMMIT|END|RELEASE(?:\s+SAVEPOINT)?)\b/i;
-
-/**
  * Matches the statement Knex sends to start the outermost transaction. A new
  * transaction on a connection drops what {@link rolledBackBy} holds for it.
  */
@@ -80,30 +74,34 @@ const OUTERMOST_ROLLBACK_PATTERN = /^ROLLBACK\b(?!\s+TO\b)/i;
 /**
  * The error that made SQLite roll a transaction back by itself, per
  * connection. Set when a statement of a Knex transaction fails and leaves the
- * connection outside any transaction; read when a later `COMMIT` / `END` /
- * `RELEASE SAVEPOINT` fails while it is set; dropped when the outermost
- * transaction ends (`COMMIT`, `END` or `ROLLBACK`, whether it was executed,
- * skipped or replaced) or the next one begins (`BEGIN`). The error holds the
- * SQL with its bound values, so it is not kept longer than that. A `WeakMap`
- * so a closed connection takes its entry along.
+ * connection outside any transaction; read when the transaction sends another
+ * statement while it is set, which then fails with it as `cause`; dropped
+ * when the outermost transaction ends (`COMMIT`, `END` or `ROLLBACK`, whether
+ * it ran, was skipped or was refused) or the next one begins (`BEGIN`). The
+ * error holds the SQL with its bound values, so it is not kept longer than
+ * that. A `WeakMap` so a closed connection takes its entry along.
  */
 const rolledBackBy = new WeakMap<object, unknown>();
 
 /**
- * Builds the error that replaces the `COMMIT` / `RELEASE SAVEPOINT` failure
- * after an automatic rollback. Carries the original error as `cause` and
+ * Builds the error a statement of a transaction fails with after an automatic
+ * rollback, in place of running it. Carries the original error as `cause` and
  * copies its `code`: a caller that did not catch the error gets the original
  * error, one that did catches this one, and both can read the same `code`.
- * The message names only the code: Knex appends the whole SQL, bound values
- * included, to the original message, and repeating it here would repeat the
- * stored data.
+ * The message names only the code, not the cause's message: Knex prefixes
+ * the message of every error `_query` throws with the failing statement's
+ * SQL, bound values included (`executeQuery`), so the cause's message
+ * already holds the statement that hit the rollback, and copying it would
+ * add that statement's data to the error of a different one. The refused
+ * statement's own SQL and bound values are still prefixed by Knex, as for
+ * any statement that fails.
  * @param cause - The error that made SQLite roll the transaction back
  */
-function rolledBackCommitError(cause: unknown): Error {
+function rolledBackError(cause: unknown): Error {
 	const code = (cause as { code?: unknown } | null | undefined)?.code;
 	const error = new Error(
 		`SQLite rolled the transaction back by itself after an earlier error${typeof code === 'string' ? ` (${code})` : ''}. ` +
-			'Statements before that error were rolled back; statements after it may have run outside the transaction.',
+			'Statements before that error were rolled back, and the transaction runs no further statement.',
 		{ cause },
 	);
 	if (typeof code === 'string') {
@@ -123,13 +121,14 @@ function rolledBackCommitError(cause: unknown): Error {
  * Knex sends afterwards.
  *
  * When the caller catches that error inside the callback and carries on, the
- * transaction is already gone and what Knex sends at the end fails:
- * `COMMIT` with `cannot commit - no transaction is active`, and
- * `RELEASE SAVEPOINT` of a nested transaction with `no such savepoint`. That
- * failure is replaced by an error that says SQLite rolled the transaction
- * back, with the original error as `cause` and its `code`. It is not turned
- * into a success: what the transaction wrote before the error was rolled
- * back, and the caller has to know.
+ * transaction is already gone. Every later statement of the transaction,
+ * including the `COMMIT` / `RELEASE SAVEPOINT` Knex sends at the end and the
+ * `SAVEPOINT` of a nested transaction, fails without running, with an error
+ * that says SQLite rolled the transaction back, carrying the original error
+ * as `cause` and its `code`. Running them would write outside any
+ * transaction, or let a nested `SAVEPOINT` open a new transaction that the
+ * outer `COMMIT` then really commits: what the transaction wrote before the
+ * error was rolled back, and the caller has to know.
  * @example
  * ```ts
  * import knex from 'knex';
@@ -159,6 +158,8 @@ function rolledBackCommitError(cause: unknown): Error {
  *     } catch {
  *       // Carrying on after the error does not keep the transaction alive.
  *     }
+ *     // Rejects too: it would otherwise be written outside the transaction.
+ *     await trx.raw('INSERT INTO t (v) VALUES (?)', ['...']);
  *   });
  * } catch (error) {
  *   // `code` is `SQLITE_FULL` again, and the original error is in `cause`.
@@ -179,11 +180,11 @@ export class LibsqlDialect extends Base {
 
 	/**
 	 * Skips a `ROLLBACK` for a transaction SQLite has already rolled back,
-	 * replaces the failure of a later `COMMIT` / `END` / `RELEASE SAVEPOINT`
-	 * with an error that names the cause, and delegates every statement to the
-	 * `better-sqlite3` implementation otherwise. Knex calls it from outside the
-	 * client (`executeQuery`), so it must stay reachable at runtime; `protected`
-	 * is only a compile-time marker, as for `_driver`.
+	 * fails every other later statement of that transaction with an error that
+	 * names the cause instead of running it, and delegates every statement to
+	 * the `better-sqlite3` implementation otherwise. Knex calls it from outside
+	 * the client (`executeQuery`), so it must stay reachable at runtime;
+	 * `protected` is only a compile-time marker, as for `_driver`.
 	 *
 	 * Why: SQLite rolls a transaction back by itself on some errors
 	 * (`SQLITE_FULL`, `SQLITE_IOERR`, `SQLITE_INTERRUPT`, `SQLITE_NOMEM` in the
@@ -205,26 +206,31 @@ export class LibsqlDialect extends Base {
 	 * visible as the programming error it is.
 	 *
 	 * `ROLLBACK TO SAVEPOINT` is skipped under the same conditions: the
-	 * automatic rollback discards the savepoints with the transaction. A caller
-	 * that catches the error of a nested transaction and carries on with the
-	 * outer one is then running in autocommit mode, because the outer
-	 * transaction no longer exists.
+	 * automatic rollback discards the savepoints with the transaction.
 	 *
-	 * `COMMIT` and `RELEASE SAVEPOINT` are executed, not skipped: reporting
-	 * them as done would show data that was never written as saved. The
-	 * statement that left the connection outside its transaction is remembered
-	 * per connection, and when a later `COMMIT` / `RELEASE SAVEPOINT` fails,
-	 * its error is replaced by one that says SQLite rolled the transaction
-	 * back, with the remembered error as `cause`. The memory is kept through
-	 * the nested rollbacks and releases in between, even when a nested
-	 * transaction opens a new transaction of its own with `SAVEPOINT`, because
-	 * the outer transaction may still commit after them. It is dropped when
-	 * the outermost transaction ends (`COMMIT`, `END` or `ROLLBACK`, whether
-	 * executed, skipped or replaced) or the next one begins (`BEGIN`).
-	 * Statements that succeed after the rollback ran outside any transaction
-	 * and are written. If a nested transaction opened a new transaction of its
-	 * own and the outer `COMMIT` then succeeds, nothing is reported: that
-	 * `COMMIT` is a real one.
+	 * Every other statement of the transaction after the automatic rollback
+	 * fails without running. The statement that left the connection outside
+	 * its transaction is remembered per connection, and while it is, a
+	 * statement from a Knex transaction client on a connection that reports
+	 * `inTransaction === false` fails with an error that says SQLite rolled the
+	 * transaction back, with the remembered error as `cause` and its `code`.
+	 * Why not run them: the connection is in autocommit mode, so a write would
+	 * be stored although the caller's transaction rejects; a nested
+	 * `SAVEPOINT` would open a new transaction that its `ROLLBACK TO` leaves
+	 * open, so the outer `COMMIT` would really commit and report success for a
+	 * transaction whose earlier writes were lost; and a `COMMIT` /
+	 * `RELEASE SAVEPOINT` reported as done would show data that was never
+	 * written as saved. `ROLLBACK` is still skipped as above, so the caller
+	 * that did not catch gets the original error. A refused statement fails
+	 * like any other, so Knex emits `query-error` for it too.
+	 *
+	 * The memory is kept through the nested rollbacks and refused statements in
+	 * between, because the outer transaction may still try to commit after
+	 * them. It is dropped when the outermost transaction ends (`COMMIT`, `END`
+	 * or `ROLLBACK`, whether run, skipped or refused) or the next one begins
+	 * (`BEGIN`, which is run). A connection that reports `inTransaction ===
+	 * true` runs its statements as usual: a failure there is the statement's
+	 * own and keeps its error.
 	 *
 	 * The result mirrors what the `better-sqlite3` dialect records for a
 	 * statement that returns no rows. Nothing ran, so there is no row id or
@@ -259,6 +265,20 @@ export class LibsqlDialect extends Base {
 		if (tracked && BEGIN_PATTERN.test(sql)) {
 			// A new transaction: whatever rolled back an earlier one no longer applies.
 			rolledBackBy.delete(connection);
+		} else if (
+			transacting &&
+			tracked &&
+			inTransaction === false &&
+			rolledBackBy.has(connection)
+		) {
+			// The transaction this statement belongs to is gone: running it would write outside
+			// any transaction, or (`SAVEPOINT`) open a new one the outer `COMMIT` would commit.
+			const cause = rolledBackBy.get(connection);
+			if (endsOutermost) {
+				rolledBackBy.delete(connection);
+			}
+			dbLog('Refusing %s: SQLite rolled the transaction back', sql);
+			throw rolledBackError(cause);
 		}
 		try {
 			const result = await super._query(connection, query);
@@ -268,20 +288,6 @@ export class LibsqlDialect extends Base {
 			return result;
 		} catch (error) {
 			if (transacting && tracked) {
-				// Only a statement that found no transaction to end is the one the memory explains;
-				// one that fails inside a live transaction (a deferred foreign key, say) keeps its error.
-				if (
-					inTransaction === false &&
-					COMMIT_PATTERN.test(sql) &&
-					rolledBackBy.has(connection)
-				) {
-					const cause = rolledBackBy.get(connection);
-					if (endsOutermost) {
-						rolledBackBy.delete(connection);
-					}
-					dbLog('Replacing the failure of %s: SQLite rolled the transaction back', sql);
-					throw rolledBackCommitError(cause);
-				}
 				const inTransactionAfter = (connection as { inTransaction?: boolean })
 					.inTransaction;
 				// A failing statement that ends the outermost transaction needs no memory:

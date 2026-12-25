@@ -97,8 +97,8 @@ export function createLinks(options?: { urls?: readonly string[] }): CreateSheet
 				let sent = 0;
 				// No cheap running total from `streamAllContentItems` itself (unlike
 				// `listViewerPages`'s `page.total`)
-				// — `estimatedTotal` (from `estimateRowCount()`, captured once in
-				// Phase 1.5) is the progress denominator instead.
+				// — `estimatedTotal` (from `estimateRowCount()`, captured once in the
+				// "Estimate cell budget" step) is the progress denominator instead.
 				const total = estimatedTotal;
 				for await (const chunk of streamAllContentItems(accessor, { urls })) {
 					const referrerDetailsByPageId = await getInboundReferrerUrlsByPageIds(
@@ -108,7 +108,6 @@ export function createLinks(options?: { urls?: readonly string[] }): CreateSheet
 
 					for (const row of chunk) {
 						if (sent >= maxRows) {
-							await sheet.flush();
 							return;
 						}
 						const referrerDetails = referrerDetailsByPageId.get(row.pageId) ?? [];
@@ -158,7 +157,6 @@ export function createLinks(options?: { urls?: readonly string[] }): CreateSheet
 						onProgress(sent, total);
 					}
 				}
-				await sheet.flush();
 			},
 			async updateSheet(sheet) {
 				await sheet.frozen(2, 1);

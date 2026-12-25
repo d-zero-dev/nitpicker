@@ -47,8 +47,13 @@ export interface Config extends Required<Pick<ParseURLOptions, 'disableQueries'>
 	baseUrl: string;
 	/** The user-provided root URLs that seeded the crawl. Each root is both a recursive starting point and a scope entry. Always non-empty. */
 	roots: string[];
-	/** Maximum directory depth for excluded paths. */
-	maxExcludedDepth: number;
+	/**
+	 * Has no effect: no crawl has ever read this value. Archives of earlier
+	 * versions hold the number given to the `--max-excluded-depth` option of
+	 * that time, so the column stays readable. New crawls leave it `NULL`,
+	 * which `getConfig()` returns as `0`.
+	 */
+	maxExcludedDepth?: number;
 	/** Keywords used to exclude pages from crawling. */
 	excludeKeywords: string[];
 	/** URL patterns to exclude from crawling. */
@@ -98,13 +103,16 @@ export interface Config extends Required<Pick<ParseURLOptions, 'disableQueries'>
 	requestHeaderNames?: string[];
 
 	/**
-	 * The `process.cwd()` recorded when this session's stub (tmpDir) was
-	 * created by `CrawlerOrchestrator.crawling` / `.append` / `.inventory` /
-	 * `.recrawl` / `.retryFailed` — NOT written by `.resume` itself, which
-	 * only reads it. `Archive.resume` uses this (falling back to its own
-	 * `process.cwd()` for a stub that predates this column) to reconstruct
-	 * the completed archive's output path independent of the directory
-	 * `crawl --resume` happens to be invoked from.
+	 * The directory of the archive that this session writes, recorded in the
+	 * stub (tmpDir) by `CrawlerOrchestrator.crawling`, by `Archive.open` with
+	 * `openPluginData` (every session that changes an archive), and by
+	 * `Archive.write` when it fails — NOT by `Archive.resume`, which only reads
+	 * it to reconstruct the completed archive's output path independent of the
+	 * directory `crawl --resume` happens to be invoked from. A stub can have no
+	 * record, for example when it predates this column or when the process was
+	 * killed during `Archive.write`; `Archive.resume` then uses its own
+	 * `process.cwd()`. The value is the working directory, as the name says,
+	 * unless the archive is in another one (`crawl -o out/site`).
 	 *
 	 * `.nitpicker` files are routinely shared between users, and this local
 	 * absolute path (which can embed a username / project layout) has no
@@ -214,7 +222,7 @@ export interface ResetPagesByUrlsResult {
 	resetUrls: string[];
 	/** URLs excluded because the matching row is a redirect source (`redirect_dest_id` is set) — resetting it would discard a real 3xx observation. */
 	excludedRedirects: string[];
-	/** URLs excluded because the matching row was intentionally skipped (`is_skipped = 1`, e.g. `excludes`/`excludeUrls`) — the exclusion still applies. */
+	/** URLs excluded because the matching row was intentionally skipped (`is_skipped = 1`, e.g. `excludes`/`excludeUrls`) — the exclusion still applies. A skip whose reason is `ROBOTS_TXT_UNREACHABLE_SKIP_REASON` is not intentional and is reset instead. */
 	excludedSkipped: string[];
 	/** URLs excluded because the matching row is external (`is_external = 1`) — bringing a scope-external URL back into scope is `--append`'s job, not a URL-list re-fetch. */
 	excludedExternal: string[];
@@ -803,9 +811,8 @@ export interface DatabaseOption {
 	readOnly?: boolean;
 	/**
 	 * Called instead of `console.error` for self-healing schema migration
-	 * notices (issue #294) — see
-	 * {@link import('./db-ops/lifecycle/init.js').init}'s `onLog` param for
-	 * why a bare `console.error` at this point is unsafe. Ignored when
+	 * notices — see {@link import('./db-ops/lifecycle/init.js').init}'s `onLog`
+	 * param for why a bare `console.error` at this point is unsafe. Ignored when
 	 * `readOnly` is `true` (migrations never run there).
 	 */
 	onLog?: (message: string) => void;

@@ -111,7 +111,7 @@ describe('extractArchiveToCache', () => {
 		await expect(fs.access(path.join(cacheDir, 'db.sqlite'))).resolves.toBeUndefined();
 	});
 
-	it('forwards onExtractProgress to the untar step on a cold miss (issue #294)', async () => {
+	it('forwards onExtractProgress to the untar step on a cold miss', async () => {
 		const archivePath = path.join(baseDir, 'progress.nitpicker');
 		await buildFakeArchive(archivePath, 'progress');
 		const cacheRoot = path.join(baseDir, 'cache');
@@ -135,7 +135,7 @@ describe('extractArchiveToCache', () => {
 		expect(calls.at(-1)!).toEqual([totalBytes, totalBytes]);
 	});
 
-	it('never calls onExtractProgress on a cache hit (issue #294)', async () => {
+	it('never calls onExtractProgress on a cache hit', async () => {
 		const archivePath = path.join(baseDir, 'hit.nitpicker');
 		await buildFakeArchive(archivePath, 'hit');
 		const cacheRoot = path.join(baseDir, 'cache');
@@ -158,7 +158,7 @@ describe('extractArchiveToCache', () => {
 		expect(calls).toEqual([]);
 	});
 
-	it('accepts an onLog callback on a cold miss without throwing, even when no migration fires it (issue #294)', async () => {
+	it('accepts an onLog callback on a cold miss without throwing, even when no migration fires it', async () => {
 		// A fresh archive never needs a self-healing schema migration, so
 		// `onLog` genuinely is never called here — this test only proves
 		// the parameter threads through `runMigrationsOnCacheDir` ->
@@ -314,5 +314,21 @@ describe('extractArchiveToCache', () => {
 		// The cacheDir must not exist — partial extracts under the wrong
 		// key cannot be left around to be picked up as "ready".
 		await expect(fs.access(cacheDir)).rejects.toThrow();
+	});
+
+	it('leaves nothing in the cache root when the archive is cut off', async () => {
+		const archivePath = path.join(baseDir, 'cut-off.nitpicker');
+		await buildFakeArchive(archivePath, 'cut-off');
+		const { size } = await fs.stat(archivePath);
+		await fs.truncate(archivePath, Math.floor(size / 2));
+		const cacheRoot = path.join(baseDir, 'cache');
+		const cacheKey = await computeArchiveCacheKey(archivePath);
+		const cacheDir = path.join(cacheRoot, `${cacheKey}-cut-off`);
+
+		await expect(
+			extractArchiveToCache(archivePath, cacheRoot, cacheDir, cacheKey),
+		).rejects.toThrow('TAR_BAD_ARCHIVE');
+
+		expect(await fs.readdir(cacheRoot)).toEqual([]);
 	});
 });

@@ -37,7 +37,7 @@ function toTotal(response: InboundLinksResponse | undefined): number {
 /**
  * The inbound-links view: every referrer page linking to one target page,
  * with anchor text and per-referrer anchor count. Split out of Page Detail
- * (issue #235) — a page's referrer count can reach the hundreds of
+ * — a page's referrer count can reach the hundreds of
  * thousands on a large site, too large to embed in a single-page response.
  * The target URL comes from the `url` query param, same as Page Detail.
  * @returns The inbound-links view element.
@@ -100,7 +100,7 @@ export function InboundLinksView() {
 				descriptionKey="views.inboundLinks.description"
 			/>
 			<AppLink to={`/pages/detail?url=${encodeURIComponent(url)}`}>
-				{t('common.back')} {t('views.pageDetail.title')}
+				{t('common.back', { page: t('views.pageDetail.title') })}
 			</AppLink>
 			<dl className="detail-grid">
 				<dt>URL</dt>

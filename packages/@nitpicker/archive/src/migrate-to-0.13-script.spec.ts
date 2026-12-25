@@ -58,9 +58,8 @@ function buildFixtureArchive(filePath: string): void {
 
 /**
  * Computes a SHA-256 hex digest of a file. Used to prove the migration
- * script never mutates its input `.nitpicker` (the "restore .bak" clause
- * of issue #194 is satisfied by out-of-place output; the input is the
- * effective backup).
+ * script never mutates its input `.nitpicker` (the output is written out of
+ * place, so the input is the effective backup).
  * @param filePath - Absolute path to the file.
  */
 function sha256File(filePath: string): string {

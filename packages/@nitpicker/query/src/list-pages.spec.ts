@@ -154,8 +154,8 @@ describe('listPages', () => {
 
 	it('非HTMLリソース（PDF, isTarget=1）はページ一覧に含まれない', async () => {
 		const result = await listPages(archive);
-		// PDF も scraped=1 / isTarget=1 で DB にあるが、content-type が text/html
-		// でないのでページ一覧（SEO メタ一覧）には出さない。Resources ビュー側で見る。
+		// PDFもscraped=1、isTarget=1で保存されているが、content-typeがtext/htmlでは
+		// ないので、既定ではページの一覧に含めない
 		expect(result.items.some((p) => p.url.endsWith('/doc.pdf'))).toBe(false);
 		expect(result.items.map((p) => p.contentType)).not.toContain('application/pdf');
 	});
@@ -216,9 +216,9 @@ describe('listPages', () => {
 	});
 
 	it('contentTypeCategory="pdf" でフィルタすると PDF だけが返る', async () => {
-		// 既定の HTML-or-null 制約を解除して PDF を表に出す。Pages ビューから
-		// "300k 件の internal URL の大半が PDF" を直接ブラウズできるようにする
-		// ためのフィルタ。
+		// 種類を指定すると、既定の条件（HTMLと、content-typeが不明なもの）の代わりに、
+		// その種類だけを返す。内部のURLの大半がPDFのサイトでも、viewerの「ページ」の画面で
+		// PDFの一覧を確認できるようにするためである。
 		const result = await listPages(archive, { contentTypeCategory: 'pdf' });
 		expect(result.total).toBe(1);
 		expect(result.items[0]?.url).toBe('https://example.com/doc.pdf');
@@ -1042,7 +1042,7 @@ describe('listPages: urlPattern matches a redirect-source URL too', () => {
 	});
 });
 
-describe('listPages: onSortProgress (issue #294)', () => {
+describe('listPages: onSortProgress', () => {
 	const dir = path.resolve(__dirname, '__test_fixtures_list_pages_sort_progress__');
 	const archiveFilePath = path.resolve(dir, 'sort-progress-test.nitpicker');
 	let archive: InstanceType<typeof Archive>;

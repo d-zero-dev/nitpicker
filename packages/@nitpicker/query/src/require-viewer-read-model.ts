@@ -10,18 +10,19 @@ import { isViewerReadModelCurrent } from './viewer-read-model/is-viewer-read-mod
  *
  * Unlike `isViewerReadModelCurrent`'s other callers (`get-*-fast-path.ts`),
  * which branch to a live SQL fallback when the read model isn't current,
- * `listInboundLinks` has no live fallback (see its docs, #235) — the
+ * `listInboundLinks` has no live fallback (see its docs) — the
  * `viewer_anchor_facts.dest_page_id` index is the only way to answer
  * "who links here" without a full `anchor_edges` scan, so there is nothing
  * correct to fall back to. This mirrors `requireAliasOfIdColumn`'s pattern
  * of failing closed with a `viewer-build` pointer rather than branching.
  *
- * Never call this from a route/query that must keep working during a live
- * crawl (stub mode) — the read model cannot exist there (`buildViewerReadModel`
- * refuses read-only accessors, and `viewer-build` refuses stub directories),
- * so this always throws in stub mode. Callers needing stub-mode compatibility
- * must check `context.mode` and skip the read-model-dependent query entirely
- * instead of calling this guard.
+ * Never call this from a route/query that must keep working during a crawl
+ * (stub mode): there is no current read model until the crawl ends — a
+ * re-crawl invalidates the one it started from — and none can be built
+ * (`buildViewerReadModel` refuses read-only accessors, and `viewer-build`
+ * refuses stub directories), so this would throw. Callers needing stub-mode
+ * compatibility must check `context.mode` and skip the read-model-dependent
+ * query entirely instead of calling this guard.
  * @param accessor - The archive accessor to check.
  * @throws {Error} If the viewer read model is missing or built under a
  *   stale schema version.

@@ -3,6 +3,85 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+* fix(cli)!: keep the crawled data when the archive cannot be written ([88e0d23](https://github.com/d-zero-dev/nitpicker/commit/88e0d2381b06425083fcfe9f71db47e1fea1c65d))
+* fix(archive)!: stop deleting the directory that has the name of the archive ([434b697](https://github.com/d-zero-dev/nitpicker/commit/434b697a0f6293f211fb78bff885b2faa6fb1494))
+* refactor(cli)!: remove the two options that never had an effect ([977f93d](https://github.com/d-zero-dev/nitpicker/commit/977f93dd9f418139c4fdc154ef302b6fd00621db))
+* refactor(viewer)!: drop the unused max-excluded-depth from the summary ([3af3d0d](https://github.com/d-zero-dev/nitpicker/commit/3af3d0d75a212c6473c34bffe1f3dd390ac4b570))
+* refactor(query)!: drop the unused max-excluded-depth from the summary ([10c3058](https://github.com/d-zero-dev/nitpicker/commit/10c305806bf0c9abce43ce9c62fbb77317e05373))
+* refactor(crawler)!: remove the two options that never had an effect ([36ebd98](https://github.com/d-zero-dev/nitpicker/commit/36ebd98a9c35ed0aa5b964fc87af854a6b06106b))
+* refactor(archive)!: make the unused max-excluded-depth setting optional ([1efaffe](https://github.com/d-zero-dev/nitpicker/commit/1efaffe1f6a7b8e866510653d9c7b7d450d9ba3d))
+
+### Bug Fixes
+
+* **archive:** invalidate the viewer read model before the crawl data changes ([e28e79c](https://github.com/d-zero-dev/nitpicker/commit/e28e79cc7301ebfb98cb7d8c8d05d7512532c709))
+* **archive:** refuse statements of a transaction after an automatic rollback ([a6f5254](https://github.com/d-zero-dev/nitpicker/commit/a6f525489973c4af638af3e13a3e31d9a05e56ba)), closes [#576](https://github.com/d-zero-dev/nitpicker/issues/576)
+* **archive:** stop following nested symbolic links when totaling a directory ([e8980bc](https://github.com/d-zero-dev/nitpicker/commit/e8980bc0c242fb82b6e941fbe7066ea3ec9e4036)), closes [#577](https://github.com/d-zero-dev/nitpicker/issues/577)
+* **archive:** update tar to v8 ([d4077d8](https://github.com/d-zero-dev/nitpicker/commit/d4077d885402ba99f2754ae0e6c4475652064d19))
+* **cli:** accept a directory with the name of the output in concat and split ([0651271](https://github.com/d-zero-dev/nitpicker/commit/0651271421c58f267ad49b08fc97af1a51d3f68a))
+* **cli:** count found-but-not-scraped URLs in the match-urls summary ([31126f8](https://github.com/d-zero-dev/nitpicker/commit/31126f855bb4b57c8efdd9f4f7bd545d9249262f))
+* **cli:** crawl the page list that pipeline receives ([708c92d](https://github.com/d-zero-dev/nitpicker/commit/708c92ddb448b44a57a5e28936ca53aeddeefe0e))
+* **cli:** drop the issue number from the help of viewer-build ([01ff2e9](https://github.com/d-zero-dev/nitpicker/commit/01ff2e9bc0711b049acf9a3d16e74eb68fa31d7c))
+* **cli:** point list-mode transfer warnings at --retry-failed ([693b0cf](https://github.com/d-zero-dev/nitpicker/commit/693b0cf24bfcfba28bc681486581dda76e42af5e))
+* **core:** report an abort even when the native call finished first ([daf2540](https://github.com/d-zero-dev/nitpicker/commit/daf254086d29a7433f6efe49dd37aba1d302f805))
+* **crawler:** accept response headers up to 256KB in outbound requests ([cf76932](https://github.com/d-zero-dev/nitpicker/commit/cf76932156d4b37c3c680ebd75897318add309d2))
+* **crawler:** invalidate the viewer read model when a re-crawl starts ([fffbc38](https://github.com/d-zero-dev/nitpicker/commit/fffbc38de8eeeddf6ab6bc9ee355db425401f5f4))
+* **crawler:** resume a crawl to the directory of its archive ([d4a8e99](https://github.com/d-zero-dev/nitpicker/commit/d4a8e9970bf99353030994c19ed575ed0235169f))
+* **crawler:** retry failed pages of list-mode archives without recursion ([705a5db](https://github.com/d-zero-dev/nitpicker/commit/705a5db2d2258f127397e88cb30ad19294f5c317))
+* **crawler:** show a resume command that the cli accepts ([0a182f3](https://github.com/d-zero-dev/nitpicker/commit/0a182f301c0329c0b2d4831819f18666bfcacf96))
+* **crawler:** treat an unreachable robots.txt as a full disallow ([ebcf16d](https://github.com/d-zero-dev/nitpicker/commit/ebcf16dc85393d23d8e522f73bae6e134c842904))
+* **deps:** update dependency @hono/node-server to v2.1.13 ([ed5b64d](https://github.com/d-zero-dev/nitpicker/commit/ed5b64d86a48bd6d94c95b7951e1cb171768d030))
+* **deps:** update dependency @modelcontextprotocol/sdk to v1.32.3 ([5144107](https://github.com/d-zero-dev/nitpicker/commit/51441079f052a399265ab51e86be2409ee309b86))
+* **deps:** update dependency @tanstack/react-table to v9.3.4 ([764a9d0](https://github.com/d-zero-dev/nitpicker/commit/764a9d0b21500ad1e528f02a815d2e874fccd64f))
+* **deps:** update dependency @tanstack/react-table to v9.3.5 ([f6a9cb7](https://github.com/d-zero-dev/nitpicker/commit/f6a9cb7bb03b58a15098234e3ab63f1a552e05e4))
+* **deps:** update dependency @tanstack/react-virtual to v3.14.32 ([5460ca5](https://github.com/d-zero-dev/nitpicker/commit/5460ca5e2e9ba2da0e09bf4cc1801ac046196159))
+* **deps:** update dependency css-what to v8.1.0 ([461624e](https://github.com/d-zero-dev/nitpicker/commit/461624e470735895858d2d7a519397b36b5a6f82))
+* **deps:** update dependency hono to v4.13.26 [security] ([ab6f100](https://github.com/d-zero-dev/nitpicker/commit/ab6f100063fb26457387fe4bc3698136bc546b28))
+* **deps:** update dependency hono to v4.13.27 ([5949822](https://github.com/d-zero-dev/nitpicker/commit/59498229e9ba09a0529d9e672218d01946498dbf))
+* **deps:** update dependency hono to v4.13.28 ([48695da](https://github.com/d-zero-dev/nitpicker/commit/48695daf582386b0bcadaaeb1a8efa2fc47e6b5d))
+* **deps:** update dependency sigma to v4.1.2 ([a813e32](https://github.com/d-zero-dev/nitpicker/commit/a813e32c241e5a7ecc7cc1a020c3fa38e5441704))
+* **deps:** update dependency sigma to v4.1.3 ([11f01b4](https://github.com/d-zero-dev/nitpicker/commit/11f01b4f1cb2dd151e61844d0afcf8cb72b9f66e))
+* **deps:** update react ([0f699d6](https://github.com/d-zero-dev/nitpicker/commit/0f699d6ad684b5e325478ff28767834e150aea37))
+* **deps:** update tanstack ([7d73eb7](https://github.com/d-zero-dev/nitpicker/commit/7d73eb7fae97d13f6da7148c04a3e618ba56b8f8))
+* **github:** fail ci-ok unless every job it needs succeeded ([bccd17a](https://github.com/d-zero-dev/nitpicker/commit/bccd17a82df644d7042581872ef5dc78e7574d79)), closes [d-zero-dev/kamado#633](https://github.com/d-zero-dev/kamado/issues/633)
+* **github:** make full-ci-ok read the result of every job of the run ([6205def](https://github.com/d-zero-dev/nitpicker/commit/6205def4ecc93f119c12ea449a5ab42535383634))
+* **query:** do not name a redirect as a reason for an unmatched url ([e63cef9](https://github.com/d-zero-dev/nitpicker/commit/e63cef9b22cbde09442840847c98f711d893c248))
+* **query:** keep the directory that has the name of the archive ([8a21360](https://github.com/d-zero-dev/nitpicker/commit/8a21360ade328d72fade18a74e459140b1f0f0e3))
+* **query:** report whether a match-urls row was scraped as a crawl target ([b986981](https://github.com/d-zero-dev/nitpicker/commit/b986981d2d28b515a67c75ea3f86cfa13fc62cb1))
+* **repo:** delete the working directory when a migration script cannot write ([2508059](https://github.com/d-zero-dev/nitpicker/commit/2508059aa87a5b266c826f3a0de5f24563dcc439))
+* **report-google-sheets:** show the progress of the last request of a sheet ([2769d5e](https://github.com/d-zero-dev/nitpicker/commit/2769d5efe924de47d3c05df792e445fa9502d1a6))
+* **viewer:** call the counts of the main content characters ([c078fa0](https://github.com/d-zero-dev/nitpicker/commit/c078fa0131985ae7624838cd4646c22df6c65583))
+* **viewer:** use common terms in the messages of the viewer ([858c3cf](https://github.com/d-zero-dev/nitpicker/commit/858c3cf3b8b84c06e5abae40300f115117da1c96))
+
+### Features
+
+* **archive:** make robots.txt-unreachable skips resettable ([2fe63ef](https://github.com/d-zero-dev/nitpicker/commit/2fe63ef3b106a038814b3f32bf6eda532180dfa0))
+
+### BREAKING CHANGES
+
+* `--max-excluded-depth` and `--image-file-size-threshold` are gone
+  from `crawl` and `pipeline`. A command that still passes them runs as before,
+  because unknown options are ignored together with their value.
+* `Archive.create()` and `Archive.open()` throw if `._nitpicker-<name>` has the data
+  of an unfinished session. `create()` mixed that data into the new archive, and `open()` deleted it.
+  Continue the session with `Archive.resume()`, or delete the directory if you do not need the data.
+* `Config.maxExcludedDepth` is now `number | undefined`. Code that
+  reads it must handle `undefined`; the value never had an effect.
+* `crawl`, `pipeline` and `viewer-build` stop if the data of an unfinished session
+  with the same name is in the current directory. A crawl mixed that data into its archive, and the
+  commands that update an archive deleted it. Run the `crawl --resume` command in the message, or
+  delete the directory if you do not need the data.
+* `maxExcludedDepth` and `imageFileSizeThreshold` are no longer
+  part of the crawl options. Remove them from the calls; the crawl does not change.
+* `SummaryResult` has no `maxExcludedDepth` anymore. It is also gone
+  from `query summary` and from the summary tool of the MCP server. No replacement is
+  needed, because the value never had an effect.
+* the response of `/api/summary` has no `maxExcludedDepth` anymore,
+  and the summary view does not show it. No replacement is needed, because the value
+  never had an effect.
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 ### Bug Fixes

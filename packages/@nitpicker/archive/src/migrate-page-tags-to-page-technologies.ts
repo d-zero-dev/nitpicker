@@ -29,13 +29,13 @@ import { eachSplitted } from './utils/array/each-splitted.js';
  * function already ran, or because the archive was crawled after this
  * feature shipped and never had `page_tags` at all).
  *
- * Logs a row count before starting (issue #294): on a large legacy archive
+ * Logs a row count before starting: on a large legacy archive
  * this SELECT-all-convert-drop runs as one transaction with no per-chunk
  * progress, so without an upfront count it looks indistinguishable from a
  * hang for however long the conversion actually takes.
  * @param instance - The Knex query builder instance connected to the database.
  * @param onLog - Called instead of `console.error` for both the start and
- *   end notices (issue #294: a bare `console.error` here can fire while a
+ *   end notices (a bare `console.error` here can fire while a
  *   `@d-zero/dealer` `Lanes`/`TaskList` display is mid-redraw during
  *   `Archive.open`, corrupting its cursor tracking). Falls back to
  *   `console.error` when omitted (direct/test callers).

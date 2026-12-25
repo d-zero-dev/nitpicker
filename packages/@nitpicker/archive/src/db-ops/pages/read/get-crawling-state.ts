@@ -1,5 +1,6 @@
 import type { Knex } from 'knex';
 
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { computeShapeKey } from '../../../url-pattern/compute-shape-key.js';
 import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-keys.js';
 
@@ -11,20 +12,22 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  * setSkippedPage / setExternalPage / outright setPage success or failure.
  *
  * `pending` is intentionally STRICT — not "every `scraped = 0` row".
- * Four filters apply:
+ * Five filters apply:
  *
  * 1. `scraped = 0` — work still incomplete.
  * 2. `is_external = 0` — only in-scope work. External URLs go through a
  *    HEAD-only path that always lands on `scraped = 1` (either setPage or
  *    setExternalPage). A row with `is_external = 1 AND scraped = 0` is
  *    therefore a data anomaly, and resume / inventory / append have no
- *    business retrying it on the next session.
+ *    business retrying it on the next session. (Exception: the robots.txt
+ *    marker, see 5.)
  * 3. `EXISTS (anchor_edges with href_page_id = content_items.id) OR source
  *    != 'crawled'` — the row was either discovered as an anchor destination
  *    during a previous scrape OR was explicitly tagged with a non-default
  *    source label (`'inventory-seed'`, `'inventory-discovered'`, …). Both
  *    halves of the OR represent "deliberately enqueued, expected to be
- *    processed", which is exactly what `resume` should pick up.
+ *    processed", which is exactly what `resume` should pick up. (Exception:
+ *    the robots.txt marker, see 5.)
  *
  *    The orphan filter targets the **predicted-discard leak** in
  *    `@nitpicker/crawler`'s `crawler/crawler.ts` where `shouldDiscardPredicted` returns true but no
@@ -40,9 +43,9 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  *    URL came from the operator's URL list (no anchor referrer) and
  *    `resetFailedPages` puts it back at `scraped = 0`. Without this
  *    clause those legitimate retries would be dropped on resume.
- * 4. **Confirmed same-cluster trap exclusion** (issue #350): a row whose
- *    URL shape (`computeShapeKey`) matches a `dedupe_cap_events.shape_key`
- *    already recorded in this archive is dropped, UNLESS its `source` is
+ * 4. **Confirmed same-cluster trap exclusion**: a row whose URL shape
+ *    (`computeShapeKey`) matches a `dedupe_cap_events.shape_key` already
+ *    recorded in this archive is dropped, UNLESS its `source` is
  *    `'inventory-seed'` (an operator-listed URL, not an anchor-discovered
  *    one — the same "explicit URL survives cap" carve-out `resetPagesByUrls`
  *    gives `--recrawl`). NOT the same as `resetFailedPages`'s own
@@ -81,6 +84,15 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  *    `null`) stays in `pending` — no signal either way, same
  *    err-on-the-side-of-retrying choice `resetFailedPages` makes.
  *
+ * 5. **robots.txt-unreachable marker**: a row with `scraped = 0` and
+ *    `skip_reason = ROBOTS_TXT_UNREACHABLE_SKIP_REASON` is pending regardless
+ *    of filters 2 and 3 (external, no anchor referrer). `resetFailedPages` /
+ *    `resetPagesByUrls` leave that reason on a row they put back, because a
+ *    transiently unreachable robots.txt skips whole origins — including
+ *    external links and the crawl's own root, neither of which the
+ *    anchor-evidence rule would ever re-queue — and the next page write
+ *    (`insertPage`) clears it.
+ *
  * The defensive shape is on purpose: the data source can drift into
  * anomalous states under interruption, but the reader must never throw
  * or feed garbage back into the dealer. A real in-scope URL that was
@@ -112,7 +124,7 @@ import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-k
  *   `replaceAnchorEdges`/`resolveContentItemId`). Callers that resume a
  *   crawl (`Crawler#resume` → `LinkList#resume`) pass this subset through
  *   so a metadata-only anchor discovered before an interruption is not
- *   silently promoted to a full-scrape target on resume (#369).
+ *   silently promoted to a full-scrape target on resume.
  */
 export async function getCrawlingState(
 	knex: Knex,
@@ -132,20 +144,30 @@ export async function getCrawlingState(
 		.from({ ci: 'content_items' })
 		.join({ ur: 'url_refs' }, 'ur.id', 'ci.url_id')
 		.where('ci.scraped', 0)
-		.where('ci.is_external', 0)
 		.where((qb) => {
-			// "Anchored OR explicitly labelled". Either side is evidence
-			// that the row was deliberately enqueued for processing —
-			// only the predicted-discard leak (DEFAULT 'crawled' + no
-			// anchor) fails both halves. The `whereExists` callback
-			// uses `select('*')` since the column list is irrelevant
-			// inside an EXISTS check; calling through `client.raw(...)`
-			// would reach a private builder field.
-			qb.whereExists(function () {
-				this.select('*')
-					.from('anchor_edges')
-					.whereRaw('anchor_edges.href_page_id = ci.id');
-			}).orWhereNot('ci.source', 'crawled');
+			qb.where((inScope) => {
+				inScope.where('ci.is_external', 0).where((evidence) => {
+					// "Anchored OR explicitly labelled". Either side is evidence
+					// that the row was deliberately enqueued for processing —
+					// only the predicted-discard leak (DEFAULT 'crawled' + no
+					// anchor) fails both halves. The `whereExists` callback
+					// uses `select('*')` since the column list is irrelevant
+					// inside an EXISTS check; calling through `client.raw(...)`
+					// would reach a private builder field.
+					evidence
+						.whereExists(function () {
+							this.select('*')
+								.from('anchor_edges')
+								.whereRaw('anchor_edges.href_page_id = ci.id');
+						})
+						.orWhereNot('ci.source', 'crawled');
+				});
+			})
+				// A row `resetFailedPages` put back after a robots.txt-unreachable
+				// skip keeps its `skip_reason` as the marker: an external row (always
+				// a data anomaly otherwise) or an anchor-less row (a crawl root) has
+				// no other evidence of having been enqueued.
+				.orWhere('ci.skip_reason', ROBOTS_TXT_UNREACHABLE_SKIP_REASON);
 		});
 	// Confirmed same-cluster trap exclusion (filter 4, see this function's
 	// JSDoc) — an archive with no recorded cap events behaves exactly as

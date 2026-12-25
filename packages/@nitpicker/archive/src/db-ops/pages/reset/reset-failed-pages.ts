@@ -5,6 +5,7 @@ import { classifyErrorKind } from '../../../error-kind/classify-error-kind.js';
 import { PERMANENT_ERROR_KINDS } from '../../../error-kind/permanent-error-kinds.js';
 import { getFailedPageMessages } from '../../../get-failed-page-messages.js';
 import { isWithinOutageWindow } from '../../../is-within-outage-window.js';
+import { ROBOTS_TXT_UNREACHABLE_SKIP_REASON } from '../../../robots-txt-unreachable-skip-reason.js';
 import { computeShapeKey } from '../../../url-pattern/compute-shape-key.js';
 import { listDedupeCapShapeKeys } from '../../dedupe-cap/list-dedupe-cap-shape-keys.js';
 import { listNetworkOutages } from '../../outages/list-network-outages.js';
@@ -18,7 +19,11 @@ import { RETRYABLE_IMAGE_SCAN_CODES } from './retryable-image-scan-codes.js';
  *
  * A page qualifies as a recoverable failure when it was already scraped
  * (`scraped = 1`), is not a redirect source (`redirect_dest_id IS NULL`), was
- * not intentionally skipped (`is_skipped` is not `1`), and one of the
+ * not intentionally skipped (`is_skipped` is not `1` — except a skip whose
+ * `skip_reason` is {@link ROBOTS_TXT_UNREACHABLE_SKIP_REASON}, which only
+ * records a transient robots.txt fetch failure treated as a full disallow and
+ * is reset like any other failure — `is_skipped` is cleared, `skip_reason` stays
+ * as the pending marker until the page is next written), and one of the
  * following holds:
  *
  * - `status = -1` — the sentinel a hard scrape failure (network error,
@@ -92,10 +97,10 @@ import { RETRYABLE_IMAGE_SCAN_CODES } from './retryable-image-scan-codes.js';
  * `SQLITE_LIMIT_VARIABLE_NUMBER`.
  * @param knex - Knex query builder connected to the archive DB.
  * @param onProgress - Called after each chunk's DELETE/UPDATE statements
- *   complete, with the pages processed so far and the total to reset (issue
- *   #294: a large `--retry-failed` can reset thousands of pages across 13
- *   tables, running for seconds to minutes with no other signal it hasn't
- *   hung). Omit for no reporting (the default; e.g. tests).
+ *   complete, with the pages processed so far and the total to reset (a large
+ *   `--retry-failed` can reset thousands of pages across 13 tables, running for
+ *   seconds to minutes with no other signal it hasn't hung). Omit for no
+ *   reporting (the default; e.g. tests).
  * @returns The URLs of the pages that were reset to pending.
  */
 export async function resetFailedPages(
@@ -114,7 +119,15 @@ export async function resetFailedPages(
 		.where('content_items.scraped', 1)
 		.whereNull('content_items.redirect_dest_id')
 		.where((qb) => {
-			qb.where('content_items.is_skipped', 0).orWhereNull('content_items.is_skipped');
+			qb.where('content_items.is_skipped', 0)
+				.orWhereNull('content_items.is_skipped')
+				// A skip that only stands for a transient robots.txt fetch failure
+				// is a failure, not a decision (see the JSDoc).
+				.orWhere((skipped) => {
+					skipped
+						.where('content_items.is_skipped', 1)
+						.where('content_items.skip_reason', ROBOTS_TXT_UNREACHABLE_SKIP_REASON);
+				});
 		})
 		.where((qb) => {
 			qb.whereNull('content_items.status')
@@ -214,17 +227,28 @@ export async function resetFailedPages(
 	const chunkSize = 500;
 	for (let i = 0; i < ids.length; i += chunkSize) {
 		const chunk = ids.slice(i, i + chunkSize);
-		await knex('content_items').whereIn('id', chunk).update({
-			scraped: 0,
-			status: null,
-			status_text: null,
-			content_type_id: null,
-			content_length: null,
-			header_set_id: null,
-			// `first_crawled_at` / `last_crawled_at` are deliberately left
-			// untouched so the last-success timestamp records survive the
-			// demotion (the within-archive observation axis for #11/#17/#19).
-		});
+		await knex('content_items')
+			.whereIn('id', chunk)
+			.update({
+				scraped: 0,
+				// Only a `ROBOTS_TXT_UNREACHABLE_SKIP_REASON` row can be skipped
+				// here. `is_skipped` is cleared so the re-run decides afresh (a still
+				// unreachable robots.txt re-skips it), but `skip_reason` is kept: it is
+				// the marker `getCrawlingState` reads to put the row back in `pending`
+				// (an external or anchor-less row has no other way in), and the next
+				// page write (`insertPage`) clears it.
+				is_skipped: knex.raw('CASE WHEN skip_reason = ? THEN 0 ELSE is_skipped END', [
+					ROBOTS_TXT_UNREACHABLE_SKIP_REASON,
+				]),
+				status: null,
+				status_text: null,
+				content_type_id: null,
+				content_length: null,
+				header_set_id: null,
+				// `first_crawled_at` / `last_crawled_at` are deliberately left
+				// untouched so the last-success timestamp records survive the
+				// demotion.
+			});
 		// Clear the prior crawl's per-page data so the re-scrape starts clean,
 		// via the shared sweep (also used by `repromoteExternalPages` /
 		// `resetPagesByUrls`) plus `page_errors`, which that sweep

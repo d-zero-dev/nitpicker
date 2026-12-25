@@ -201,7 +201,7 @@ describe('viewerBuild command', () => {
 		expect(mockUnlink).toHaveBeenCalledWith(expect.stringContaining('.bak'));
 	});
 
-	it('renders the task-list rows for each step in order, with every read-model phase fully expanded (issue #294)', async () => {
+	it('renders the task-list rows for each step in order, with every read-model phase fully expanded', async () => {
 		const { viewerBuild } = await import('./viewer-build.js');
 		await viewerBuild(['/tmp/existing.nitpicker'], {} as never);
 
@@ -296,7 +296,7 @@ describe('viewerBuild command', () => {
 		expect(process.exitCode).toBe(2);
 	});
 
-	it('renders all 21 full-build phases as individual rows when --force is passed (issue #294)', async () => {
+	it('renders all 21 full-build phases as individual rows when --force is passed', async () => {
 		const { viewerBuild } = await import('./viewer-build.js');
 		await viewerBuild(['/tmp/existing.nitpicker'], { force: true } as never);
 
@@ -341,7 +341,7 @@ describe('viewerBuild command', () => {
 		);
 	});
 
-	it('reports phase changes via the row message (issue #294)', async () => {
+	it('reports phase changes via the row message', async () => {
 		// Default mockBuildViewerReadModelInWorker already drives the full
 		// 21-phase sequence (including 'buildingAnchorFacts') to completion.
 		const { viewerBuild } = await import('./viewer-build.js');
@@ -350,7 +350,7 @@ describe('viewerBuild command', () => {
 		expect(renderedOutput()).toContain('Building anchor facts');
 	});
 
-	it('reports each archive.write() step via a labeled row message (issue #294)', async () => {
+	it('reports each archive.write() step via a labeled row message', async () => {
 		mockArchiveWrite.mockImplementation(
 			(options: {
 				onStep: (step: 'checkpoint' | 'rename' | 'tar' | 'remove') => void;
@@ -374,7 +374,7 @@ describe('viewerBuild command', () => {
 		expect(output).toContain('Removing temporary files');
 	});
 
-	it('displays tar write-back progress in MB via archive.write (issue #294)', async () => {
+	it('displays tar write-back progress in MB via archive.write', async () => {
 		mockArchiveWrite.mockImplementation(
 			(options: {
 				onTarProgress: (writtenBytes: number, totalBytes: number) => void;
@@ -392,7 +392,7 @@ describe('viewerBuild command', () => {
 		expect(output).toContain('200/200 MB (100%)');
 	});
 
-	it('deduplicates identical byte-progress messages instead of re-rendering on every chunk (issue #294 code review)', async () => {
+	it('deduplicates identical byte-progress messages instead of re-rendering on every chunk', async () => {
 		mockArchiveWrite.mockImplementation(
 			(options: {
 				onTarProgress: (writtenBytes: number, totalBytes: number) => void;
@@ -415,7 +415,7 @@ describe('viewerBuild command', () => {
 		expect(matchingLines).toHaveLength(1);
 	});
 
-	it('passes --verbose through and prefixes every line with an ISO 8601 timestamp (issue #294)', async () => {
+	it('passes --verbose through and prefixes every line with an ISO 8601 timestamp', async () => {
 		mockBuildViewerReadModelInWorker.mockImplementation(async (_archive, options) => {
 			const anchorIndex =
 				VIEWER_READ_MODEL_FULL_BUILD_PHASES.indexOf('buildingAnchorFacts');
@@ -451,7 +451,7 @@ describe('viewerBuild command', () => {
 
 		// `openPluginData: true` — otherwise `write()` below would silently
 		// drop any non-`db.sqlite` tar entry (a saved
-		// inventory list) from the archive (issue #99 regression guard).
+		// inventory list) from the archive.
 		expect(mockArchiveOpen).toHaveBeenCalledWith({
 			filePath: '/tmp/existing.nitpicker',
 			openPluginData: true,
@@ -460,7 +460,7 @@ describe('viewerBuild command', () => {
 		});
 	});
 
-	it('displays extraction progress in MB while Archive.open untars (issue #294)', async () => {
+	it('displays extraction progress in MB while Archive.open untars', async () => {
 		mockArchiveOpen.mockImplementation(
 			(options: {
 				onExtractProgress: (readBytes: number, totalBytes: number) => void;
@@ -482,7 +482,7 @@ describe('viewerBuild command', () => {
 		expect(output).toContain('100/100 MB (100%)');
 	});
 
-	it('routes a legacy-archive migration notice through the Extract archive row instead of a bare console.error (issue #294)', async () => {
+	it('routes a legacy-archive migration notice through the Extract archive row instead of a bare console.error', async () => {
 		mockArchiveOpen.mockImplementation(
 			(options: { onLog?: (message: string) => void }) => {
 				options.onLog?.('[migrate] page_meta.body_hash column added');
@@ -548,7 +548,7 @@ describe('viewerBuild command', () => {
 		expect(mockRunViewerReadModelBackfillsInWorker).not.toHaveBeenCalled();
 	});
 
-	it('renders each backfill phase as its own row, never collapsed under a parent row (issue #294)', async () => {
+	it('renders each backfill phase as its own row, never collapsed under a parent row', async () => {
 		mockRunViewerReadModelBackfillsInWorker.mockImplementation(
 			async (_archive, options) => {
 				options.onPhase('backfillingBodyHash');
@@ -570,7 +570,7 @@ describe('viewerBuild command', () => {
 		expect(output).toContain('3/10 pages (30%)');
 	});
 
-	it('takes a backup, with byte progress, before opening the archive writably (issue #294)', async () => {
+	it('takes a backup, with byte progress, before opening the archive writably', async () => {
 		const { viewerBuild } = await import('./viewer-build.js');
 		await viewerBuild(['/tmp/existing.nitpicker'], {} as never);
 
@@ -584,7 +584,7 @@ describe('viewerBuild command', () => {
 		expect(copyOrder!).toBeLessThan(openOrder!);
 	});
 
-	it('displays backup progress in MB via copyFileWithProgress (issue #294)', async () => {
+	it('displays backup progress in MB via copyFileWithProgress', async () => {
 		mockCopyFileWithProgress.mockImplementation(
 			(
 				_src: string,
@@ -625,7 +625,7 @@ describe('viewerBuild command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
-	it('does not attempt a restore when the backup copy itself fails (issue #294: restoring a truncated backup would destroy the intact original)', async () => {
+	it('does not attempt a restore when the backup copy itself fails (restoring a truncated backup would destroy the intact original)', async () => {
 		mockCopyFileWithProgress.mockRejectedValueOnce(new Error('disk full during backup'));
 		const { viewerBuild } = await import('./viewer-build.js');
 
@@ -644,7 +644,7 @@ describe('viewerBuild command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
-	it('displays restore progress in MB via copyFileWithProgress on failure (issue #294)', async () => {
+	it('displays restore progress in MB via copyFileWithProgress on failure', async () => {
 		mockRunViewerReadModelBackfillsInWorker.mockRejectedValue(new Error('build broke'));
 		mockCopyFileWithProgress
 			.mockImplementationOnce(() => {
@@ -683,6 +683,33 @@ describe('viewerBuild command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
+	it('discards the extracted copy after a failed write, because the backup has the data', async () => {
+		mockArchiveWrite.mockRejectedValue(new Error('disk full'));
+		const { viewerBuild } = await import('./viewer-build.js');
+
+		await expect(viewerBuild(['/tmp/existing.nitpicker'], {} as never)).rejects.toThrow(
+			ExitError,
+		);
+
+		expect(mockArchiveClose).toHaveBeenCalledExactlyOnceWith({ discard: true });
+	});
+
+	it('discards the extracted copy when the restore fails too, because the backup stays', async () => {
+		mockArchiveWrite.mockRejectedValue(new Error('disk full'));
+		mockCopyFileWithProgress.mockImplementationOnce(() => Promise.resolve()); // backup succeeds
+		mockCopyFileWithProgress.mockImplementationOnce(() =>
+			Promise.reject(new Error('restore disk full')),
+		);
+		const { viewerBuild } = await import('./viewer-build.js');
+
+		await expect(viewerBuild(['/tmp/existing.nitpicker'], {} as never)).rejects.toThrow(
+			ExitError,
+		);
+
+		expect(mockArchiveClose).toHaveBeenCalledExactlyOnceWith({ discard: true });
+		expect(mockUnlink).not.toHaveBeenCalled();
+	});
+
 	it('does not throw when the backup was already removed out-of-band (ENOENT on success-path unlink)', async () => {
 		const enoent = Object.assign(new Error('no such file'), { code: 'ENOENT' });
 		mockUnlink.mockRejectedValueOnce(enoent);
@@ -713,10 +740,8 @@ describe('viewerBuild command', () => {
 		expect(aggregateError.errors[1].message).toBe('restore disk full');
 		expect(aggregateError.message).toContain('restore from backup failed');
 		expect(exitSpy).toHaveBeenCalledWith(1);
-		// issue #294 code review: process.exit() runs immediately and skips a
-		// sibling finally block, so close() must happen BEFORE it, not inside
-		// one — this is the one branch that regression previously slipped
-		// through untested.
+		// process.exit() runs immediately and skips a sibling finally block, so
+		// close() must happen BEFORE it, not inside one.
 		expect(mockArchiveClose).toHaveBeenCalledOnce();
 	});
 

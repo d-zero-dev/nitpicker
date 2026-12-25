@@ -106,8 +106,8 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 			-- treatment as the lang column below.
 			image_scan_desktop integer,
 			image_scan_mobile integer,
-			-- page_meta.console_error_count (pageerror+error occurrences,
-			-- issue #228), same NULL-to-0 defaulting rationale as the
+			-- page_meta.console_error_count (pageerror+error
+			-- occurrences), same NULL-to-0 defaulting rationale as the
 			-- main_content_*/scroll_height_* columns above: sort/filter only,
 			-- display re-fetches the true (possibly NULL) value via
 			-- joinViewerPageIdsToListItems.
@@ -304,9 +304,8 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// summary — derived in memory from `viewer_anchor_facts` rows (see
 	// `deriveExternalLinkSummaryRows`'s docs) rather than its own `anchors`
 	// scan, so building this table costs no extra JOIN over the one
-	// `computeAnchorFactRows` already does. See ARCHITECTURE.md「設計注意
-	// （viewer_anchor_facts read model、issue #114）」for the SQLite
-	// COUNT(DISTINCT)/GROUP BY performance rationale this sidesteps.
+	// `computeAnchorFactRows` already does. See `listViewerExternalLinks`'s
+	// docs for the SQLite COUNT(DISTINCT)/GROUP BY cost this sidesteps.
 	await trx.raw(`
 		CREATE TABLE viewer_external_links (
 			dest_page_id integer primary key,
@@ -319,7 +318,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// Edge-level (one row per unique (source_page_id, dest_page_id) pair,
 	// with `count` absorbing duplicate anchor observations between the same
 	// pair) fact table backing broken-link listing. URL strings are shared
-	// through `viewer_url_refs` (issue #139), with ids assigned in URL BINARY
+	// through `viewer_url_refs`, with ids assigned in URL BINARY
 	// order so they act as compact sort keys for keyset pagination. Full URL
 	// text is resolved only after the row window is limit-bounded.
 	// `is_external_link` is
@@ -332,8 +331,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// ordering stays stable across pages — a row-value
 	// keyset tuple comparison can't mix per-column directions, so the
 	// primary column is negated and walked ascending instead. See
-	// ARCHITECTURE.md「設計注意（viewer_anchor_facts read model、issue
-	// #114）」for the full read/write/storage rationale.
+	// `computeAnchorFactRows`'s docs for how the rows are built.
 	// `first_text_id` mirrors `anchor_edges.first_text_id` (first-wins anchor
 	// text for the pair, see the anchor_edges dedup invariant) — references
 	// `text_refs(id)` directly rather than `viewer_url_refs`/a dedicated
@@ -367,7 +365,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		)
 	`);
 
-	// Precomputed `/api/error-kinds` breakdown (issue #118). A single entries
+	// Precomputed `/api/error-kinds` breakdown. A single entries
 	// table rather than a groups/hosts/samples split: `getErrorKinds` already
 	// returns exactly this flat one-row-per-host×kind shape, so any further
 	// normalisation would only be re-flattened on every read.
@@ -470,7 +468,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		) WITHOUT ROWID
 	`);
 
-	// Resource-list read model (issue #110). `status_sort_key`/`status_desc_key`
+	// Resource-list read model. `status_sort_key`/`status_desc_key`
 	// reuse `viewer_pages`/`viewer_anchor_facts`'s `NULL_STATUS_SENTINEL`
 	// convention, and `url_sort_key` is the URL copied verbatim — same
 	// rationale as `viewer_pages.url_sort_key` (kept as its own column so a
@@ -495,7 +493,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 	// joinViewerResourceIdsToListItems, which preserves the true NULLs.
 	// Sort-only columns carry no dedicated indexes: this narrow table's TEMP
 	// B-TREE sort is cheap, and per ARCHITECTURE.md's
-	// "perf index の一括追加をしない" invariant an index is added only once a
+	// "性能改善のためのインデックスをまとめて追加しない" invariant an index is added only once a
 	// bench proves one necessary.
 	await trx.raw(`
 		CREATE TABLE viewer_resources (
@@ -516,12 +514,11 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		)
 	`);
 
-	// Split from `viewer_resources` (rather than a `referrer_count` column on
-	// it) to match issue #110's TO-BE table naming verbatim; the same value
-	// is now ALSO denormalised onto `viewer_resources.referrer_count` for
-	// sort-ability (see that table's comment). No dedicated index here: it is
-	// only ever joined by `resource_id` after `viewer_resources` has already
-	// limited the id set (see `joinViewerResourceIdsToListItems`).
+	// One row per resource with its referrer count; the same value is ALSO
+	// denormalised onto `viewer_resources.referrer_count` for sort-ability (see
+	// that table's comment). No dedicated index here: it is only ever joined by
+	// `resource_id` after `viewer_resources` has already limited the id set (see
+	// `joinViewerResourceIdsToListItems`).
 	await trx.raw(`
 		CREATE TABLE viewer_resource_stats (
 			resource_id integer primary key,
@@ -561,16 +558,14 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		)
 	`);
 
-	// Image-list read model (issue #113). Deliberately a single table (no
-	// `viewer_image_stats`-style split like `viewer_resources` — that split
-	// only existed to match issue #110's own table naming verbatim, and
-	// issue #113's text names just one table). Excludes `src`/`currentSrc`/
-	// `alt`/`sourceCode`: those large text columns are resolved by joining
-	// back to `images`/`pages` only after the id set is limit-bounded (see
-	// `joinViewerImageIdsToListItems`), never duplicated here — the same
-	// "join only after limiting" rule every other table follows, but
-	// stricter here because `images` is this codebase's single largest
-	// write-model table (~9.11M rows / 3.25GB on a real archive).
+	// Image-list read model. Deliberately a single table (no
+	// `viewer_image_stats`-style split like `viewer_resources`: a second table
+	// would only add a join). Excludes `src`/`currentSrc`/ `alt`/`sourceCode`:
+	// those large text columns are resolved by joining back to `images`/`pages`
+	// only after the id set is limit-bounded (see `joinViewerImageIdsToListItems`),
+	// never duplicated here — the same "join only after limiting" rule every other
+	// table follows, but stricter here because `images` is this codebase's single
+	// largest write-model table (~9.11M rows / 3.25GB on a real archive).
 	// `page_url_rank` — NOT `page_url_sort_key` text like `viewer_pages`/
 	// `viewer_resources`/`viewer_anchor_facts`/`viewer_directory_pages` all
 	// use — is `viewer_images`'s one deliberate deviation from this read
@@ -607,11 +602,11 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		)
 	`);
 
-	// Header-check read model (issue #119). One row per internal HTML page —
-	// the exact `scraped = 1, isExternal = 0, contentType = 'text/html',
-	// redirectDestId IS NULL` predicate `checkHeaders` itself filters to, NOT
-	// `viewer_pages`'s broader unfiltered set — so this table's row count can
-	// legitimately be smaller than `viewer_pages`'s. `has_csp`/
+	// Header-check read model. One row per internal HTML page — the exact
+	// `scraped = 1, isExternal = 0, contentType = 'text/html', redirectDestId IS NULL`
+	// predicate `checkHeaders` itself filters to, NOT `viewer_pages`'s broader
+	// unfiltered set — so this table's row count can legitimately be smaller than
+	// `viewer_pages`'s. `has_csp`/
 	// `has_x_frame_options`/`has_x_content_type_options`/`has_hsts` are
 	// precomputed booleans (never a raw `responseHeaders` JSON blob column):
 	// `computeHeaderCheckInsertRows` derives them at build time via the same
@@ -653,7 +648,7 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		)
 	`);
 
-	// Duplicate-metadata group read model (issue #115), split into a
+	// Duplicate-metadata group read model, split into a
 	// group-level table and a member-page table — the same "one narrow table
 	// per grain" split `viewer_resources`/`viewer_resource_stats` and
 	// `viewer_directory_nodes`/`viewer_directory_pages` already use.
@@ -710,8 +705,8 @@ export async function createViewerReadModelTables(trx: Knex): Promise<void> {
 		) WITHOUT ROWID
 	`);
 
-	// Metadata-mismatch read model (issue #115): one row per page failing one
-	// of `findMismatches`'s three comparisons (`canonical != url`,
+	// Metadata-mismatch read model: one row per page failing one of
+	// `findMismatches`'s three comparisons (`canonical != url`,
 	// `og_title != title`, `og_description != description`), produced by
 	// `computeMismatchInsertRows`. `actual`/`expected` are nullable — a
 	// mismatch by definition means both sides are non-null/non-empty at

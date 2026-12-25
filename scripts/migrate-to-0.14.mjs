@@ -118,7 +118,9 @@ async function main() {
 			console.log(`[4/4] write -> ${outputPath}`);
 			await archive.write();
 		} finally {
-			await archive.close();
+			// `discard`: the input file has the data. Without it, a failed `write()`
+			// leaves the working directory, and the next run rejects it.
+			await archive.close({ discard: true });
 		}
 		console.log(`Done: ${outputPath}`);
 	} catch (error) {

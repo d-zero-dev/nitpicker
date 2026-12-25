@@ -155,13 +155,13 @@ describe('Recrawl: list-mode rejection', () => {
 	}, 120_000);
 });
 
-describe('Recrawl scrape-phase failure leaves ingested state in the stub, unpackaged (#350 recovery path)', () => {
+describe('Recrawl scrape-phase failure leaves ingested state in the stub, unpackaged (recovery path)', () => {
 	// Mirrors `inventory.e2e.ts`'s identical describe — `recrawl()` shares
 	// the exact same `ingestionComplete` catch structure as `inventory()`
 	// (see `CrawlerOrchestrator.recrawl`'s JSDoc: "recrawl is retryFailed's
-	// un-scrape combined with inventory's novel-URL ingestion"), so the
-	// post-#350 removal of the salvage `archive.write()` applies here too.
-	// A `.nitpicker` file on disk must always imply `pending === 0` — when
+	// un-scrape combined with inventory's novel-URL ingestion"), so it does
+	// not call `archive.write()` to salvage the ingested rows either. A
+	// `.nitpicker` file on disk must always imply `pending === 0` — when
 	// scrape phase throws *after* ingestion completes (`.bak` already
 	// gone), the orchestrator's catch calls `archive.releaseHandle()` and
 	// leaves the stub (tmpDir) on disk, un-packaged, instead of packaging
@@ -209,11 +209,10 @@ describe('Recrawl scrape-phase failure leaves ingested state in the stub, unpack
 		await fs.rm(cwd, { recursive: true, force: true });
 	});
 
-	// NOTE on ordering: the two stub-reading tests below run BEFORE "leaves
-	// the original .nitpicker untouched" — see `inventory.e2e.ts`'s
-	// identical note for why `Archive.open({ filePath, cwd })` reusing the
-	// stub's tmpDir path would otherwise clobber it before those two tests
-	// get to read it.
+	// NOTE on `cwd`: "leaves the original .nitpicker untouched" opens the
+	// archive in another directory — see `inventory.e2e.ts`'s identical note
+	// for why `Archive.open({ filePath, cwd })` rejects while the stub is
+	// there.
 	it('persists pre-inserted inventory-seed rows in the stub tmpDir despite the scrape throw', async () => {
 		const accessor = await Archive.connect(tmpDir);
 		try {
@@ -263,12 +262,12 @@ describe('Recrawl scrape-phase failure leaves ingested state in the stub, unpack
 		// The load-bearing assertion for the new invariant: the original
 		// archive (a pre-recrawl baseline with no `/inventory/*` routes)
 		// must NOT show the seed rows this recrawl pass ingested. If
-		// `write()` were still called here (the pre-#350 salvage path),
-		// this archive would gain them and the invariant would not hold.
-		// Runs LAST in this describe (see the ordering note above) —
-		// `Archive.open` here reuses the stub's tmpDir path and destroys it
-		// on close.
-		const accessor = await Archive.open({ filePath, cwd });
+		// `write()` were called here, this archive would gain them and the
+		// invariant would not hold.
+		const openCwd = await fs.mkdtemp(path.join(cwd, 'open-'));
+		// Behavior change: `Archive.open` rejects a `cwd` that has the stub, instead of replacing the stub with the archive.
+		const accessor = await Archive.open({ filePath, cwd: openCwd });
+		// const accessor = await Archive.open({ filePath, cwd }); // previous
 		try {
 			const knex = accessor.getKnex();
 			const rows = (await knex('content_items as ci')

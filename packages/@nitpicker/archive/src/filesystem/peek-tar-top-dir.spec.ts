@@ -83,7 +83,7 @@ describe('peekTarTopDir', () => {
 		expect(await peekTarTopDir(tarPath)).toBe('real-name');
 	});
 
-	it('reads a UTF-8 directory name via node-tar’s PAX extended header (issue #294 fast path)', async () => {
+	it('reads a UTF-8 directory name via node-tar’s PAX extended header (fast path)', async () => {
 		// UTF-8 multi-byte names don't fit ustar's ASCII-oriented 100-byte
 		// name field, so node-tar emits a PAX extended header ('x' typeflag,
 		// `path=` record) ahead of the real entry. This exercises the fast
@@ -92,12 +92,28 @@ describe('peekTarTopDir', () => {
 		expect(await peekTarTopDir(tarPath)).toBe('日本語ホスト名-テスト');
 	});
 
-	it('reads a >100-byte directory name via node-tar’s PAX extended header (issue #294 fast path)', async () => {
+	it('reads a >100-byte directory name via node-tar’s PAX extended header (fast path)', async () => {
 		// Names longer than ustar's 100-byte field also force a PAX extended
 		// header, independent of character set.
 		const longName = 'a'.repeat(150);
 		const tarPath = await buildTar(longName, 'x');
 		expect(await peekTarTopDir(tarPath)).toBe(longName);
+	});
+
+	it('skips "." and "..", which do not name a directory of the archive', async () => {
+		await fs.mkdir(workingDir, { recursive: true });
+		const { create, WriteEntry } = await import('tar');
+		const outside = new WriteEntry({ path: '../outside/', type: 'Directory' });
+		const current = new WriteEntry({ path: '././', type: 'Directory' });
+		const site = new WriteEntry({ path: 'site/', type: 'Directory' });
+		const tarPath = path.resolve(workingDir, 'dots-first.nitpicker');
+		const dotsOnlyPath = path.resolve(workingDir, 'dots-only.nitpicker');
+		created.push(tarPath, dotsOnlyPath);
+		await create({ file: tarPath }, [outside, current, site]);
+		await create({ file: dotsOnlyPath }, [outside, current]);
+
+		expect(await peekTarTopDir(tarPath)).toBe('site');
+		await expect(peekTarTopDir(dotsOnlyPath)).rejects.toThrow(/no top-level directory/);
 	});
 
 	it('throws the same not-found error as the list()-based path for a directory-less tar', async () => {

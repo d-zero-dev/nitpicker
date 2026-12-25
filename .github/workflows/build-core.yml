@@ -3,10 +3,16 @@ name: Build @nitpicker/core prebuilt binaries
 # Builds the native addon for every published platform, checks each binary
 # against the body-hash golden fixture on the platform it targets, and
 # uploads it as an artifact (`core-darwin-arm64` / `core-linux-x64-gnu`).
-# Called by CI (so a PR proves the release build still works) and by Publish
-# (which places the artifacts into the platform packages before publishing).
+# Called by CI (so a PR proves the Linux release build still works, and the
+# Full CI both) and by Publish (which places the artifacts into the platform
+# packages before publishing).
 on:
   workflow_call:
+    inputs:
+      darwin:
+        description: Build the darwin-arm64 binary too, on a macOS runner
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -51,15 +57,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: core-linux-x64-gnu
       - run: node packages/@nitpicker/core/scripts/verify-prebuilt.mjs core.linux-x64-gnu.node
 
   darwin-arm64:
+    if: inputs.darwin
     # Pinned instead of `macos-latest`: this job produces the shipped binary,
     # and the OS behind `latest` changes without notice. GitHub retires each
     # macOS image after a fixed window; a retired label is not scheduled, so
@@ -67,9 +74,9 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
       - run: node packages/@nitpicker/core/scripts/build-native.mjs --profile dist
       - run: node packages/@nitpicker/core/scripts/verify-prebuilt.mjs packages/@nitpicker/core/core.darwin-arm64.node
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

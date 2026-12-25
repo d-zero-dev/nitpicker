@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Covers issue #235's split of inbound links out of Page Detail into a
- * dedicated, paginated view, against the dedicated fixture (see
+ * Covers the inbound-links view, which is paginated and separate from Page
+ * Detail, against its dedicated fixture (see
  * `generate-inbound-links-fixture.mjs` — its `viewer_anchor_facts` read
  * model is built explicitly, unlike the shared `generate-fixture.mjs`
  * fixture used by `viewer.spec.ts`).

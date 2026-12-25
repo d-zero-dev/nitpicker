@@ -56,7 +56,7 @@ async function ignoreEnoent(promise: Promise<unknown>): Promise<void> {
  * steps fails) down to the original cause, so the operator sees the real
  * error (`Error: disk full`) instead of dealer's step-wrapper text
  * (`Error: Step "Write archive" (index: 3) failed: disk full`). Passes any
- * other error through unchanged (issue #294). Mirrors `crawl.ts`'s helper of the
+ * other error through unchanged. Mirrors `crawl.ts`'s helper of the
  * same name — an `instanceof` check, deliberately not a duck-typed
  * `'cause' in error` test, which would also match any unrelated error that
  * happens to carry a `cause`.
@@ -71,10 +71,10 @@ function unwrapTaskListStepError(error: unknown): unknown {
  * Main entry point for the `viewer-build` CLI command.
  *
  * Explicitly (re)builds the persistent viewer read model inside an existing
- * `.nitpicker` archive — issue #112's "explicit build command" trigger,
- * complementing the automatic crawl-completion build. Useful for upgrading
- * archives crawled before the read model existed (so viewer/MCP/query CLI
- * opens never pay an on-open build cost) or for forcing a clean rebuild.
+ * `.nitpicker` archive, complementing the automatic crawl-completion build.
+ * Useful for upgrading archives crawled before the read model existed (so
+ * viewer/MCP/query CLI opens never pay an on-open build cost) or for forcing a
+ * clean rebuild.
  *
  * Mutates the archive in place using the same `.bak`-then-restore pattern as
  * `crawl --append`/`--retry-failed`: a backup is taken before any write and
@@ -83,16 +83,14 @@ function unwrapTaskListStepError(error: unknown): unknown {
  * If the restore itself also fails, both errors are surfaced together (via
  * `AggregateError`) rather than letting the restore failure silently mask
  * why the build failed in the first place. Both the backup copy and the
- * restore copy go through `copyFileWithProgress` with byte progress (issue
- * #294) — a 15 GB+ archive's `.bak` copy alone can run for tens of seconds.
+ * restore copy go through `copyFileWithProgress` with byte progress — a 15 GB+
+ * archive's `.bak` copy alone can run for tens of seconds.
  *
- * Rendered as three sequential `@d-zero/dealer` `TaskList`s (issue #294's
- * original single-`Lanes`-line design, migrated once `TaskList` gained
- * per-phase row expansion): `Back up archive` → `Extract archive` (list 1),
- * then `Classify page templates` (unless `--skip-templates`) followed by one
- * row per internal read-model phase (list 2 — every `buildViewerReadModel`
- * phase fully expanded, not collapsed into a single text-swapping row),
- * then `Write archive` (list 3). Three separate
+ * Rendered as three sequential `@d-zero/dealer` `TaskList`s: `Back up archive` →
+ * `Extract archive` (list 1), then `Classify page templates` (unless
+ * `--skip-templates`) followed by one row per internal read-model phase (list 2
+ * — every `buildViewerReadModel` phase fully expanded, not collapsed into a
+ * single text-swapping row), then `Write archive` (list 3). Three separate
  * `TaskList.run()` calls rather than one continuous pipeline because which
  * phase array list 2 renders (`VIEWER_READ_MODEL_FULL_BUILD_PHASES` or
  * `VIEWER_READ_MODEL_BACKFILL_PHASES`) depends on `getViewerReadModelVersion`,
@@ -104,7 +102,7 @@ function unwrapTaskListStepError(error: unknown): unknown {
  * `.bak` restore as its own separate, single-row task list, since restore is
  * not part of the planned sequence that just failed.
  *
- * Every DB mutation runs in a worker thread (issue #294): the knex/libsql
+ * Every DB mutation runs in a worker thread: the knex/libsql
  * driver executes SQL synchronously on the calling thread, so any in-thread
  * work would freeze the display and the SIGINT handler for the whole
  * duration of each long statement (minutes per `CREATE INDEX` on a large
@@ -231,11 +229,9 @@ export async function viewerBuild(
 						reportProgress(formatByteProgress(bytes, totalBytes));
 					},
 					// A legacy archive's self-healing schema migrations run
-					// synchronously inside this call (issue #294) — without
-					// this, their `console.error` notices print mid-redraw
-					// of this very row, corrupting dealer's cursor tracking
-					// (visible as the whole task list re-rendering from
-					// scratch).
+					// synchronously inside this call — without this, their `console.error`
+					// notices print mid-redraw of this very row, corrupting dealer's cursor
+					// tracking (visible as the whole task list re-rendering from scratch).
 					onLog: reportProgress,
 				});
 				lifecycle.archive = archive;
@@ -247,8 +243,7 @@ export async function viewerBuild(
 		// checked once the archive is extracted (above), but which phase array
 		// the next TaskList renders must be fixed before that TaskList is
 		// built — so the decision sits here, between the two lists, mirroring
-		// every other "TaskList front, plain throw" boundary in this file
-		// (issue #294).
+		// every other "TaskList front, plain throw" boundary in this file.
 		const fullBuild =
 			!!flags.force ||
 			(await getViewerReadModelVersion(archive)) !== VIEWER_READ_MODEL_SCHEMA_VERSION;
@@ -325,11 +320,12 @@ export async function viewerBuild(
 			}).run({ stream, verbose, keepElapsed: true });
 		} catch (restoreError) {
 			const restoreCause = unwrapTaskListStepError(restoreError);
-			// `close()` runs before `process.exit()`, not in a `finally`
-			// (issue #294): `process.exit()` terminates the process
-			// immediately, before a sibling `finally` block gets to run —
-			// a `finally` here would never actually release the handle.
-			await lifecycle.archive?.close().catch(() => {});
+			// `close()` runs before `process.exit()`, not in a `finally`:
+			// `process.exit()` terminates the process immediately, before a sibling
+			// `finally` block gets to run — a `finally` here would never actually
+			// release the handle.
+			// `discard`: the backup has the data, so the extracted copy is not needed.
+			await lifecycle.archive?.close({ discard: true }).catch(() => {});
 			formatCliError(
 				new AggregateError(
 					[cause, restoreCause],
@@ -339,7 +335,9 @@ export async function viewerBuild(
 			);
 			process.exit(ExitCode.Fatal);
 		}
-		await lifecycle.archive?.close().catch(() => {});
+		// `discard`: the restored archive has the data. Without it, `close()` keeps
+		// the extracted copy after a failed `write()`.
+		await lifecycle.archive?.close({ discard: true }).catch(() => {});
 		formatCliError(cause, false);
 		process.exit(ExitCode.Fatal);
 	}

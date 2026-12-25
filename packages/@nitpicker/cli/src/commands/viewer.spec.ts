@@ -67,7 +67,7 @@ describe('viewer command', () => {
 		expect(exitSpy).toHaveBeenCalledWith(1);
 	});
 
-	it('passes an onExtractProgress callback to startViewer (issue #294)', async () => {
+	it('passes an onExtractProgress callback to startViewer', async () => {
 		await viewer(['test.nitpicker'], defaultFlags);
 
 		expect(startViewer).toHaveBeenCalledWith(
@@ -75,7 +75,7 @@ describe('viewer command', () => {
 		);
 	});
 
-	it('renders byte progress through a stderr Lanes line, not appended stderr writes (issue #294)', async () => {
+	it('renders byte progress through a stderr Lanes line, not appended stderr writes', async () => {
 		vi.mocked(startViewer).mockImplementationOnce((options) => {
 			options.onExtractProgress?.(50_000_000, 200_000_000);
 			return Promise.resolve();

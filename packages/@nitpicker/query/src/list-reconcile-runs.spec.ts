@@ -126,7 +126,7 @@ describe('listReconcileRuns', () => {
 		expect(result.items[0]).not.toHaveProperty('source_file_path');
 	});
 
-	it('tolerates missing invalid_skipped / exclude_skipped columns (pre-#99 / pre-#260 archive, stub / stale tar-cache read)', async () => {
+	it('tolerates missing invalid_skipped / exclude_skipped columns (older archive, stub / stale tar-cache read)', async () => {
 		// Self-healing column migrations only run on a writer connection —
 		// a read-only stub or a stale tar-cache entry can reach this table
 		// without ever picking up the late-added columns. Simulate that

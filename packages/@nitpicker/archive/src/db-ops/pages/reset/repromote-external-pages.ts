@@ -29,7 +29,7 @@ import { clearPageDerivedRows } from './clear-page-derived-rows.js';
  * @param options - URL parsing options forwarded to {@link findScopeEntry}.
  * @param onProgress - Called after each chunk's DELETE/UPDATE statements
  *   complete, with the pages processed so far and the total to promote
- *   (issue #294: a large `--append` can promote thousands of pages across
+ *   (a large `--append` can promote thousands of pages across
  *   `content_items` plus the 17 tables {@link clearPageDerivedRows} clears,
  *   running for seconds to minutes with no other signal it hasn't hung).
  *   Omit for no reporting (the default; e.g. tests).
@@ -95,7 +95,8 @@ export async function repromoteExternalPages(
 		// than nulling every column) clears title / description / og:* /
 		// twitter:* / meta_extras / main_content_* in one statement; a
 		// re-scrape re-inserts it via `ON CONFLICT(page_id) DO UPDATE`.
-		// Orphan blobs in `page_html_blobs` are left behind; #23 will add GC.
+		// Orphan blobs in `page_html_blobs` are left behind: nothing removes
+		// unreachable hashes.
 		await clearPageDerivedRows(knex, chunk);
 		onProgress?.(Math.min(i + chunkSize, promotedIds.length), promotedIds.length);
 	}

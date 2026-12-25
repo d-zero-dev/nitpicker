@@ -98,7 +98,7 @@ async function readInboundLinksWindow(
  * Lists which pages link to a target page — the read-model-backed,
  * cursor-paginated counterpart to `getPageDetail.outboundLinks`'s reverse
  * direction, split out of `getPageDetail` itself because a page's referrer
- * count can reach the hundreds of thousands on a large site (issue #235).
+ * count can reach the hundreds of thousands on a large site.
  *
  * Reads exclusively from `viewer_anchor_facts` (see `requireViewerReadModel`)
  * — there is no live fallback, unlike most `viewer_*`-backed queries:
@@ -106,7 +106,7 @@ async function readInboundLinksWindow(
  * a full `anchor_edges` scan resolved through
  * `COALESCE(redirect_dest_id, alias_of_id, id)` for every row, the exact
  * cost this function exists to avoid. Callers that must keep working during
- * a live crawl (stub mode, where the read model cannot exist) must check
+ * a crawl (stub mode, which has no current read model) must check
  * `context.mode` and skip this query entirely rather than calling it.
  *
  * The initial read (no `cursor`), the forward keyset read, the backward

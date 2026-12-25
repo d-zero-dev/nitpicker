@@ -165,7 +165,6 @@ export function createResources(options?: CreateResourcesOptions): CreateSheet {
 						);
 						for (const row of chunk) {
 							if (sent >= maxRows) {
-								await sheet.flush();
 								return;
 							}
 							const referrerUrls = referrerUrlsByResourceId.get(row.resourceId) ?? [];
@@ -187,7 +186,6 @@ export function createResources(options?: CreateResourcesOptions): CreateSheet {
 							onProgress(sent, total);
 						}
 					}
-					await sheet.flush();
 				},
 			};
 		}
@@ -203,7 +201,6 @@ export function createResources(options?: CreateResourcesOptions): CreateSheet {
 				for await (const chunk of streamResourceGroups(accessor)) {
 					for (const group of chunk) {
 						if (sent >= maxRows) {
-							await sheet.flush();
 							return;
 						}
 						await sheet.appendRow(resourceGroupToRow(group));
@@ -211,7 +208,6 @@ export function createResources(options?: CreateResourcesOptions): CreateSheet {
 						onProgress(sent, total);
 					}
 				}
-				await sheet.flush();
 			},
 		};
 	};

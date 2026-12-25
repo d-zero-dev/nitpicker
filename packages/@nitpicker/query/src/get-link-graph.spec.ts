@@ -208,11 +208,10 @@ describe('getLinkGraph', () => {
 	});
 
 	it('DB 上で source を書き換えた場合、その値がノードに反映される', async () => {
-		// content_items テーブルの source を直接書き換えて、`getLinkGraph` の
-		// SELECT がその列を読み出せているか (= source が SELECT 抜けしていない
-		// か) を検証する。insertInventorySeeds + setPage を使うと
-		// source-priority の CASE WHEN が経由してしまい、SELECT 抜けバグを
-		// 検出できないので直書きで確認する。
+		// content_itemsテーブルのsourceを直接書き換えて、`getLinkGraph`のSELECTに
+		// この列が含まれていることを検証する。insertInventorySeedsとsetPageで保存すると、
+		// sourceの優先順位を決める処理（CASE WHEN）を通るので、SELECTに列がないことを
+		// 検出できない。
 		const knex = archive.getKnex();
 		const updateSourceByUrl = (url: string, source: string) =>
 			knex('content_items')
@@ -229,7 +228,7 @@ describe('getLinkGraph', () => {
 		expect(contact?.source).toBe('inventory-discovered');
 		expect(home?.source).toBe('crawled');
 
-		// テスト間の独立性を保つため元に戻す。
+		// ほかのテストに影響しないように、元の値に戻す
 		await updateSourceByUrl('https://example.com/about', 'crawled');
 		await updateSourceByUrl('https://example.com/contact', 'crawled');
 	});

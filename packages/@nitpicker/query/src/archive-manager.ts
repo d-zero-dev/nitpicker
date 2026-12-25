@@ -116,12 +116,11 @@ export interface ArchiveManagerOptions {
 	onWarn?: ArchiveManagerWarn;
 	/**
 	 * Called during a cold `open()`'s untar step with bytes read so far and
-	 * the archive's total size (issue #294) — a large archive's first open
-	 * (or an open with `NITPICKER_DISABLE_TAR_CACHE=1`) can take tens of
-	 * seconds with no other signal it isn't hung. Never called on a cache
-	 * hit or a concurrent `open()` for a path another caller is already
-	 * opening — see `extractArchiveToCache`'s docs for the underlying
-	 * cache-hit/miss and dedup contract this inherits.
+	 * the archive's total size — a large archive's first open (or an open with
+	 * `NITPICKER_DISABLE_TAR_CACHE=1`) can take tens of seconds with no other
+	 * signal it isn't hung. Never called on a cache hit or a concurrent `open()`
+	 * for a path another caller is already opening — see `extractArchiveToCache`'s
+	 * docs for the underlying cache-hit/miss and dedup contract this inherits.
 	 */
 	onExtractProgress?: (readBytes: number, totalBytes: number) => void;
 }
@@ -455,11 +454,10 @@ export class ArchiveManager {
 			const accessor = await Archive.openCached(realPath, this.#onExtractProgress);
 			// A read-only open never builds or writes anything — an on-open
 			// opportunistic read-model build would mutate an archive the
-			// viewer must treat as read-only (issue #177). Archives with a
-			// missing or stale read model simply stay on the legacy query
-			// path — `isViewerReadModelCurrent` is checked independently by
-			// each endpoint's fast-path dispatcher, not here. The only build
-			// paths are the crawl-completion hook and the explicit
+			// viewer must treat as read-only. Archives with a missing or stale read
+			// model simply stay on the legacy query path — `isViewerReadModelCurrent`
+			// is checked independently by each endpoint's fast-path dispatcher, not
+			// here. The only build paths are the crawl-completion hook and the explicit
 			// `nitpicker viewer-build` command.
 			return {
 				accessor,
@@ -484,8 +482,9 @@ export class ArchiveManager {
 		// Known limitation: `cwd` is not forwarded here, so `Archive.open`
 		// falls back to `process.cwd()` and materialises `tmpDir` /
 		// `<tmpDir>.lock` next to the caller's cwd rather than next to the
-		// archive file. In production this is harmless (the `finally` in
-		// `Archive.#runFullClose` always releases the lock) but it makes the
+		// archive file. The `finally` in `Archive.#runFullClose` always releases
+		// the lock, but the call fails when an unfinished session of an archive
+		// with the same name is in that directory, and it makes the
 		// writer path (`crawl --append` / `--retry-failed` invoked from an
 		// unrelated directory) drop a `._nitpicker-<basename>` workspace into
 		// the user's cwd for the duration of the run. Forwarding cwd here
@@ -496,18 +495,12 @@ export class ArchiveManager {
 			openPluginData: true,
 			onExtractProgress: this.#onExtractProgress,
 		});
-		// Capture both `tmpDir` and `archive.renamedDir` so a partial-failure
-		// rmSync recovery can clean either — `Archive.write()` renames the
-		// tmpDir to `renamedDir` before tarring, and a `tar()` failure
-		// after that point would leave `renamedDir` orphaned.
-		const renamedDir = archive.renamedDir;
 		return {
 			accessor: archive,
 			archive,
 			close: () => archive.close(),
 			cleanupOnFailure: () => {
 				rmSync(archive.tmpDir, { recursive: true, force: true });
-				rmSync(renamedDir, { recursive: true, force: true });
 			},
 			closing: null,
 			crawlerLockHolder: null,

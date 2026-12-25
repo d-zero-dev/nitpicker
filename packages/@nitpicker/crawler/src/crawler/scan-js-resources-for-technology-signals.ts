@@ -3,23 +3,9 @@ import type { TechnologySignalPartial } from '@nitpicker/archive/meta/technologi
 import type { Knex } from 'knex';
 
 import { combineTechnologyConfidence } from '@nitpicker/archive/meta/technologies/combine-technology-confidence';
+import { classifyContentType } from '@nitpicker/archive/populate-ref-tables/classify-content-type';
 
 import { scanJsResourceForLicenseComment } from './scan-js-resource-for-license-comment.js';
-
-/**
- * Content-Type strings this scan treats as JavaScript. Deliberately
- * duplicated (not imported) from `@nitpicker/query`'s `content-type-rules.ts`
- * `'javascript'` category rule: the crawler package must not depend back on
- * query (see `ensure-viewer-read-model-quietly.ts`'s docs for the same
- * boundary), and this list is small and stable enough that duplication is
- * cheaper than introducing a shared third package for it.
- */
-const JS_CONTENT_TYPES = [
-	'text/javascript',
-	'application/javascript',
-	'application/x-javascript',
-	'application/ecmascript',
-];
 
 const DEFAULT_CONCURRENCY = 4;
 
@@ -189,16 +175,24 @@ export async function scanJsResourcesForTechnologySignals(
 	const knex = accessor.getKnex();
 	const concurrency = Math.max(options.concurrency ?? DEFAULT_CONCURRENCY, 1);
 
+	// Classified on read, not looked up in the stored `category` column, so that
+	// a change to the rule table applies to existing archives as well.
+	const contentTypes: { id: number; raw: string }[] = await knex(
+		'content_type_refs',
+	).select('id', 'raw');
+	const jsContentTypeIds = contentTypes
+		.filter(({ raw }) => classifyContentType(raw) === 'javascript')
+		.map(({ id }) => id);
+
 	const candidates: { resourceId: number; url: string }[] = await knex(
 		'resource_items as ri',
 	)
 		.join('url_refs as ur', 'ur.id', 'ri.url_id')
-		.leftJoin('content_type_refs as ctr', 'ctr.id', 'ri.content_type_id')
 		.leftJoin('technology_js_scan_cache as cache', 'cache.resourceId', 'ri.id')
 		.where('ri.is_external', 0)
 		.whereNull('cache.resourceId')
 		.where((qb) => {
-			qb.whereIn('ctr.raw', JS_CONTENT_TYPES)
+			qb.whereIn('ri.content_type_id', jsContentTypeIds)
 				.orWhere('ur.url', 'like', '%.js')
 				.orWhere('ur.url', 'like', '%.js?%')
 				.orWhere('ur.url', 'like', '%.mjs')

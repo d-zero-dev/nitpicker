@@ -3,12 +3,11 @@ import path from 'node:path';
 import process from 'node:process';
 
 /**
- * Subdirectory inside an archive's tar-cache directory (PR #98) where
- * we persist precomputed read-only artefacts. Lives alongside the
- * extracted `db.sqlite` so that the archive's content-hash key (which
- * already covers `size + mtime + ctime + head/tail sha`) implicitly
- * invalidates these artefacts when the source archive changes — the
- * new content gets a new cacheDir.
+ * Subdirectory inside an archive's tar-cache directory where we persist
+ * precomputed read-only artefacts. Lives alongside the extracted `db.sqlite` so
+ * that the archive's content-hash key (which already covers
+ * `size + mtime + ctime + head/tail sha`) implicitly invalidates these artefacts
+ * when the source archive changes — the new content gets a new cacheDir.
  */
 const PRECOMPUTED_DIR_NAME = 'precomputed';
 

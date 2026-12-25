@@ -293,7 +293,7 @@ describe('computeResourceGroupRows', () => {
 		).rejects.toThrow(RangeError);
 	});
 
-	it('reports keyset scan progress up to the max resource_items id (issue #294)', async () => {
+	it('reports keyset scan progress up to the max resource_items id', async () => {
 		const knex = archive.getKnex();
 		const calls: [number, number][] = [];
 		await knex.transaction((trx) =>

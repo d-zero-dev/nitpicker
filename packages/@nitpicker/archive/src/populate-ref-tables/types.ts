@@ -1,8 +1,7 @@
 /**
- * Domain types for the 0.13 population step (issue #191). Every
- * shared interface / type alias lives here per the repo-wide
- * `型は types.ts に集約` rule; implementation modules export functions
- * only.
+ * Domain types for the 0.13 population step. Every shared interface / type alias
+ * lives here per CLAUDE.md's rule that types are collected in a dedicated
+ * `types.ts`; implementation modules export functions only.
  */
 
 /**
@@ -98,10 +97,9 @@ export interface HeaderEntry {
 export interface DecomposedHeaderSet {
 	/**
 	 * 32-byte hash of the raw JSON string exactly as stored on the source
-	 * row. Populates `header_sets.raw_json_hash` — a temporary column used
-	 * by the 0.13 lookup to map an old `pages.responseHeaders` /
-	 * `resources.responseHeaders` value back to its `header_sets.id`
-	 * without any SQL function call.
+	 * row. Populates `header_sets.raw_json_hash`, which the 0.13 lookup uses to map
+	 * an old `pages.responseHeaders` / `resources.responseHeaders` value back to
+	 * its `header_sets.id` without any SQL function call.
 	 */
 	rawJsonHash: Buffer;
 	/**
@@ -193,13 +191,15 @@ export interface HeaderTableCaches {
 }
 
 /**
- * Category label attached to each content-type rule. Mirrors the union
- * `ContentTypeCategory` in `@nitpicker/query/src/types.ts` — kept as a
- * plain string literal here so `@nitpicker/archive`'s 0.13 step
- * does not need to depend on `@nitpicker/query` (which itself depends
- * on this package). If the two copies drift, `classify-content-type.spec.ts`
- * here and `content-type-rules.spec.ts` on the query side will disagree
- * on the same fixture.
+ * Coarse-grained Content-Type category: the value stored in
+ * `content_type_refs.category`, and the label that the viewer summary, the
+ * page list and the resource list group and filter by. The raw MIME string
+ * (after parameter stripping) is mapped to one of these labels by
+ * `classifyContentType`.
+ *
+ * Owned by the archive package because the archive stores it, and
+ * `@nitpicker/crawler`, which also classifies MIMEs, cannot depend on
+ * `@nitpicker/query`. Query re-exports it for its own consumers.
  */
 export type ContentTypeCategory =
 	| 'html'
@@ -220,3 +220,33 @@ export type ContentTypeCategory =
 	| 'text'
 	| 'other'
 	| 'unknown';
+
+/**
+ * One matcher for a Content-Type rule. Matchers are evaluated against the
+ * normalized MIME (lower-cased, parameters stripped).
+ *
+ * - `exact` — the MIME equals `value`
+ * - `prefix` — the MIME starts with `value` (typically a leading `image/` style)
+ * - `suffix` — the MIME ends with `value` (used for the `+json` / `+xml`
+ *   structured-syntax suffixes from RFC 6838 §4.2.8)
+ */
+export type MimeMatcher =
+	| { readonly kind: 'exact'; readonly value: string }
+	| { readonly kind: 'prefix'; readonly value: string }
+	| { readonly kind: 'suffix'; readonly value: string };
+
+/**
+ * A single Content-Type classification rule. Each rule attaches a category
+ * label to a list of MIME matchers; if ANY matcher in `matchers` succeeds
+ * the MIME belongs to `category`.
+ *
+ * Rules are evaluated in array order; the FIRST rule whose matchers fire
+ * wins (this is what makes `application/xhtml+xml` → `html` and not `xml`,
+ * and `image/svg+xml` → `image` and not `xml`).
+ */
+export interface ContentTypeRule {
+	/** The canonical category this rule produces. */
+	readonly category: Exclude<ContentTypeCategory, 'other' | 'unknown'>;
+	/** Matchers attached to this rule; ANY-match satisfies the rule. */
+	readonly matchers: readonly MimeMatcher[];
+}

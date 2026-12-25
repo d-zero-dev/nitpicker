@@ -54,8 +54,8 @@ describe('Output path (filePath option)', () => {
 	});
 
 	it('書き出した .nitpicker を開き直して config と pages を読み戻せる', async () => {
-		// 永続化の往復検証: 生成された .nitpicker を Archive.open で展開し直し、
-		// config.name とページ数を確認する（in-memory ではなくファイルの中身を検証）。
+		// メモリ上のデータではなく、ファイルの内容を検証するために、作成した.nitpickerを
+		// Archive.openで開き直し、config.nameとページ数を確認する
 		const openCwd = path.join(os.tmpdir(), `nitpicker-e2e-open-${crypto.randomUUID()}`);
 		await fs.mkdir(openCwd, { recursive: true });
 		const opened = await Archive.open({ filePath: outputPath, cwd: openCwd });
@@ -121,7 +121,7 @@ describe('Output path without extension', () => {
 	});
 
 	it('config.name に拡張子なしのファイル名が反映される', async () => {
-		// 拡張子なし指定でも my-report.nitpicker が生成される。開き直して config を検証する。
+		// 拡張子を付けずに指定しても、my-report.nitpickerが作成される。開き直してconfigを確認する。
 		const openCwd = path.join(os.tmpdir(), `nitpicker-e2e-open-${crypto.randomUUID()}`);
 		await fs.mkdir(openCwd, { recursive: true });
 		const opened = await Archive.open({

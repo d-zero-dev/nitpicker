@@ -241,7 +241,7 @@ export default class LinkList {
 	 *   `content_items.is_metadata_only = 1` (see `getCrawlingState`'s
 	 *   `pendingMetadataOnly`). Without this, every restored URL re-enters
 	 *   the queue as a full-scrape target, silently promoting a URL that was
-	 *   only ever meant for a metadata-only scrape (#369) — the in-memory
+	 *   only ever meant for a metadata-only scrape — the in-memory
 	 *   `add()` call below restores the same `metadataOnly` flag the
 	 *   original discovery set, instead of losing it across the
 	 *   resume boundary.

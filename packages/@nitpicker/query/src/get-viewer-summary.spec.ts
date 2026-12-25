@@ -186,7 +186,9 @@ describe('getViewerSummary', () => {
 			expect(result.excludes).toEqual([]);
 			expect(result.excludeKeywords).toEqual([]);
 			expect(result.excludeUrls).toEqual([]);
-			expect(result.maxExcludedDepth).toBe(0);
+			// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+			expect(result).not.toHaveProperty('maxExcludedDepth');
+			// expect(result.maxExcludedDepth).toBe(0); // previous
 		});
 	});
 
@@ -368,7 +370,7 @@ describe('getViewerSummary', () => {
 		});
 	});
 
-	describe('with non-empty exclude settings (issue #261)', () => {
+	describe('with non-empty exclude settings', () => {
 		const workingDir = path.resolve(
 			__dirname,
 			'__test_fixtures_get_viewer_summary_excludes__',
@@ -403,7 +405,9 @@ describe('getViewerSummary', () => {
 			expect(result.excludes).toEqual(['/admin/*']);
 			expect(result.excludeKeywords).toEqual(['draft']);
 			expect(result.excludeUrls).toEqual(['https://example.com/temp']);
-			expect(result.maxExcludedDepth).toBe(3);
+			// Behavior change: the summary no longer reports maxExcludedDepth, which the crawl never used.
+			expect(result).not.toHaveProperty('maxExcludedDepth');
+			// expect(result.maxExcludedDepth).toBe(3); // previous
 		});
 	});
 });

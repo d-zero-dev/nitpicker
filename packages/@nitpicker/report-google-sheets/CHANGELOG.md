@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
+
+### Bug Fixes
+
+* **report-google-sheets:** show the progress of the last request of a sheet ([2769d5e](https://github.com/d-zero-dev/nitpicker/commit/2769d5efe924de47d3c05df792e445fa9502d1a6))
+
+
 ## [0.25.2](https://github.com/d-zero-dev/nitpicker/compare/v0.25.1...v0.25.2) (2026-12-03)
 
 **Note:** Version bump only for package @nitpicker/report-google-sheets

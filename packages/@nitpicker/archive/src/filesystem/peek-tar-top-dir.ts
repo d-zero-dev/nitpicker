@@ -4,6 +4,7 @@ import { open } from 'node:fs/promises';
 
 import { list } from 'tar';
 
+import { isSkippableTarTopDirName } from './is-skippable-tar-top-dir-name.js';
 import { parsePaxPath } from './parse-pax-path.js';
 import { parseTarSizeField } from './parse-tar-size-field.js';
 
@@ -32,14 +33,13 @@ const MAX_EXTENDED_PAYLOAD_SIZE = 1_000_000;
  *
  * Parses raw tar headers directly (ustar fixed fields, PAX extended headers,
  * GNU longname/longlink) instead of using the `tar` package's `list()` —
- * `list()` reads the entire archive stream to completion even after
- * `onReadEntry` has found what it needs (no internal early-abort), so on a
- * 15 GB+ archive it was a second full read on top of `untar()`'s own read
- * (issue #294). The fast path here stops at the first top-level directory
- * entry, typically reading well under 1 KB. Falls back to the original
- * `list()`-based scan on anything it doesn't recognize (unknown typeflag
- * sequence, truncated read, non-tar content) — safety over speed for
- * archives this function has never been exercised against.
+ * `list()` goes through every entry of the archive even after `onEntry` has
+ * found what it needs (no internal early-abort).
+ * The fast path here stops at the first top-level directory entry, typically
+ * reading well under 1 KB. Falls back to the original `list()`-based scan on
+ * anything it doesn't recognize (unknown typeflag sequence, truncated read,
+ * non-tar content) — safety over speed for archives this function has never
+ * been exercised against.
  * @param tarFilePath - Path to the `.nitpicker` tar file.
  * @returns The first top-level directory name found in the archive.
  * @throws {Error} When the tar contains no top-level directory entry
@@ -56,23 +56,6 @@ export async function peekTarTopDir(tarFilePath: string): Promise<string> {
 		return fast;
 	}
 	return await peekTarTopDirViaList(tarFilePath);
-}
-
-/**
- * Returns `true` for a top-level directory name that should be skipped: an
- * AppleDouble resource-fork sidecar (`._foo`, from macOS BSD tar) or a PAX
- * header directory (`PaxHeaders.NNN`/`@PaxHeader`). Real `.nitpicker`
- * archives never name their actual top dir with these prefixes. Shared by
- * both the fast path and the `list()` fallback so the two can't drift into
- * accepting different names for the same archive.
- * @param name - Candidate top-level directory name.
- */
-function isSkippableTopDirName(name: string): boolean {
-	return (
-		name.startsWith('._') ||
-		name.startsWith('PaxHeaders') ||
-		name.startsWith('@PaxHeader')
-	);
 }
 
 /**
@@ -189,7 +172,7 @@ async function peekTarTopDirFast(tarFilePath: string): Promise<string | null> {
 
 			if (typeflag === '5') {
 				const top = topSegmentOf(entryPath);
-				if (top && !isSkippableTopDirName(top)) {
+				if (!isSkippableTarTopDirName(top)) {
 					return top;
 				}
 			}
@@ -204,10 +187,10 @@ async function peekTarTopDirFast(tarFilePath: string): Promise<string | null> {
 
 /**
  * Exhaustive fallback for {@link peekTarTopDir}: scans the tar's entry list
- * via the `tar` package. Reads the archive to completion regardless of when
- * a match is found (no early-abort in the `tar` package's `list()` API),
- * which is exactly the cost {@link peekTarTopDirFast} exists to avoid — this
- * path only runs when the fast path can't make sense of the header stream.
+ * via the `tar` package. Goes through every entry regardless of when a match
+ * is found (no early-abort in the `tar` package's `list()` API), which is
+ * exactly the cost {@link peekTarTopDirFast} exists to avoid — this path only
+ * runs when the fast path can't make sense of the header stream.
  * @param tarFilePath - Path to the `.nitpicker` tar file.
  * @returns The first top-level directory name found in the archive.
  * @throws {Error} When the tar contains no top-level directory entry.
@@ -216,7 +199,7 @@ async function peekTarTopDirViaList(tarFilePath: string): Promise<string> {
 	let found: string | null = null;
 	await list({
 		file: tarFilePath,
-		onReadEntry: (entry) => {
+		onEntry: (entry) => {
 			if (found !== null) return;
 			// Only Directory entries count. Files at the tar root would
 			// otherwise win — and macOS BSD tar embeds AppleDouble (`._*`)
@@ -226,7 +209,7 @@ async function peekTarTopDirViaList(tarFilePath: string): Promise<string> {
 			// of the real top-level dir would win instead of the dir itself.
 			if (entry.type !== 'Directory') return;
 			const top = topSegmentOf(entry.path);
-			if (!top || isSkippableTopDirName(top)) return;
+			if (isSkippableTarTopDirName(top)) return;
 			found = top;
 		},
 	});

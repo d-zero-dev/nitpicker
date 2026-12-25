@@ -79,13 +79,12 @@ interface ActiveRow {
  * to start) through that static method's `crawling()` + `#setUrlOrder()`
  * calls, both awaited before it returns.
  *
- * Rendered as a two-row `@d-zero/dealer` `TaskList` (issue #294) —
- * `'Flushing pending writes'` → `'Sorting pages'` — rather than a raw
- * `Lanes` line: a `Lanes` line has no `done`/`error` state of its own, so
- * closing it while its message still carries an animation placeholder
- * (`%braille%`) freezes whichever spinner glyph happened to be current at
- * that instant as permanent, unresolved-looking text. `TaskList` rows
- * settle to an explicit `done`/`error` icon instead.
+ * Rendered as a two-row `@d-zero/dealer` `TaskList` — `'Flushing pending writes'`
+ * → `'Sorting pages'` — rather than a raw `Lanes` line: a `Lanes` line has no
+ * `done`/`error` state of its own, so closing it while its message still carries
+ * an animation placeholder (`%braille%`) freezes whichever spinner glyph happened
+ * to be current at that instant as permanent, unresolved-looking text. `TaskList`
+ * rows settle to an explicit `done`/`error` icon instead.
  *
  * `'Flushing pending writes'` is genuinely optional — `flushingPendingWrites`
  * only fires when `WriteQueue.pending > 0` at `crawlEnd` — so this row may
@@ -109,7 +108,7 @@ interface ActiveRow {
  * before this function existed. `logType === 'verbose'` switches the render
  * stream to `create-verbose-timestamp-stream.ts`'s wrapper instead of the
  * default overwrite mode — the same convention as every other `TaskList` in
- * this CLI (issue #294).
+ * this CLI.
  *
  * The `TaskList` itself is built eagerly but **not started** (`.run()` is
  * deferred) until the first `flushingPendingWrites`/`sortingUrls` event
@@ -125,12 +124,12 @@ interface ActiveRow {
  * after `deal()`'s `Lanes` has already started using the same stream.
  *
  * `crawlSessionNotice` (DNS-burn short-circuit / network-outage summaries
- * from `#finalizeCrawlSession`, issue #294 code review) is written onto
- * whichever row is currently active, starting the pipeline first if neither
- * `flushingPendingWrites` nor `sortingUrls` has fired yet — this can
- * overwrite that row's own progress message (a rare notice replacing an
- * in-progress count is an acceptable trade-off against the alternative, a
- * bare `console.error` corrupting the display outright).
+ * from `#finalizeCrawlSession`) is written onto whichever row is currently
+ * active, starting the pipeline first if neither `flushingPendingWrites` nor
+ * `sortingUrls` has fired yet — this can overwrite that row's own progress
+ * message (a rare notice replacing an in-progress count is an acceptable
+ * trade-off against the alternative, a bare `console.error` corrupting the
+ * display outright).
  *
  * `'error'` events are pushed straight into `errStack` — `TypedAwaitEventEmitter`
  * has no `off()`, but that's fine: `orchestrator` is disposed by the caller
@@ -141,9 +140,9 @@ interface ActiveRow {
  * long after {@link CrawlDisplayHandle.finish}/{@link CrawlDisplayHandle.fail}
  * have already run: it's emitted by `[Symbol.asyncDispose]`'s recovery
  * write, which only happens if `orchestrator.write()` itself (called from
- * the post-crawl task list's own `'Write archive'` row) threw before
- * finishing — a case where that row's own `TaskList` has already torn down
- * too. Reported as a plain `console.error` line rather than through the (by
+ * the post-crawl task list's own `'Write archive'` row) threw before it
+ * created the file — a case where that row's own `TaskList` has already torn
+ * down too. Reported as a plain `console.error` line rather than through the (by
  * then long-closed) task list, so a recovery write that takes a while
  * doesn't look hung with no explanation.
  *

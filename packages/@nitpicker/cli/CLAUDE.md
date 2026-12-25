@@ -1,40 +1,61 @@
-# @nitpicker/cli - AI Agent Guide
+# @nitpicker/cliの開発ガイド（AIエージェント向け）
 
-## Output display design principle（出力表示の設計原則）
+## 進捗表示のルール
 
-長時間処理を持つコマンド（crawl/viewer-build 等）の進捗表示は、以下を必ず守る。
+`crawl`や`viewer-build`のように時間がかかるコマンドの進捗は、次のルールに従って表示する。
 
-### 無音区間ゼロ
+### 進捗を表示しない時間を作らない
 
-- **処理ステップが始まったら、必ずその時点で表示を更新する**。「最後の進捗行（例: `59/59 (100%)`）のまま次のステップに入る」は禁止 — 止まったのと区別がつかない
-- 数値進捗が構造的に出せない区間（単一の同期 SQL、トランザクション COMMIT、WAL checkpoint、tar 圧縮等）も、**フェーズラベル + アニメーションプレースホルダー**（`%dots%`/`%braille%`、`Lanes`経由の表示のみ。`TaskList`の行は不要 — 下記参照）を表示する
-- 新しい処理ステップを追加したら、開始時の表示更新をセットで実装する。レビュー時は「この await の間、画面には何が出ているか」を各ステップで確認する
+- **処理の段階が変わったら、その時点で必ず表示を更新する**。前の段階で最後に表示した内容（`59/59 (100%)`など）を残したまま、次の段階に進まない。停止しているのか処理中なのかを、利用者が区別できなくなるためである。
+- 件数や割合を取得できない処理（1回の同期SQL、トランザクションのコミット、WALのチェックポイント、tarの圧縮など）でも、段階の名前を表示する。`Lanes`で表示するときは、処理中だと分かるように、アニメーション用のプレースホルダー（`%dots%`/`%braille%`）も付ける。`TaskList`の行には付けない（理由は「順番に実行する処理」を参照）。
+- 処理の段階を追加するときは、開始時に表示を更新する処理も一緒に実装する。レビューでは、それぞれの`await`を待つ間、画面に何が表示されているかを確認する。
 
-### TaskList か Lanes か
+### 順番に実行する処理
 
-- **逐次処理（既知のステップ列を順番にこなす）は`@d-zero/dealer`の`TaskList`** — `[ ]`→`[%taskSpin%]`→`done`/`error`のタスクリスト表示。crawl の起動ログ（setup フェーズ、`crawl/create-setup-task-list.ts`）・crawl 完了後の後処理（`crawl/run-post-crawl-task-list.ts`）・`viewer-build`全体がこれに該当する
-  - `TaskList`の行は`[%taskSpin%]`アイコン自体がスピナーなので、`ctx.progress()`に渡すメッセージに`%braille%`/`%dots%`を埋め込まない（二重アニメーションになる）。行の名前（`name: message`の`name`部分）は dealer が自動整形するので、message 側にラベルを重複させない
-  - `TaskList.pipe()`/`.pipe()`の各ステップ関数は、`(input, ctx)`の型を明示的に注釈する（`StepContext<R>`等）。無注釈だと TypeScript が`ctx: StepContext<R>`と戻り値の相互参照から`R`を`unknown`に落とすことがある
-  - クロージャ内でのみ代入する`let`変数（例: `initializedCallback`の中で埋める display ハンドル）は、TypeScript の narrowing が`never`に落とすことがあるため、単一の`let`ではなくオブジェクトの property として持つ（`const state = { display: null as X | null }`）
-  - **すべての`TaskList.run()`呼び出しに`keepElapsed: true`を渡す** — `done`/`error`で確定した行から経過時間表示が消えず、そのステップに何秒かかったかが完了後も残る（dealer 1.13.0 で追加。既定は`false`で消える側）
-- **並列処理（`@nitpicker/crawler`の`deal()`が駆動する crawl 本体）は現行の`Lanes`単一行上書き表示のまま** — `deal()`自体が並列レーン表示を持ち、逐次前提の`TaskList`は適用できない。CLI 側は`crawl/attach-crawl-display.ts`が`deal()`完了までの`error`/`flushingPendingWrites`/`sortingUrls`イベントだけを中継する
-- **crawl 本体の`Lanes`は CLI（`crawl.ts`の`prepareCrawlDisplay`）が生成して`Crawler`に注入する**（TTY・非 verbose・非 silent のときのみ）。crawler パッケージは受け取ったものを`deal()`に素通しするだけで、表示の判断（TTY 判定・verbose 判定・入力行の描画）は一切持たない。注入した`Lanes`は`deal()`が生成・破棄しなくなるため（`@d-zero/dealer` 1.14.0 の`DealOptions.lanes`）、auto-retry の待機ラウンドをまたいで生き続ける — `attachCrawlDisplay`の`onBeforeStart`（flush/sort `TaskList`が描画を始める直前、`startIfNeeded()`の中）が唯一の破棄ポイントで、`commands/crawl.ts`の`disposeCrawlDisplay`がここと`createOrchestratorFailingSetupOnError`の catch の両方から呼ばれる（後者は factory が`initializedCallback`前に throw して`attachCrawlDisplay`自体が一度も呼ばれないケースをカバーする）
-  - **実行中のキー入力（`crawl/create-crawl-console.ts`）は注入した`Lanes`の`footer()`に描く** — 別途`Lanes`/`Display`を作らない。TTY のときだけ stdin を raw mode にし、`parallels`/`interval`/`exclude`/`exclude-url`/`exclude-keyword`/`help`を受け付けて`CrawlerOrchestrator#updateRuntimeOptions`に橋渡しする（`crawl/parse-crawl-console-command.ts`）。Ctrl-C は raw mode で OS の SIGINT に変換されないため、`createCrawlConsole`の`onInterrupt`から`commands/crawl.ts`の`createCrawlInterruptAction`を直接呼ぶ（OS シグナルハンドラと同じアクション）
-  - **シグナルハンドラは`Lanes`構築より前に登録する**（`prepareCrawlDisplay`、各 crawl モード関数の先頭・`createSetupTaskList`より前）。`Lanes`/`Display`は非 verbose だと自前で SIGINT ハンドラを登録するため、こちらが後から登録されると Ctrl-C 時に`Display`の`process.exit(130)`が先に走り`orchestrator.abort()`/`garbageCollect()`が飛ぶ
-- **`TaskList`と`Lanes`/`deal()`の同時稼働は禁止**（`Lanes`/`Display`の単一インスタンス制約、下記 ARCHITECTURE.md 参照）。`TaskList.run()`の pipe コールバック内で新しい`Lanes`/`deal()`を起動しない。crawl コマンドは`TaskList(起動ログ) → close → deal(crawl本体、注入した Lanes ごと) → close → TaskList(後処理)`の厳密な逐次で、区間が重ならないことを都度確認する
+決まった処理を順番に実行するときは、`@d-zero/dealer`の`TaskList`を使用する。処理ごとに1行を表示し、状態を`[ ]`→`[%taskSpin%]`→`done`/`error`と更新する。`crawl`の起動時の処理（`crawl/create-setup-task-list.ts`）、クロールが完了した後の処理（`crawl/run-post-crawl-task-list.ts`）、`viewer-build`/`concat`/`split`の全体で使用している。
 
-### 非 verbose（デフォルト）
+- `[%taskSpin%]`がスピナーになるので、`ctx.progress()`に渡すメッセージに`%braille%`/`%dots%`を含めない（アニメーションが二重になる）。`name: message`の`name`の部分は`TaskList`が付加するので、メッセージに行の名前を含めない。
+- `TaskList.pipe()`と、それに続けて呼び出す`.pipe()`に渡す関数では、`(input, ctx)`の型を明示する（`StepContext<R>`など）。省略すると、`ctx: StepContext<R>`と戻り値が互いの型を参照するので、TypeScriptが`R`を`unknown`と推論することがある。
+- クロージャの中だけで代入する値（`initializedCallback`の中で代入する、表示のハンドルなど）は、`let`の変数ではなく、オブジェクトのプロパティにする（`const state = { display: null as X | null }`）。`let`にすると、TypeScriptが型を`never`に絞り込むことがある。
+- **`TaskList.run()`には必ず`keepElapsed: true`を渡す**。渡さないと、行が`done`/`error`になったときに経過時間が消え、それぞれの処理にかかった時間を、完了した後に確認できない。
 
-- `Lanes`ベースの表示は単一行上書きに push する（`stream: process.stderr`）。進捗行（`N/M (x%)`）にも`%braille%` prefix を付けて生存表示する — 更新が疎な区間で静止して見えないように
-- `TaskList`ベースの表示はタスクリスト形式（複数行、行ごとに`[ ]`→`[%taskSpin%]`→`done`/`error`）
-- タイムスタンプは付けない（上書き行・タスクリストどちらも既定表示に履歴の相関相手がなく、ちらつくだけ）
+### クロール中の表示
 
-### verbose（`--verbose`）
+クロール中の進捗は`Lanes`で表示する。`@nitpicker/crawler`が呼び出す`deal()`が、並列に実行している処理を自身で`Lanes`に表示するためである。順番に実行することが前提の`TaskList`では表示できない。CLIの`crawl/attach-crawl-display.ts`が受け取るのは、`error`/`recoveringArchiveWrite`/`flushingPendingWrites`/`crawlSessionNotice`/`sortingUrls`の5つのイベントだけである。
 
-- **`Lanes`ベースは`Lanes`の verbose 機能（`new Lanes({ verbose: true })`）を使う** — 上書き表示が 1 行ずつの追記出力に切り替わり、アニメーションプレースホルダーは dealer 側（`riffle`）が自動で除去する。CLI 側で`console.error`直書きに分岐しない（表示の抽象は Lanes に一本化する）
-- **`TaskList`ベースは`run({ verbose: true })`に加え、`stream`を`crawl/create-verbose-timestamp-stream.ts`の`createVerboseTimestampStream()`でラップする** — `TaskList`自体はタイムスタンプを付けないため、行ごとの ISO 8601 タイムスタンプは stream ラッパー側の責務
-- 各行に ISO 8601 タイムスタンプを prefix する（どのステップにどれだけ時間がかかったかの唯一の記録になる）
+- **この`Lanes`は、CLIが作成して`Crawler`に渡す**（`commands/crawl.ts`の`prepareCrawlDisplay`）。`--silent`のときは作成しない。`--verbose`のときと、標準エラー出力がTTYでないときは、verboseモードにする。`@nitpicker/crawler`は、受け取った`Lanes`をそのまま`deal()`に渡す。渡されないとき（`--silent`など）は、`deal()`が自分で`Lanes`を作成する。このときは、`--verbose`が指定されているか、標準出力がTTYでなければ、verboseモードになる。
+- `deal()`は、渡された`Lanes`を破棄しない（`DealOptions.lanes`）。そのため、自動の再試行の待機中も表示が続く。破棄するのは`disposeCrawlDisplay`だけで、次の3か所から呼び出す（何度呼び出してもよい）。
+  - `attachCrawlDisplay`の`onBeforeStart`：`Flushing pending writes`と`Sorting pages`の`TaskList`が、描画を開始する直前（`startIfNeeded()`の中）。
+  - `createOrchestratorFailingSetupOnError`の`catch`：ファクトリ関数が例外を投げたとき。`initializedCallback`より前に失敗すると、`attachCrawlDisplay`は一度も呼び出されないので、ここでも破棄する。
+  - `createCrawlInterruptAction`：Ctrl+Cなどで中断したとき。
+- **クロール中のキー入力（`crawl/create-crawl-console.ts`）は、この`Lanes`の`footer()`に表示する**。別の`Lanes`/`Display`は作成しない。
+  - 入力を受け付けるのは、標準入力と標準エラー出力がどちらもTTYで、`--verbose`も`--silent`も指定していないときだけである。標準入力をraw modeにして、`parallels`/`interval`/`exclude`/`exclude-url`/`exclude-keyword`/`help`を受け付け（`crawl/parse-crawl-console-command.ts`）、`CrawlerOrchestrator#updateRuntimeOptions`に渡す。
+  - raw modeでは、Ctrl+Cを押してもSIGINTが発生しない。そのため、`createCrawlConsole`の`onInterrupt`から、シグナルハンドラーと同じ処理（`createCrawlInterruptAction`）を直接呼び出す。
+- **シグナルハンドラーは、`Lanes`を作成する前に登録する**（`prepareCrawlDisplay`）。`--resume`や`--append`などで、起動時の処理の`TaskList`も表示するときは、`createSetupTaskList`より前に`prepareCrawlDisplay`を呼び出す。verboseでない`Lanes`/`Display`は、自身でもSIGINTのハンドラーを登録する。CLIのシグナルハンドラーの登録が後になると、Ctrl+Cを押したときに`Display`の`process.exit(130)`が先に実行され、`orchestrator.abort()`と`garbageCollect()`が実行されない。
 
-### stdout / stderr の使い分け
+### `TaskList`と`Lanes`を同時に表示しない
 
-- 進捗・状態表示は stderr、コマンドのデータ出力（JSON 等）は stdout。パイプ利用（`nitpicker query ... | jq`）を壊さない
+`Lanes`/`Display`は、同じターミナルに2つ同時に表示できない（`ARCHITECTURE.md`の「CLIとviewerの表示」を参照）。`TaskList`も内部で同じ実装を使用するので、`.pipe()`に渡す関数の中で、別の`Lanes`や`deal()`を開始しない。
+
+`crawl`は、最初に`Checking browser`の`TaskList`を表示して閉じ（新規のクロールでも表示する）、その後は次の順に表示を切り替える。変更したら、前の表示が閉じてから次の表示が始まることを確認する。
+
+1. 起動時の処理の`TaskList`（新規のクロールでは表示しない）
+2. クロール中の`Lanes`
+3. `Flushing pending writes`と`Sorting pages`の`TaskList`
+4. クロールが完了した後の処理の`TaskList`
+
+### 通常の表示
+
+- `Lanes`は1行を上書きして表示する（`stream: process.stderr`）。進捗の行（`N/M (x%)`）にも`%braille%`を付ける。更新の間隔が長いときに、停止しているように見えるのを防ぐためである。
+- `TaskList`は処理ごとに1行を表示する。
+- タイムスタンプは付けない。上書きするので履歴が残らず、付けても表示がちらつくだけになる。
+
+### `--verbose`の表示
+
+- `Lanes`ではverboseモード（`new Lanes({ verbose: true })`）を使用する。上書きせずに1行ずつ追加し、アニメーション用のプレースホルダーは`@d-zero/dealer`が除去する。verboseのときだけ`console.error`に直接出力する、という分岐は設けない。
+- `TaskList`はタイムスタンプを付加しないので、`run({ verbose: true })`に加えて、`stream`に`createVerboseTimestampStream()`（`crawl/create-verbose-timestamp-stream.ts`）の戻り値を渡す。
+- 各行の先頭に、ISO 8601形式のタイムスタンプを付ける。それぞれの処理にかかった時間を、後から確認できるようにするためである。
+
+### 標準出力と標準エラー出力の使い分け
+
+進捗や状態は標準エラー出力に、コマンドの結果のデータ（JSONなど）は標準出力に出力する。`nitpicker query ... | jq`のように、パイプでつないで使えるようにするためである。

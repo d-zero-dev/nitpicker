@@ -4,7 +4,7 @@ import type { CommandDef } from '@d-zero/roar';
  * Command definition for the `crawl` sub-command.
  * Defines all CLI flags with their types, defaults, and descriptions.
  *
- * Split from `crawl.ts` (issue #294) so `cli.ts` can import this
+ * Split from `crawl.ts` so `cli.ts` can import this
  * lightweight flag/usage metadata eagerly for every command's `--help`
  * output, while the actual implementation — and everything it pulls in
  * (`@nitpicker/crawler`'s puppeteer-backed crawler) — loads lazily, only
@@ -42,7 +42,7 @@ export const commandDef = {
 		retryFailed: {
 			type: 'boolean',
 			group: 'Crawl modes',
-			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type or a 5xx status) in the positional archive; use --no-recursive to skip re-crawling newly found URLs',
+			desc: 'Retry crawl: re-fetch failed pages (missing status/content-type, a 5xx status, or a page skipped because its robots.txt was unreachable) in the positional archive; use --no-recursive to skip re-crawling newly found URLs (a --list/--list-file archive is always retried without recursion)',
 		},
 		inventory: {
 			type: 'string',
@@ -54,7 +54,7 @@ export const commandDef = {
 			type: 'string',
 			valueName: 'file',
 			group: 'Crawl modes',
-			desc: 'Recrawl: take a URL list file and re-fetch URLs that already exist as pages in the positional archive (reset to pending, then re-crawled — redirect sources, intentionally-skipped pages, and external pages are matched but not reset). URLs the archive does not yet track are imported the same way --inventory does, including its --exclude / --exclude-url handling.',
+			desc: 'Recrawl: take a URL list file and re-fetch URLs that already exist as pages in the positional archive (reset to pending, then re-crawled — redirect sources, intentionally-skipped pages, and external pages are matched but not reset; an in-scope page skipped because its robots.txt was unreachable is reset). URLs the archive does not yet track are imported the same way --inventory does, including its --exclude / --exclude-url handling.',
 		},
 		single: {
 			type: 'boolean',
@@ -104,18 +104,13 @@ export const commandDef = {
 			isMultiple: true,
 			valueName: 'prefix',
 			group: 'Scope & filtering',
-			desc: 'Exclude external URLs starting with the prefix (repeatable)',
+			desc: 'Exclude URLs starting with the prefix (repeatable)',
 		},
 		disableQueries: {
 			type: 'boolean',
 			shortFlag: 'Q',
 			group: 'Scope & filtering',
 			desc: 'Strip query strings from URLs when crawling',
-		},
-		maxExcludedDepth: {
-			type: 'number',
-			group: 'Scope & filtering',
-			desc: 'Maximum directory depth for excluded paths. Defaults to 10.',
 		},
 		dedupeCap: {
 			type: 'number',
@@ -165,12 +160,6 @@ export const commandDef = {
 			group: 'Fetch behavior',
 			desc: 'Fetch external links (use --no-fetch-external to disable)',
 		},
-		imageFileSizeThreshold: {
-			type: 'number',
-			valueName: 'bytes',
-			group: 'Fetch behavior',
-			desc: 'File-size threshold above which images are excluded',
-		},
 		userAgent: {
 			type: 'string',
 			valueName: 'string',
@@ -199,7 +188,7 @@ export const commandDef = {
 		ignoreRobots: {
 			type: 'boolean',
 			group: 'Fetch behavior',
-			desc: 'Ignore robots.txt restrictions (use responsibly)',
+			desc: 'Ignore robots.txt restrictions, including skipping an origin whose robots.txt cannot be fetched (use responsibly)',
 		},
 		skipTechnologyJsScan: {
 			type: 'boolean',

@@ -15,7 +15,7 @@ import { refuseIfStaleReadModel } from '../refuse-if-stale-read-model.js';
 const VALID_DUPLICATE_FIELDS = ['title', 'description'] as const;
 
 /**
- * Registers the duplicate-metadata viewer endpoints (issue #115):
+ * Registers the duplicate-metadata viewer endpoints:
  *
  * - `GET /api/duplicates?field=title|description&limit=&pagesLimit=&cursor=&direction=&offset=`
  *   — paginated duplicate-value groups, dispatched through

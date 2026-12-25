@@ -39,7 +39,8 @@ describe('formatTransferNotices', () => {
 	it('reports pending pages, with a fromList-specific message', () => {
 		const [line] = formatTransferNotices({ ...BASE, fromList: true, pendingCount: 2 });
 		expect(line).toContain('Warning: 2 URLs');
-		expect(line).toContain('list-mode');
+		expect(line).toContain('crawl /out/merged.nitpicker --retry-failed');
+		expect(line).not.toContain('--append');
 	});
 
 	it('reports a read-model build failure with the rebuild hint', () => {

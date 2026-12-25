@@ -312,7 +312,7 @@ describe('prepareUrlSortTempTable / ensureUrlSortTempTable / orderByUrlRank', ()
 		expect(rows).toHaveLength(2);
 	});
 
-	it('ensureUrlSortTempTable forwards onProgress to prepareUrlSortTempTable on a cold connection (issue #294)', async () => {
+	it('ensureUrlSortTempTable forwards onProgress to prepareUrlSortTempTable on a cold connection', async () => {
 		const { mkdirSync } = await import('node:fs');
 		mkdirSync(workingDir, { recursive: true });
 		await using archive = await Archive.create({

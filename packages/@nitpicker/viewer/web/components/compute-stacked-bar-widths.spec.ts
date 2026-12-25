@@ -47,14 +47,13 @@ describe('computeStackedBarWidths', () => {
 	});
 
 	it('returns sub-percent widths verbatim — no JS renormalisation, the CSS floor handles visibility', () => {
-		/* `image` is 0.1% of the total. The old implementation lifted this
-		   to 0.5% in JS and renormalised, which made the legend percentage
-		   silently disagree with the bar width. The new contract: JS
-		   returns the raw share (0.1), CSS lifts the rendered segment via
-		   `min-inline-size: 4px` on `.bar-segment`. Pure data, no
-		   renormalisation. The trailing sum-to-100 assertion pins that
-		   contract: any future re-introduction of a JS floor would break
-		   either the verbatim 0.1 or the 100-total. */
+		/* `image` is 0.1% of the total. Lifting it to 0.5% in JS and
+		   renormalising would make the legend percentage silently disagree
+		   with the bar width. So JS returns the raw share (0.1), and CSS lifts
+		   the rendered segment via `min-inline-size: 4px` on `.bar-segment`.
+		   Pure data, no renormalisation. The trailing sum-to-100 assertion
+		   pins that: a JS floor would break either the verbatim 0.1 or the
+		   100-total. */
 		const widths = computeStackedBarWidths([entry('html', 999), entry('image', 1)], 1000);
 		expect(widths[0]).toBeCloseTo(99.9, 5);
 		expect(widths[1]).toBeCloseTo(0.1, 5);

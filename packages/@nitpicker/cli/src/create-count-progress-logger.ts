@@ -6,7 +6,7 @@ import { formatProgressCount } from './format-progress-count.js';
  * (`setUrlOrder`, `repromoteExternalPages`, `resetFailedPages`,
  * `getResourceUrlList`) report progress once per chunk, and a large archive
  * can still produce enough chunks to spam a non-verbose overwrite line if
- * two consecutive chunks happen to render the same percentage (issue #294).
+ * two consecutive chunks happen to render the same percentage.
  *
  * Takes a `logLine` sink rather than a `Lanes` instance directly, mirroring
  * {@link createByteProgressLogger}: display concerns (which lane,

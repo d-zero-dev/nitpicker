@@ -19,7 +19,6 @@ export const Default: Story = {
 		summary: {
 			baseUrl: 'https://example.com/',
 			roots: ['https://example.com/'],
-			maxExcludedDepth: 0,
 			excludeKeywords: [],
 			excludes: [],
 			excludeUrls: [],

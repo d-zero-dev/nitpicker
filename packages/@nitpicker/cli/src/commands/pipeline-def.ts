@@ -5,7 +5,7 @@ import type { CommandDef } from '@d-zero/roar';
  * Merges flags from crawl and report into a single command
  * that executes the full crawl → report workflow sequentially.
  *
- * Split from `pipeline.ts` (issue #294) so `cli.ts` can import this
+ * Split from `pipeline.ts` so `cli.ts` can import this
  * lightweight flag/usage metadata eagerly for every command's `--help`
  * output, while the actual implementation — which statically imports
  * `crawl.ts`/`report.ts` (it genuinely needs both to run
@@ -13,9 +13,9 @@ import type { CommandDef } from '@d-zero/roar';
  * actually invoked. See `pipeline.ts`'s `pipeline` function for the main
  * entry point.
  */
-// TODO: フラグ定義が crawl.ts / report.ts と重複している。
-// @d-zero/roar の CommandDef 型制約により合成が困難なため手動同期が必要。
-// crawl / report にフラグを追加・変更した際はここも更新すること。
+// フラグの定義は、crawl-def.tsとreport-def.tsの定義を書き写したものである。
+// @d-zero/roarのCommandDefの型では、ほかのコマンドの定義を組み合わせることが難しい。
+// crawlかreportのフラグを追加・変更したら、ここも変更する。
 export const commandDef = {
 	desc: 'Run crawl → report sequentially',
 	usage: '<URL> [options]',
@@ -71,7 +71,7 @@ export const commandDef = {
 			isMultiple: true,
 			valueName: 'prefix',
 			group: 'Crawl options',
-			desc: 'Exclude external URLs starting with the prefix (repeatable)',
+			desc: 'Exclude URLs starting with the prefix (repeatable)',
 		},
 		disableQueries: {
 			type: 'boolean',
@@ -79,21 +79,10 @@ export const commandDef = {
 			group: 'Crawl options',
 			desc: 'Strip query strings from URLs when crawling',
 		},
-		imageFileSizeThreshold: {
-			type: 'number',
-			valueName: 'bytes',
-			group: 'Crawl options',
-			desc: 'File-size threshold above which images are excluded',
-		},
 		single: {
 			type: 'boolean',
 			group: 'Crawl options',
 			desc: 'Crawl only the given URL without following links',
-		},
-		maxExcludedDepth: {
-			type: 'number',
-			group: 'Crawl options',
-			desc: 'Maximum directory depth for excluded paths. Defaults to 10.',
 		},
 		retry: {
 			type: 'number',
@@ -148,7 +137,7 @@ export const commandDef = {
 		ignoreRobots: {
 			type: 'boolean',
 			group: 'Crawl options',
-			desc: 'Ignore robots.txt restrictions (use responsibly)',
+			desc: 'Ignore robots.txt restrictions, including skipping an origin whose robots.txt cannot be fetched (use responsibly)',
 		},
 		mainContentSelector: {
 			type: 'string',

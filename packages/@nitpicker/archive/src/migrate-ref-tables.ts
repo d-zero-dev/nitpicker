@@ -3,8 +3,7 @@ import type { Knex } from 'knex';
 import { createRefTables } from './create-ref-tables.js';
 
 /**
- * Adds the 0.13 dictionary tables (issue #190) to archives created before
- * the 0.13 format.
+ * Adds the 0.13 dictionary tables to archives created before the 0.13 format.
  *
  * These are the 10 ref / header dictionary tables that form the
  * durable write-model of the 0.13 format. Fresh archives get them via

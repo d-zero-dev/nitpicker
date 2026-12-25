@@ -1,13 +1,13 @@
 # @nitpicker/query
 
-`.nitpicker`アーカイブを開き、ページ、リンク、リソース、分析結果などを問い合わせる関数群です。
+`.nitpicker`アーカイブを開き、ページ・リンク・リソースなどを検索・集計する関数のパッケージです。
 
-通常は[@nitpicker/cli](../cli/README.md)の`query`コマンド、または[@nitpicker/mcp-server](../mcp-server/README.md)経由で利用します。
+通常は、[@nitpicker/cli](../cli/README.md)の`query`コマンドか、[@nitpicker/mcp-server](../mcp-server/README.md)から使います。
 
 ## 関連リンク
 
-- [Nitpicker README](../../../README.md)
-- [CLI query docs](../cli/docs/query.md)
+- [NitpickerのREADME](../../../README.md)
+- [`query`コマンドの使い方](../cli/docs/query.md)
 - [ARCHITECTURE.md](../../../ARCHITECTURE.md)
 
 ## ライセンス

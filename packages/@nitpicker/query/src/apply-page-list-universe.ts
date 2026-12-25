@@ -33,6 +33,10 @@ export interface ApplyPageListUniverseOptions {
  * `allowedInternalPageIds`. External rows are never restricted by the
  * `fromList` rule.
  *
+ * `query match-urls`'s `summary.foundNotTarget` (`countFoundNotTarget`)
+ * mirrors the `is_target` / `redirect_dest_id` terms of this universe, so
+ * change both together.
+ *
  * Deliberately NOT part of the universe: `status = 404` handling and
  * Content-Type filtering. Those are per-consumer rules (Summary excludes 404
  * from totals; Pages keeps 404 rows), so each caller applies its own.

@@ -1,10 +1,10 @@
 import type { Hono } from 'hono';
 
 /**
- * Registers routes for testing console-log / page-error capture (issue
- * #228): pages that emit `console` messages of every type, an uncaught
- * exception, and a shared warning repeated across two distinct pages (to
- * exercise cross-page dictionary dedup in `console_log_items`).
+ * Registers routes for testing console-log / page-error capture: pages that emit
+ * `console` messages of every type, an uncaught exception, and a shared warning
+ * repeated across two distinct pages (to exercise cross-page dictionary dedup in
+ * `console_log_items`).
  * @param app - The Hono application instance to register routes on.
  */
 export function consoleLogsRoutes(app: Hono) {

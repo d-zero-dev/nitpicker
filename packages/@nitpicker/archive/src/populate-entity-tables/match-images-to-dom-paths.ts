@@ -21,7 +21,7 @@ interface ImageRowForMatching {
 
 /**
  * Matches image records to their DOM-path strings using a 3-case
- * algorithm (issue #193).
+ * algorithm.
  *
  * The three cases:
  *

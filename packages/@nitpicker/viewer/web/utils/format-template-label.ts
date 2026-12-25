@@ -5,7 +5,7 @@ import { ordinalToLetters } from './ordinal-to-letters.js';
 
 /**
  * Renders a stored template label as the name people use for the template
- * in conversation: `events template A` / `events テンプレート A`, or
+ * in conversation: `events template A` / `eventsテンプレートA`, or
  * `template A` for a site-wide label (no section).
  *
  * The letter comes from {@link ordinalToLetters}; the surrounding words

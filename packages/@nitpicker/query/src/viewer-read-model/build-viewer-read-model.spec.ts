@@ -439,7 +439,7 @@ describe('buildViewerReadModel', () => {
 			expect(byKeyValue.get('facet:is_external:content_category=default=1')).toBe(1);
 		});
 
-		it('viewer_page_anchors stays empty (page-jump population is out of scope for #108)', async () => {
+		it('viewer_page_anchors stays empty (page jumps are not populated)', async () => {
 			const knex = archive.getKnex();
 			const rows = await knex('viewer_page_anchors').select('*');
 			expect(rows).toHaveLength(0);
@@ -1055,9 +1055,9 @@ describe('buildViewerReadModel', () => {
 		});
 
 		it('reports the final chunk with insertedRows equal to totalRows', async () => {
-			// Filtered to the buildingPages phase: issue #294 reuses the same
-			// onProgress shape for creatingIndexes/buildingAnchorFacts too, so
-			// an unfiltered capture would see those phases' progress as well.
+			// Filtered to the buildingPages phase: creatingIndexes/buildingAnchorFacts
+			// report through the same onProgress shape, so an unfiltered capture would
+			// see those phases' progress as well.
 			const calls: { insertedRows: number; totalRows: number }[] = [];
 			let currentPhase: string | undefined;
 			await buildViewerReadModel(archive, {
@@ -1187,7 +1187,7 @@ describe('buildViewerReadModel', () => {
 			rmSync(workingDir, { recursive: true, force: true });
 		});
 
-		it('reports every phase exactly once, in the fixed declared order (issue #294)', async () => {
+		it('reports every phase exactly once, in the fixed declared order', async () => {
 			const phases: string[] = [];
 			await buildViewerReadModel(archive, { onPhase: (phase) => phases.push(phase) });
 
@@ -1216,7 +1216,7 @@ describe('buildViewerReadModel', () => {
 			]);
 		});
 
-		it('reports loadingPageRows sub-progress as ids scanned up to the max content_items id (issue #294)', async () => {
+		it('reports loadingPageRows sub-progress as ids scanned up to the max content_items id', async () => {
 			let currentPhase: string | undefined;
 			const calls: { insertedRows: number; totalRows: number }[] = [];
 			await buildViewerReadModel(archive, {
@@ -1236,7 +1236,7 @@ describe('buildViewerReadModel', () => {
 			expect(last.totalRows).toBeGreaterThan(0);
 		});
 
-		it('reports loadingTechnologyRows sub-progress up to the max content_items id (issue #294 QA review)', async () => {
+		it('reports loadingTechnologyRows sub-progress up to the max content_items id', async () => {
 			let currentPhase: string | undefined;
 			const calls: { insertedRows: number; totalRows: number }[] = [];
 			await buildViewerReadModel(archive, {
@@ -1256,7 +1256,7 @@ describe('buildViewerReadModel', () => {
 			expect(last.totalRows).toBeGreaterThan(0);
 		});
 
-		it('reports computingSummary sub-progress as completed computations out of 3 (issue #294)', async () => {
+		it('reports computingSummary sub-progress as completed computations out of 3', async () => {
 			let currentPhase: string | undefined;
 			const calls: { insertedRows: number; totalRows: number }[] = [];
 			await buildViewerReadModel(archive, {
@@ -1277,7 +1277,7 @@ describe('buildViewerReadModel', () => {
 			]);
 		});
 
-		it('reports backfill sub-progress under the backfill phases (issue #294)', async () => {
+		it('reports backfill sub-progress under the backfill phases', async () => {
 			// The body_hash backfill only processes rows whose body_hash is
 			// NULL (the crawl write path fills it eagerly), so null it out to
 			// guarantee this fixture has exactly one pending page.
@@ -2328,7 +2328,7 @@ describe('buildViewerReadModel', () => {
 			expect(rows).toHaveLength(1);
 		});
 
-		it('writes console_json with all-zero counts when no console logs were captured (issue #228)', async () => {
+		it('writes console_json with all-zero counts when no console logs were captured', async () => {
 			await buildViewerReadModel(archive);
 			const row = await archive.getKnex()('viewer_summary').where('id', 1).first();
 			expect(JSON.parse(row.console_json as string)).toEqual({
@@ -2339,7 +2339,7 @@ describe('buildViewerReadModel', () => {
 		});
 	});
 
-	describe('viewer_summary population: console_json with captured logs (issue #228)', () => {
+	describe('viewer_summary population: console_json with captured logs', () => {
 		const workingDir = path.resolve(
 			__dirname,
 			'__test_fixtures_build_read_model_summary_console_logs__',
@@ -2428,7 +2428,7 @@ describe('buildViewerReadModel', () => {
 		});
 	});
 
-	describe('viewer_error_kind_* population (issue #118)', () => {
+	describe('viewer_error_kind_* population', () => {
 		const workingDir = path.resolve(
 			__dirname,
 			'__test_fixtures_build_read_model_error_kinds__',
@@ -2638,7 +2638,7 @@ describe('buildViewerReadModel', () => {
 		});
 	});
 
-	describe('viewer_duplicate_groups / viewer_duplicate_group_pages / viewer_mismatches population (issue #115)', () => {
+	describe('viewer_duplicate_groups / viewer_duplicate_group_pages / viewer_mismatches population', () => {
 		const workingDir = path.resolve(
 			__dirname,
 			'__test_fixtures_build_read_model_duplicates_mismatches__',

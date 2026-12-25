@@ -218,6 +218,32 @@ describe('scanJsResourcesForTechnologySignals', () => {
 		expect(await knex('page_technologies').select()).toEqual([]);
 	});
 
+	it('selects a JavaScript resource by its Content-Type when the URL has no .js extension', async () => {
+		archive = await setUpArchiveWithOneJsResource('by-content-type', '/bundle');
+		await archive.setResources({
+			url: parseUrl(`${baseUrl}/styles`)!,
+			isExternal: false,
+			isError: false,
+			status: 200,
+			statusText: 'OK',
+			contentType: 'text/css',
+			contentLength: 100,
+			compress: false,
+			cdn: false,
+			headers: { 'content-type': 'text/css' },
+		});
+
+		const result = await scanJsResourcesForTechnologySignals(archive);
+
+		expect(result).toMatchObject({ candidateCount: 1, scannedCount: 1 });
+		const scanned = await archive
+			.getKnex()('technology_js_scan_cache as cache')
+			.join('resource_items as ri', 'ri.id', 'cache.resourceId')
+			.join('url_refs as ur', 'ur.id', 'ri.url_id')
+			.select('ur.url as url');
+		expect(scanned).toEqual([{ url: `${baseUrl}/bundle` }]);
+	});
+
 	it('never re-scans a resource already present in technology_js_scan_cache', async () => {
 		archive = await setUpArchiveWithOneJsResource('cached', '/vue-bundle.js');
 

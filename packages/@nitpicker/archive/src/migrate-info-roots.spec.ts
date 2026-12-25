@@ -83,11 +83,11 @@ describe('migrateInfoRoots', () => {
 		await instance('info').insert({ baseUrl: 'https://example.com/' });
 
 		await migrateInfoRoots(instance);
-		// 1 回目で scope は drop され roots が seed される
+		// 1回目で、scopeの列が削除され、rootsにbaseUrlが入る
 		expect(await instance.schema.hasColumn('info', 'scope')).toBe(false);
 		expect(await instance.schema.hasColumn('info', 'roots')).toBe(true);
 
-		// 2 度目: hasRoots && !hasScope の早期 return で何も走らない
+		// 2回目は、rootsがあってscopeがないので、何もしない
 		await migrateInfoRoots(instance);
 		expect(await instance.schema.hasColumn('info', 'scope')).toBe(false);
 
@@ -98,8 +98,8 @@ describe('migrateInfoRoots', () => {
 	});
 
 	it('drops scope on archives that already have roots (partial-migration recovery)', async () => {
-		// 過去の migration が roots 追加だけで止まった archive、または手動で
-		// roots だけ生やした archive を想定。両カラムが同時に存在する状態。
+		// 以前のマイグレーションがrootsの追加だけで止まったアーカイブや、手作業でrootsだけを
+		// 追加したアーカイブを想定する。どちらも、両方の列がある。
 		const filename = path.resolve(workingDir, 'migrate-mixed.sqlite');
 		await fs.rm(filename, { force: true });
 		const instance = knex({
@@ -152,7 +152,7 @@ describe('migrateInfoRoots', () => {
 	// (driven directly via knex). Re-evaluate whether to delete the
 	// function or keep it for any future intra-0.x bump.
 	it.skip('Database.connect で legacy archive を開くと migration が自動実行され getConfig().roots に baseUrl が seed される', async () => {
-		// 1) legacy schema (roots 列無し) の archive を直接作る
+		// 1) 古いスキーマのアーカイブ（rootsの列がない）を直接作成する
 		const filename = path.resolve(workingDir, 'migrate-via-connect.sqlite');
 		await fs.rm(filename, { force: true });
 		const legacy = knex({
@@ -203,17 +203,17 @@ describe('migrateInfoRoots', () => {
 		});
 		await legacy.destroy();
 
-		// 2) Database.connect 経由で開く → #init() が migrateInfoRoots を呼ぶ
+		// 2) Database.connectで開くと、#init()がmigrateInfoRootsを呼び出す
 		const db = await Database.connect({
 			workingDir,
 			filename,
 		});
 		const config = await db.getConfig();
 
-		// 3) roots カラムは追加され、baseUrl で seed されている
+		// 3) rootsの列が追加され、baseUrlが入っている
 		expect(config.roots).toEqual(['https://legacy.example.com']);
 
-		// 4) scope カラムは drop されている
+		// 4) scopeの列は削除されている
 		const knexInstance = db.getKnex();
 		expect(await knexInstance.schema.hasColumn('info', 'scope')).toBe(false);
 

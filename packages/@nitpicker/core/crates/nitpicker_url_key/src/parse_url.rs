@@ -45,12 +45,11 @@ pub(crate) fn parse_url(raw: &str) -> ParsedUrl {
 		.split('/')
 		.map(str::to_owned)
 		.collect();
-	let search = url.query().map(normalize_query).unwrap_or_default();
+	let search = url.query().map_or_default(normalize_query);
 	let hash = url
 		.fragment()
 		.filter(|fragment| !fragment.is_empty())
-		.map(|fragment| format!("#{fragment}"))
-		.unwrap_or_default();
+		.map_or_default(|fragment| format!("#{fragment}"));
 	let hostname = url.host_str().unwrap_or_default().to_owned();
 
 	ParsedUrl {

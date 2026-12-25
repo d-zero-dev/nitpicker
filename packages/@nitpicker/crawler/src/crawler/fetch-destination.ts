@@ -14,6 +14,7 @@ import redirects from 'follow-redirects';
 import { createStripHeadersOnRedirect } from './create-strip-headers-on-redirect.js';
 import { decodeAuthCredential } from './decode-auth-credential.js';
 import { destinationCache } from './destination-cache.js';
+import { MAX_RESPONSE_HEADER_SIZE } from './max-response-header-size.js';
 import NetTimeoutError from './net-timeout-error.js';
 import { shouldGetFallbackOnHeadFailure } from './should-get-fallback-on-head-failure.js';
 
@@ -232,9 +233,9 @@ async function _fetchHead(params: FetchHeadParams) {
 		// `trackRedirects` makes follow-redirects populate `res.redirects` with the
 		// chain of followed URLs. Without it that array stays empty and the
 		// pre-flight cannot tell where a URL lands — required for the redirect
-		// chain in `redirectPaths` and for the #73 convergence dedup, which decides
-		// whether a redirect destination was already rendered *before* launching
-		// the browser.
+		// chain in `redirectPaths` and for the redirect convergence dedup, which
+		// decides whether a redirect destination was already rendered *before*
+		// launching the browser.
 		const request: RequestOptions &
 			FollowOptions<RequestOptions> & { trackRedirects: boolean } = {
 			protocol: url.protocol,
@@ -243,6 +244,9 @@ async function _fetchHead(params: FetchHeadParams) {
 			path: url.pathname,
 			method,
 			trackRedirects: true,
+			// Node's 16KB default fails a URL a browser opens fine (YouTube watch
+			// pages) as `HPE_HEADER_OVERFLOW`, recording a reachable link as broken.
+			maxHeaderSize: MAX_RESPONSE_HEADER_SIZE,
 			headers: {
 				host: hostHeader,
 				...(userAgent ? { 'User-Agent': userAgent } : {}),

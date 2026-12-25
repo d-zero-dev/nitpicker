@@ -5,7 +5,7 @@ import type {
 
 /**
  * The `workerData` payload handed to the viewer-read-model worker thread at
- * construction time (issue #294). Passed via the `Worker` constructor rather
+ * construction time. Passed via the `Worker` constructor rather
  * than a post-spawn `postMessage` handshake so there is no race between the
  * worker booting and the first message arriving — the worker can start the
  * build immediately at module evaluation.
@@ -29,18 +29,17 @@ export interface ViewerReadModelWorkerData {
 	 * the checkpoint — `viewer-build`'s maintenance path for an archive whose
 	 * read model is already current, where a full rebuild is skipped but the
 	 * backfills must still catch the data up (see that command's docs).
-	 * Either way the heavy synchronous SQL stays off the main thread
-	 * (issue #294).
+	 * Either way the heavy synchronous SQL stays off the main thread.
 	 */
 	task: 'build' | 'backfills';
 }
 
 /**
- * Every message the viewer-read-model worker posts back to the main thread
- * (issue #294). One worker performs exactly one build, so there is no
- * `taskId` correlation (a pool protocol would need one) — the
- * stream is strictly `phase`/`progress` updates followed by a single terminal
- * `done` or `error`.
+ * Every message the viewer-read-model worker posts back to the main thread.
+ * One worker performs exactly one build, so there is no `taskId`
+ * correlation (a pool protocol would need one) — the stream is strictly
+ * `phase`/`progress` updates followed by a single terminal `done` or
+ * `error`.
  *
  * `error` carries only the message string: an `Error` instance survives
  * structured clone, but the main-thread wrapper re-wraps it anyway to get a

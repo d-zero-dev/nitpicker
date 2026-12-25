@@ -322,7 +322,9 @@ describe('createLinks', () => {
 			onProgress: () => {},
 		});
 		expect(mock.rows).toHaveLength(2);
-		expect(mock.flushCount).toBe(1);
+		// Behavior change: run() no longer sends the rows left in the buffer; createSheets does.
+		expect(mock.flushCount).toBe(0);
+		// expect(mock.flushCount).toBe(1); // previous
 	});
 
 	it('forwards options.urls to applyEqualityOrInFilter on ur.url and to streamAllContentItems', async () => {

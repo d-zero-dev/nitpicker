@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { MAX_RESPONSE_HEADER_SIZE } from './max-response-header-size.js';
 import { scanJsResourceForLicenseComment } from './scan-js-resource-for-license-comment.js';
 
 /**
@@ -47,6 +48,36 @@ describe('scanJsResourceForLicenseComment', () => {
 		const signal = await scanJsResourceForLicenseComment(`${started.baseUrl}/app.js`);
 
 		expect(signal).toMatchObject({ technology: 'Vue', signalType: 'js-license-comment' });
+	});
+
+	it('reads a response whose headers exceed the Node.js 16KB default', async () => {
+		const started = await startServer((req, res) => {
+			res.writeHead(200, {
+				'Content-Type': 'application/javascript',
+				'Content-Security-Policy': 'x'.repeat(20_000),
+			});
+			res.end('/*!\n * Vue.js v3.4.21\n * (c) 2014-2024 Evan You\n */\nconsole.log(1);');
+		});
+		server = started.server;
+
+		const signal = await scanJsResourceForLicenseComment(`${started.baseUrl}/app.js`);
+
+		expect(signal).toMatchObject({ technology: 'Vue', signalType: 'js-license-comment' });
+	});
+
+	it('returns null, without throwing, when the headers exceed the crawler limit', async () => {
+		const started = await startServer((req, res) => {
+			res.writeHead(200, {
+				'Content-Type': 'application/javascript',
+				'Content-Security-Policy': 'x'.repeat(MAX_RESPONSE_HEADER_SIZE + 1),
+			});
+			res.end('/*!\n * Vue.js v3.4.21\n * (c) 2014-2024 Evan You\n */\nconsole.log(1);');
+		});
+		server = started.server;
+
+		await expect(
+			scanJsResourceForLicenseComment(`${started.baseUrl}/app.js`),
+		).resolves.toBeNull();
 	});
 
 	it('returns null when the body contains no known license comment', async () => {

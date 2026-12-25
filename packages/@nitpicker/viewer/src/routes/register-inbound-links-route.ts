@@ -13,9 +13,9 @@ import { toNumber } from '../query-params/to-number.js';
  *
  * There is no live fallback (unlike `/api/links` and most other
  * `viewer_*`-backed routes): `listInboundLinks` reads exclusively from
- * `viewer_anchor_facts`, so in stub mode — where that read model cannot
- * exist — this responds with {@link InboundLinksUnavailable} instead of
- * attempting a query that would only throw.
+ * `viewer_anchor_facts`, so in stub mode — a crawl in progress, which has no
+ * current read model — this responds with {@link InboundLinksUnavailable}
+ * instead of attempting a query that would only throw.
  * @param app - The Hono application.
  * @param context - The opened archive context.
  */

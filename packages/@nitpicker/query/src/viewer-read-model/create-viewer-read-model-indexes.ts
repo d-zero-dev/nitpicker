@@ -6,7 +6,7 @@ import { releaseFinishedStatements } from '@nitpicker/archive/release-finished-s
  * Every index this read model needs, in creation order. Kept as a flat list
  * (rather than inline `await trx.raw(...)` calls) so
  * {@link createViewerReadModelIndexes} can report progress after each one
- * completes (issue #294) — without this, the whole multi-minute pass looked
+ * completes — without this, the whole multi-minute pass looked
  * like a single indistinguishable hang.
  */
 const INDEX_STATEMENTS: readonly string[] = [
@@ -23,7 +23,7 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// natural_url_rank and orders by url_sort_key, so it cannot cover the
 	// default sort). One combined index rather than per-filter twins keeps
 	// the planner surface small (ARCHITECTURE.md's
-	// "perf index の一括追加をしない" invariant).
+	// "性能改善のためのインデックスをまとめて追加しない" invariant).
 	'CREATE INDEX vp_default_filters ON viewer_pages(is_external, content_category, natural_url_rank, page_id, status_sort_key, has_title, has_description, robots_noindex, source, lang, has_csp, has_x_frame_options, has_x_content_type_options, has_hsts)',
 	'CREATE INDEX vp_status ON viewer_pages(is_external, content_category, status_sort_key, url_sort_key, page_id)',
 	'CREATE INDEX vp_status_desc ON viewer_pages(is_external, content_category, status_desc_key, url_sort_key, page_id)',
@@ -84,12 +84,12 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// full-table scan+sort for the `host`/`kind` text sorts is already
 	// sub-millisecond in SQLite. Only `count` (the default sort,
 	// most-failures-first) gets a dedicated index; add more if a real
-	// benchmark ever shows otherwise (see issue #106's evidence-before-indexing
-	// precedent). No separate `host_sort_key`/`kind_sort_key` columns either
-	// (unlike `viewer_pages.url_sort_key`): `host`/`kind` are never
-	// transformed anywhere in this codebase, so `ORDER BY host`/`ORDER BY kind`
-	// directly is exactly as correct and needs no extra columns to stay that
-	// way.
+	// benchmark ever shows otherwise (`ARCHITECTURE.md`'s
+	// evidence-before-indexing rule). No separate
+	// `host_sort_key`/`kind_sort_key` columns either (unlike
+	// `viewer_pages.url_sort_key`): `host`/`kind` are never transformed
+	// anywhere in this codebase, so `ORDER BY host`/`ORDER BY kind` directly
+	// is exactly as correct and needs no extra columns to stay that way.
 	'CREATE INDEX vee_count ON viewer_error_kind_entries(count)',
 
 	'CREATE INDEX vic_size_url ON viewer_isolated_components(size, representative_url_sort_key, component_id)',
@@ -116,8 +116,8 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// `url`/`status`/`source` (unused-resources) — the remaining
 	// `ListResourcesOptions.sortBy` values (`statusText`/`contentType`/
 	// `isExternal`/`referrerCount`/`compress`/`cdn`) fall back to the live
-	// query rather than gaining dedicated indexes here, following #106's
-	// evidence-before-indexing precedent.
+	// query rather than gaining dedicated indexes here
+	// (evidence-before-indexing).
 	'CREATE INDEX vr_default ON viewer_resources(is_external, url_sort_key, resource_id)',
 	'CREATE INDEX vr_url_order ON viewer_resources(url_sort_key, resource_id)',
 	'CREATE INDEX vr_status ON viewer_resources(is_external, status_sort_key, url_sort_key, resource_id)',
@@ -129,27 +129,26 @@ const INDEX_STATEMENTS: readonly string[] = [
 	'CREATE INDEX vr_unused_status_desc ON viewer_resources(is_unused, status_desc_key, url_sort_key, resource_id)',
 	'CREATE INDEX vr_unused_source ON viewer_resources(is_unused, source, url_sort_key, resource_id)',
 
-	// Image-list read model (issue #113). `vi_default` serves the unfiltered
+	// Image-list read model. `vi_default` serves the unfiltered
 	// default (`sortBy: 'pageUrl'`) view; `vi_missing_alt`/
 	// `vi_missing_dimensions` serve that same default order once one of the
 	// two boolean filters is applied — unlike `viewer_resources`'s
 	// `is_external`, neither filter is ever the table's implicit default
-	// predicate, so (following #110's "bare AND prefixed" lesson) a
-	// filtered request still needs its own prefixed index rather than
-	// falling back to a full-table scan of the bare `vi_default` index.
-	// `vi_width`/`vi_height`/`vi_natural_width`/`vi_natural_height`/
+	// predicate, so (as with `viewer_resources`, which has both bare and
+	// prefixed indexes) a filtered request still needs its own prefixed index
+	// rather than falling back to a full-table scan of the bare `vi_default`
+	// index. `vi_width`/`vi_height`/`vi_natural_width`/`vi_natural_height`/
 	// `vi_is_lazy` serve the five non-default `sortBy` values the fast path
 	// also supports (see `getViewerImagesSortSpec`) — bare, single-column
 	// indexes only, no `missing_alt`/`missing_dimensions`-prefixed variants
 	// for them: these are less-common sort choices than the page-order
-	// default, and #106/#118's evidence-before-indexing precedent argues
-	// against pre-building every filter×sort combination without a
-	// measured need. `oversizedThreshold` deliberately gets NO dedicated
-	// index at all (see `applyViewerImagesFilters`'s docs) — an arbitrary
-	// runtime threshold over `natural_width`/`natural_height` can't be
-	// served by a fixed-value index, and a covering index over a column pair
-	// used only for occasional inequality filters is exactly the "wide
-	// covering index" issue #113 asks to avoid.
+	// default, and evidence-before-indexing argues against pre-building every
+	// filter×sort combination without a measured need. `oversizedThreshold`
+	// deliberately gets NO dedicated index at all (see
+	// `applyViewerImagesFilters`'s docs) — an arbitrary runtime threshold
+	// over `natural_width`/`natural_height` can't be served by a fixed-value
+	// index, and a covering index over a column pair used only for occasional
+	// inequality filters would cost more than it saves.
 	'CREATE INDEX vi_default ON viewer_images(page_url_rank, image_id)',
 	'CREATE INDEX vi_missing_alt ON viewer_images(missing_alt, page_url_rank, image_id)',
 	'CREATE INDEX vi_missing_dimensions ON viewer_images(missing_dimensions, page_url_rank, image_id)',
@@ -159,22 +158,20 @@ const INDEX_STATEMENTS: readonly string[] = [
 	'CREATE INDEX vi_natural_height ON viewer_images(natural_height, image_id)',
 	'CREATE INDEX vi_is_lazy ON viewer_images(is_lazy, image_id)',
 
-	// Header-check read model (issue #119). `vh_missing` deliberately leads
-	// with the boolean `is_missing` flag rather than the raw `missing_count`
-	// tally: `missing_count > 0` is a RANGE predicate, and an
-	// index leading with a range-constrained column cannot also satisfy
-	// `ORDER BY url_sort_key` — SQLite would scan each distinct
-	// `missing_count` value's url-sorted run in turn (1, 2, 3, 4), not one
-	// globally url-sorted pass, forcing `USE TEMP B-TREE FOR ORDER BY`
-	// (confirmed via `EXPLAIN QUERY PLAN` — this is why `viewer_pages` itself
-	// indexes boolean flags like `has_title`, never a count, ahead of a sort
-	// key). `is_missing`'s equality predicate has no such problem. No indexes
-	// for the individual `has_csp`/`has_x_frame_options`/
+	// Header-check read model. `vh_missing` deliberately leads with the boolean
+	// `is_missing` flag rather than the raw `missing_count` tally:
+	// `missing_count > 0` is a RANGE predicate, and an index leading with a
+	// range-constrained column cannot also satisfy `ORDER BY url_sort_key` — SQLite
+	// would scan each distinct `missing_count` value's url-sorted run in turn (1,
+	// 2, 3, 4), not one globally url-sorted pass, forcing
+	// `USE TEMP B-TREE FOR ORDER BY` (confirmed via `EXPLAIN QUERY PLAN` — this is
+	// why `viewer_pages` itself indexes boolean flags like `has_title`, never a
+	// count, ahead of a sort key). `is_missing`'s equality predicate has no such
+	// problem. No indexes for the individual `has_csp`/`has_x_frame_options`/
 	// `has_x_content_type_options`/`has_hsts` equality filters or the
-	// per-flag sorts — following #106/#118's evidence-before-indexing
-	// precedent, these are rarer combinations than `missingOnly`, and this
-	// narrow table's TEMP B-TREE sort is cheap; add an index only if a bench
-	// proves one necessary.
+	// per-flag sorts (evidence-before-indexing): these are rarer combinations
+	// than `missingOnly`, and this narrow table's TEMP B-TREE sort is cheap;
+	// add an index only if a bench proves one necessary.
 	'CREATE INDEX vh_missing ON viewer_header_checks(is_missing, url_sort_key, page_id)',
 	'CREATE INDEX vh_default ON viewer_header_checks(url_sort_key, page_id)',
 	// Natural-URL-order twin of `vh_default`, backing checkHeaders' explicit
@@ -182,15 +179,14 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// `HeaderCheckInsertRow.natural_url_rank`.
 	'CREATE INDEX vh_natural_url ON viewer_header_checks(natural_url_rank, page_id)',
 
-	// Duplicate-metadata group read model (issue #115). `vdg_field_count`
-	// leads with `field` (an equality predicate every read always supplies —
-	// see `ListViewerDuplicateGroupsOptions.field`'s required, not optional,
-	// docs) so the default most-duplicated-first `ORDER BY count_desc_key`
-	// stays a single index-order scan, the same "equality-then-sort-key"
-	// shape as `vh_default`. No dedicated index for `value` (the shared
-	// duplicate text itself): nothing filters or sorts by it — it is only
-	// ever read back as display data after the id set is already
-	// limit-bounded by `count_desc_key`.
+	// Duplicate-metadata group read model. `vdg_field_count` leads with `field` (an
+	// equality predicate every read always supplies — see
+	// `ListViewerDuplicateGroupsOptions.field`'s required, not optional, docs) so
+	// the default most-duplicated-first `ORDER BY count_desc_key` stays a single
+	// index-order scan, the same "equality-then-sort-key" shape as `vh_default`. No
+	// dedicated index for `value` (the shared duplicate text itself): nothing
+	// filters or sorts by it — it is only ever read back as display data after the
+	// id set is already limit-bounded by `count_desc_key`.
 	'CREATE INDEX vdg_field_count ON viewer_duplicate_groups(field, count_desc_key, group_id)',
 
 	// `viewer_duplicate_group_pages` DOES need a dedicated index, despite its
@@ -208,15 +204,14 @@ const INDEX_STATEMENTS: readonly string[] = [
 	// way as `vdg_field_count`/`vm_type_url`.
 	'CREATE INDEX vdgp_group_url ON viewer_duplicate_group_pages(group_id, url_sort_key, page_id)',
 
-	// Metadata-mismatch read model (issue #115). `vm_type_url` leads with
-	// `type` (an equality predicate a single-type read supplies — the
-	// multi-type/every-type OR shapes fall back to a scan + TEMP B-TREE over
-	// this small failing-page-subset table, which is fine), the same
-	// "equality-then-sort-key" shape as `vdg_field_count`/`vh_default`
-	// above. No `status_desc_key`-style descending twin anywhere here:
-	// keyset DESC over a single already-monotonic column doesn't need a
-	// sign-flipped twin the way an INTEGER `status` column does — reversing
-	// scan direction (not a negated key) is how SQLite walks it backward.
+	// Metadata-mismatch read model. `vm_type_url` leads with `type` (an equality
+	// predicate a single-type read supplies — the multi-type/every-type OR shapes
+	// fall back to a scan + TEMP B-TREE over this small failing-page-subset table,
+	// which is fine), the same "equality-then-sort-key" shape as
+	// `vdg_field_count`/`vh_default` above. No `status_desc_key`-style descending
+	// twin anywhere here: keyset DESC over a single already-monotonic column
+	// doesn't need a sign-flipped twin the way an INTEGER `status` column does —
+	// reversing scan direction (not a negated key) is how SQLite walks it backward.
 	'CREATE INDEX vm_type_url ON viewer_mismatches(type, url_sort_key, mismatch_id)',
 	// The three sibling orders `listViewerMismatches` now serves on the fast
 	// path (see `MismatchesEffectiveSortBy`): natural URL rank (explicit
@@ -252,9 +247,9 @@ const INDEX_STATEMENTS: readonly string[] = [
  *   every table this function indexes has already been fully populated.
  * @param onProgress - Called after each `CREATE INDEX` statement completes,
  *   with the count created so far and the total ({@link INDEX_STATEMENTS}'s
- *   length) — issue #294: on a large archive this whole pass can run for
- *   several minutes with no other signal that it hasn't hung. Omit for a
- *   silent build (the default; e.g. tests).
+ *   length). On a large archive this whole pass can run for several minutes with no
+ *   other signal that it hasn't hung. Omit for a silent build (the default; e.g.
+ *   tests).
  * @example
  * await createViewerReadModelTables(trx);
  * // ...bulk-load every table...

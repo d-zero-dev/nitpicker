@@ -1,6 +1,6 @@
 {
 	"name": "@nitpicker/archive",
-	"version": "0.25.2",
+	"version": "0.26.0",
 	"description": "Read/write layer for .nitpicker archives (SQLite schema, migration, cache, concat/split, template classification)",
 	"author": "D-ZERO",
 	"license": "Apache-2.0",
@@ -108,6 +108,10 @@
 			"import": "./lib/decode-stored-blob-bytes.js",
 			"types": "./lib/decode-stored-blob-bytes.d.ts"
 		},
+		"./robots-txt-unreachable-skip-reason": {
+			"import": "./lib/robots-txt-unreachable-skip-reason.js",
+			"types": "./lib/robots-txt-unreachable-skip-reason.d.ts"
+		},
 		"./error-kind/classify-error-kind": {
 			"import": "./lib/error-kind/classify-error-kind.js",
 			"types": "./lib/error-kind/classify-error-kind.d.ts"
@@ -204,6 +208,14 @@
 			"import": "./lib/populate-entity-tables/types.js",
 			"types": "./lib/populate-entity-tables/types.d.ts"
 		},
+		"./populate-ref-tables/classify-content-type": {
+			"import": "./lib/populate-ref-tables/classify-content-type.js",
+			"types": "./lib/populate-ref-tables/classify-content-type.d.ts"
+		},
+		"./populate-ref-tables/content-type-rules": {
+			"import": "./lib/populate-ref-tables/content-type-rules.js",
+			"types": "./lib/populate-ref-tables/content-type-rules.d.ts"
+		},
 		"./populate-ref-tables/populate-blob-refs": {
 			"import": "./lib/populate-ref-tables/populate-blob-refs.js",
 			"types": "./lib/populate-ref-tables/populate-blob-refs.d.ts"
@@ -231,6 +243,10 @@
 		"./populate-ref-tables/populate-url-refs": {
 			"import": "./lib/populate-ref-tables/populate-url-refs.js",
 			"types": "./lib/populate-ref-tables/populate-url-refs.d.ts"
+		},
+		"./populate-ref-tables/types": {
+			"import": "./lib/populate-ref-tables/types.js",
+			"types": "./lib/populate-ref-tables/types.d.ts"
 		},
 		"./release-finished-statements": {
 			"import": "./lib/release-finished-statements.js",
@@ -344,17 +360,16 @@
 	"dependencies": {
 		"@d-zero/fs": "0.2.8",
 		"@d-zero/shared": "0.23.2",
-		"@nitpicker/core": "0.25.2",
+		"@nitpicker/core": "0.26.0",
 		"debug": "4.4.3",
 		"fs-extra": "11.4.1",
 		"knex": "3.3.0",
 		"libsql": "0.5.29",
-		"tar": "7.5.24"
+		"tar": "8.1.12"
 	},
 	"devDependencies": {
 		"@types/debug": "4.1.13",
 		"@types/fs-extra": "11.0.4",
-		"@types/tar": "7.0.87",
 		"@types/unzipper": "0.10.11"
 	}
 }

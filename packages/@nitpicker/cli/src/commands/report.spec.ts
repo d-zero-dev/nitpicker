@@ -173,7 +173,7 @@ describe('report command', () => {
 		expect(exitSpy).not.toHaveBeenCalled();
 	});
 
-	it('passes an onExtractProgress callback when not silent (issue #294)', async () => {
+	it('passes an onExtractProgress callback when not silent', async () => {
 		Object.defineProperty(process.stdout, 'isTTY', { value: true, writable: true });
 
 		await report(['test.nitpicker'], {
@@ -191,7 +191,7 @@ describe('report command', () => {
 		);
 	});
 
-	it('omits onExtractProgress when --silent is set (issue #294)', async () => {
+	it('omits onExtractProgress when --silent is set', async () => {
 		Object.defineProperty(process.stdout, 'isTTY', { value: true, writable: true });
 
 		await report(['test.nitpicker'], {

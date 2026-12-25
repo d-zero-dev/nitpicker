@@ -184,9 +184,9 @@ enum Phase {
 /// not depend on page content — so the first read prepares only the pages
 /// that stay sampled.
 ///
-/// The TypeScript the stored samples came from (removed in #426), per page
-/// in order — unlike `reservoir_sample_positions`, which Stage B uses, it keeps the
-/// slot order, which decides cluster labels:
+/// The TypeScript the stored samples came from, per page in order — unlike
+/// `reservoir_sample_positions`, which Stage B uses, it keeps the slot
+/// order, which decides cluster labels:
 ///
 /// ```text
 /// if (bucket.pages.length < size) bucket.pages.push(page);

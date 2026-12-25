@@ -15,6 +15,7 @@ interface MatchRow {
 	contentType: string | null;
 	title: string | null;
 	isExternal: number;
+	isTarget: number;
 	isSkipped: number | null;
 	skipReason: string | null;
 	firstCrawledAt: number | null;
@@ -37,6 +38,11 @@ interface MatchRow {
  * chain-walk. `alias_of_id` is deliberately not resolved here — this
  * function answers "does a row for this exact URL exist", not "what page
  * does this URL's content represent" (that's `getPageDetail`'s job).
+ *
+ * `found` only says a row exists. Whether that row was scraped as a crawl
+ * target (and so appears in the Page List and `report --urls`) is
+ * {@link UrlMatchResult.isTarget}: an internal row that was only discovered
+ * or fetched for its metadata is `found: true, isTarget: false`.
  * @param accessor - The archive accessor to query.
  * @param urls - The operator-supplied URL strings, unparsed, in the order to
  *   preserve in the result.
@@ -46,6 +52,7 @@ interface MatchRow {
  * @example
  * const results = await matchUrlList(accessor, ['https://example.com/a', 'https://example.com/missing']);
  * const notFound = results.filter((r) => !r.found);
+ * const foundButNotScraped = results.filter((r) => r.found && r.isTarget === false);
  */
 export async function matchUrlList(
 	accessor: ArchiveAccessor,
@@ -83,6 +90,7 @@ export async function matchUrlList(
 				'ctr.raw as contentType',
 				'title_ref.text as title',
 				'ci.is_external as isExternal',
+				'ci.is_target as isTarget',
 				'ci.is_skipped as isSkipped',
 				'ci.skip_reason as skipReason',
 				'ci.first_crawled_at as firstCrawledAt',
@@ -108,6 +116,7 @@ export async function matchUrlList(
 				contentType: null,
 				title: null,
 				isExternal: null,
+				isTarget: null,
 				isSkipped: null,
 				skipReason: null,
 				firstCrawledAt: null,
@@ -125,6 +134,7 @@ export async function matchUrlList(
 			contentType: row.contentType,
 			title: row.title,
 			isExternal: !!row.isExternal,
+			isTarget: !!row.isTarget,
 			isSkipped: !!row.isSkipped,
 			skipReason: row.skipReason,
 			firstCrawledAt: row.firstCrawledAt,

@@ -16,16 +16,14 @@ import { MigrationVerificationError } from './types.js';
  *   inputs. Impossible under a correct `GROUP BY` but a phantom-insert bug
  *   in the populate loop would trip this.
  *
- * `count(anchor_edges) == count(anchors)` is **not** a failure. Issue #194
- * spelled the upper bound as `< count(anchors)` (strict), but a legitimate
- * small crawl where every `(pageId, hrefId)` pair is unique produces one
- * edge per anchor (count=1) and satisfies the identity naturally. Enforcing
- * strict `<` would refuse to migrate such archives even though every other
- * invariant holds; the true invariant is "no rows added or dropped by
- * dedup" (`anchor_edges <= anchors`), so the code enforces the weaker,
- * correct clause. Check #4 (`SUM(count) == count(anchors)`) already
- * establishes that no rows were silently discarded when the counts happen
- * to match.
+ * `count(anchor_edges) == count(anchors)` is **not** a failure: a legitimate
+ * small crawl where every `(pageId, hrefId)` pair is unique produces one edge
+ * per anchor (count=1) and satisfies the identity naturally. Enforcing strict
+ * `<` would refuse to migrate such archives even though every other invariant
+ * holds; the true invariant is "no rows added or dropped by dedup"
+ * (`anchor_edges <= anchors`), so the code enforces `<=`. Check #4
+ * (`SUM(count) == count(anchors)`) already establishes that no rows were
+ * silently discarded when the counts happen to match.
  *
  * A trivial archive with zero `anchors` legitimately produces zero
  * `anchor_edges`, so both counts being zero passes; a non-zero `anchor_edges`

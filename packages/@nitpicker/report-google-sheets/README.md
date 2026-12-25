@@ -1,13 +1,13 @@
 # @nitpicker/report-google-sheets
 
-`.nitpicker`アーカイブのクロール結果をGoogle Sheetsへ出力する内部パッケージです。
+`.nitpicker`アーカイブの内容をGoogle Sheetsに出力する内部パッケージです。
 
-通常は[@nitpicker/cli](../cli/README.md)の`report`コマンドから利用します。
+通常は、[@nitpicker/cli](../cli/README.md)の`report`コマンドから使います。
 
 ## 関連リンク
 
-- [Nitpicker README](../../../README.md)
-- [CLI report docs](../cli/docs/report.md)
+- [NitpickerのREADME](../../../README.md)
+- [`report`コマンドの使い方](../cli/docs/report.md)
 - [ARCHITECTURE.md](../../../ARCHITECTURE.md)
 
 ## ライセンス
