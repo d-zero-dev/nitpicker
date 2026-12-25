@@ -2,7 +2,6 @@ import type Archive from '@nitpicker/archive/archive';
 import type { ArchiveAccessor } from '@nitpicker/archive/archive-accessor';
 
 import fs from 'node:fs/promises';
-import path from 'node:path';
 
 /** Everything {@link cleanupFailedTransfer} needs to unwind a failed `concat`/`split` run. */
 export interface FailedTransferState {
@@ -28,12 +27,12 @@ export interface FailedTransferState {
  * tmpDir removal below is the only thing that actually deletes anything.
  *
  * `writeStarted` only matters in the rare case `destination.write()`
- * itself throws partway through (e.g. disk full during the tar step,
- * after the tmpDir has already been renamed to its final pre-tar name) —
- * `validate-transfer-output-path.ts` already confirmed neither the output
- * file nor its sibling write-target directory existed before this run
- * started, so removing both here is always safe (there is nothing
- * pre-existing to destroy).
+ * itself throws partway through (e.g. disk full during the tar step), which
+ * can leave an incomplete output file — `validate-transfer-output-path.ts`
+ * already confirmed the output file did not exist before this run started,
+ * so removing it here is always safe (there is nothing pre-existing to
+ * destroy). The tmpDir goes too, unlike after a failed crawl: the sources
+ * still have all of its data.
  *
  * Every step is best-effort (`.catch(() => {})`) — a cleanup failure must
  * never mask the original error the caller is already handling.
@@ -61,11 +60,6 @@ export async function cleanupFailedTransfer(state: FailedTransferState): Promise
 	}
 
 	if (state.writeStarted) {
-		const dir = path.dirname(state.outputPath);
-		const basename = path.basename(state.outputPath, path.extname(state.outputPath));
-		await fs
-			.rm(path.join(dir, basename), { recursive: true, force: true })
-			.catch(() => {});
 		await fs.rm(state.outputPath, { force: true }).catch(() => {});
 	}
 }
