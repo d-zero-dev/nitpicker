@@ -58,6 +58,17 @@ describe('runWithSignal', () => {
 		expect(tokens[0]!.cancel).toHaveBeenCalledTimes(1);
 	});
 
+	it('rejects with the signal reason when the call finished before it saw the token', async () => {
+		const controller = new AbortController();
+		const reason = new Error('client went away');
+		const native = Promise.withResolvers<string>();
+		const outcome = runWithSignal(controller.signal, () => native.promise);
+		controller.abort(reason);
+		native.resolve('done');
+		await expect(outcome).rejects.toBe(reason);
+		expect(tokens[0]!.cancel).toHaveBeenCalledTimes(1);
+	});
+
 	it('does not replace a failure that is not a cancellation', async () => {
 		const controller = new AbortController();
 		const failure = new Error('snapshot 3 could not be decoded: corrupt');
