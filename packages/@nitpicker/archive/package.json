@@ -365,7 +365,7 @@
 		"fs-extra": "11.4.1",
 		"knex": "3.3.0",
 		"libsql": "0.5.29",
-		"tar": "8.1.12"
+		"tar": "8.2.0"
 	},
 	"devDependencies": {
 		"@types/debug": "4.1.13",
