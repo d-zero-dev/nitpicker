@@ -319,9 +319,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@d-zero/markuplint-config@npm:6.0.0-alpha.5":
-  version: 6.0.0-alpha.5
-  resolution: "@d-zero/markuplint-config@npm:6.0.0-alpha.5"
+"@d-zero/markuplint-config@npm:6.0.0-alpha.6":
+  version: 6.0.0-alpha.6
+  resolution: "@d-zero/markuplint-config@npm:6.0.0-alpha.6"
   dependencies:
     markuplint: "npm:5.11.0"
   peerDependencies:
@@ -335,7 +335,7 @@ __metadata:
       optional: true
     "@markuplint/react-spec":
       optional: true
-  checksum: 10c0/c3d75cfbbba85c351dc666144b698f36021914073238d8157c5bc0532ff0b9bfac042596ce6da67101c4af8653e41d9cdb71430d5037cf71690465421d8ee3ff
+  checksum: 10c0/d8089c54a264f81f42796c0845359bd470ab9c41ab09e4d39c87d3e641fbbea3ffb34ba03253c12d7a560fcdb4d19f75d47f42efb93f3e1540ac8545dc320190
   languageName: node
   linkType: hard
 
@@ -8563,7 +8563,7 @@ __metadata:
   resolution: "nitpicker-monorepo@workspace:."
   dependencies:
     "@d-zero/lint-staged-config": "npm:6.0.0-alpha.5"
-    "@d-zero/markuplint-config": "npm:6.0.0-alpha.5"
+    "@d-zero/markuplint-config": "npm:6.0.0-alpha.6"
     "@d-zero/oxlint-config": "npm:6.0.0-alpha.3"
     "@d-zero/oxlint-plugin": "npm:6.0.0-alpha.3"
     "@d-zero/release-automation": "npm:0.2.2"
