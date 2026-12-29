@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.26.1](https://github.com/d-zero-dev/nitpicker/compare/v0.26.0...v0.26.1) (2026-12-29)
+
+**Note:** Version bump only for package @nitpicker/crawler
+
+
+
+
+
 # [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
 
 * refactor(crawler)!: remove the two options that never had an effect ([36ebd98](https://github.com/d-zero-dev/nitpicker/commit/36ebd98a9c35ed0aa5b964fc87af854a6b06106b))

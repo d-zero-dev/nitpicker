@@ -3,6 +3,20 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.26.1](https://github.com/d-zero-dev/nitpicker/compare/v0.26.0...v0.26.1) (2026-12-29)
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to v2.2.0 ([399e597](https://github.com/d-zero-dev/nitpicker/commit/399e5974e2f527838f15718cb32ee54b50e736bc))
+* **deps:** update dependency @tanstack/react-table to v9.3.6 ([e0dee59](https://github.com/d-zero-dev/nitpicker/commit/e0dee59df9c394e2f00c9c6a60a4100bbc2d24cd))
+* **deps:** update dependency @tanstack/react-table to v9.3.7 ([078d4a6](https://github.com/d-zero-dev/nitpicker/commit/078d4a65ea0818a981bf95679918d5752edd756b))
+* **deps:** update dependency @tanstack/react-table to v9.3.8 ([e0801cd](https://github.com/d-zero-dev/nitpicker/commit/e0801cd0b6ba576169e26ea1fc1f20bbf84bef57))
+* **deps:** update dependency hono to v5 ([48a34c4](https://github.com/d-zero-dev/nitpicker/commit/48a34c4b2b8e770681c4c473dbe9dc83f915165f))
+* **deps:** update dependency sigma to v4.1.4 ([882f567](https://github.com/d-zero-dev/nitpicker/commit/882f56704521d1f35862aeb52103eddf2375efd3))
+* **deps:** update dependency tar to v8.2.0 ([6aa1a1e](https://github.com/d-zero-dev/nitpicker/commit/6aa1a1ec06a7c7eb6118fc1fa3878b267730efbf))
+* **deps:** update dependency tar to v8.2.1 ([eeecf2d](https://github.com/d-zero-dev/nitpicker/commit/eeecf2df12099fa3ef3341120ee6bb2a5474c50a))
+
+
 # [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
 
 * fix(cli)!: keep the crawled data when the archive cannot be written ([88e0d23](https://github.com/d-zero-dev/nitpicker/commit/88e0d2381b06425083fcfe9f71db47e1fea1c65d))

@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.26.1](https://github.com/d-zero-dev/nitpicker/compare/v0.26.0...v0.26.1) (2026-12-29)
+
+### Bug Fixes
+
+* **deps:** update dependency @hono/node-server to v2.2.0 ([399e597](https://github.com/d-zero-dev/nitpicker/commit/399e5974e2f527838f15718cb32ee54b50e736bc))
+* **deps:** update dependency hono to v5 ([48a34c4](https://github.com/d-zero-dev/nitpicker/commit/48a34c4b2b8e770681c4c473dbe9dc83f915165f))
+
+
 # [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
 
 ### Bug Fixes

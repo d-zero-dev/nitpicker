@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.26.1](https://github.com/d-zero-dev/nitpicker/compare/v0.26.0...v0.26.1) (2026-12-29)
+
+### Bug Fixes
+
+* **deps:** update dependency tar to v8.2.0 ([6aa1a1e](https://github.com/d-zero-dev/nitpicker/commit/6aa1a1ec06a7c7eb6118fc1fa3878b267730efbf))
+* **deps:** update dependency tar to v8.2.1 ([eeecf2d](https://github.com/d-zero-dev/nitpicker/commit/eeecf2df12099fa3ef3341120ee6bb2a5474c50a))
+
+
 # [0.26.0](https://github.com/d-zero-dev/nitpicker/compare/v0.25.2...v0.26.0) (2026-12-25)
 
 * fix(archive)!: stop deleting the directory that has the name of the archive ([434b697](https://github.com/d-zero-dev/nitpicker/commit/434b697a0f6293f211fb78bff885b2faa6fb1494))
