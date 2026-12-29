@@ -38,8 +38,27 @@
 			],
 			"depNameTemplate": "corepack",
 			"datasourceTemplate": "npm"
+		},
+		{
+			"customType": "regex",
+			"description": "The container that builds the Linux addon. Renovate reads no release date from quay.io, so an update would never pass minimumReleaseAge; customDatasources reads the date and the digest from the API of quay.io. The year is the minor part of the version, so that a new year is not a major update",
+			"managerFilePatterns": ["/^\\.github/workflows/build-core\\.yml$/"],
+			"matchStrings": [
+				"quay\\.io/pypa/manylinux_2_28_x86_64:(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+			],
+			"depNameTemplate": "quay.io/pypa/manylinux_2_28_x86_64",
+			"datasourceTemplate": "custom.manylinux",
+			"versioningTemplate": "regex:^(?<minor>\\d{4})\\.(?<patch>\\d{2})\\.(?<build>\\d{2})-(?<revision>\\d+)$"
 		}
 	],
+	"customDatasources": {
+		"manylinux": {
+			"defaultRegistryUrlTemplate": "https://quay.io/api/v1/repository/pypa/manylinux_2_28_x86_64/tag/?onlyActiveTags=true&limit=100",
+			"transformTemplates": [
+				"{ \"releases\": tags[$contains(name, /^\\d{4}\\.\\d{2}\\.\\d{2}-\\d+$/)].{ \"version\": name, \"releaseTimestamp\": $fromMillis(start_ts * 1000), \"digest\": manifest_digest } }"
+			]
+		}
+	},
 	"packageRules": [
 		{
 			"matchDepTypes": ["optionalDependencies"],
@@ -68,6 +87,17 @@
 			"matchManagers": ["github-actions"],
 			"matchUpdateTypes": ["digest"],
 			"enabled": false
+		},
+		{
+			"description": "The custom manager updates the container of build-core.yml (see customManagers)",
+			"matchDatasources": ["docker"],
+			"matchPackageNames": ["quay.io/pypa/manylinux_2_28_x86_64"],
+			"enabled": false
+		},
+		{
+			"description": "The container has a new version every few days; one update a month is enough",
+			"matchDatasources": ["custom.manylinux"],
+			"schedule": ["* * 1 * *"]
 		},
 		{
 			"description": "Rule 4: lock file maintenance has no release dates to wait on (the package manager's age gate holds new versions back) and is never held back by other PRs",

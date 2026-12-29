@@ -52,7 +52,7 @@ jobs:
           fi
           files="$(git diff --name-only "$base" HEAD)"
           printf '%s\n' "$files"
-          common='package\.json$|yarn\.lock$|\.yarnrc\.yml$|rust-toolchain\.toml$|\.github/workflows/checks\.yml$'
+          common='package\.json$|yarn\.lock$|\.yarnrc\.yml$|rust-toolchain\.toml$|\.cargo/config\.toml$|\.github/workflows/checks\.yml$'
           e2e="^(packages/@nitpicker/(archive|cli|core|crawler|query|report-google-sheets|report-html|viewer)/|packages/test-server/|vitest\.e2e\.config\.ts$|$common)"
           viewer="^(packages/@nitpicker/(viewer|query|archive|core|cli)/|$common)"
           if printf '%s\n' "$files" | grep -Eq "$e2e"; then echo "e2e=true"; else echo "e2e=false"; fi >> "$GITHUB_OUTPUT"
@@ -185,6 +185,26 @@ jobs:
           path: packages/
       - run: yarn bench:smoke
 
+  # Builds the viewer's Storybook. The type check in `lint` reads `.storybook/`
+  # and the stories, but only a build shows that Storybook can load the config
+  # and bundle them, e.g. after a Storybook update. It does not open the stories.
+  storybook:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+      - run: npm install --global corepack@0.37.0
+      - run: corepack enable
+      - run: yarn install --immutable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build-output
+          path: packages/
+      - run: yarn workspace @nitpicker/viewer build-storybook
+
   # Minimum-support check: the build artifact (tsc output) is Node-runtime
   # agnostic, so it's reused as-is from the node26 build rather than
   # rebuilding under node24 — this job only re-verifies runtime behavior
@@ -198,7 +218,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
       - run: npm install --global corepack@0.37.0
       - run: corepack enable
       - run: yarn install --immutable

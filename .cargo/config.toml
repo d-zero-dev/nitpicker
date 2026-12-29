@@ -1,0 +1,12 @@
+[registry]
+# 公開されてから3日が経過していないバージョンを使用しない。理由は、.yarnrc.ymlの
+# npmMinimalAgeGateと同じである。日数も、npmMinimalAgeGateとRenovateのminimumReleaseAgeに
+# そろえる。
+#
+# 3日を待てない脆弱性の修正が必要なら、この設定を変更せず、次のように、環境変数でその
+# 実行だけ無効にする。Cargo.tomlのバージョンも上げる。上げないと、次に`cargo update`を
+# 実行したときに、元のバージョンに戻る。
+# CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <crate> --precise <version>
+#
+# Cargoのリファレンス：https://doc.rust-lang.org/cargo/reference/config.html#registryglobal-min-publish-age
+global-min-publish-age = "3 days"
